@@ -375,7 +375,7 @@ describe("JsonLd", () => {
     const script = document.getElementById("jobber-jsonld");
     expect(script).toBeTruthy();
     expect(script?.getAttribute("type")).toBe("application/ld+json");
-    const schema = JSON.parse(script?.textContent ?? "[]");
+    const schema = JSON.parse(script?.textContent ?? "{}")["@graph"];
     expect(schema[0].offers).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ name: "Free", price: "0" }),

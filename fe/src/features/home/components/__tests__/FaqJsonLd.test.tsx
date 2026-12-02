@@ -58,7 +58,7 @@ describe("FeatureFaq", () => {
     render(<FeatureFaq ns="featurePages.applications" path="/features/x" />);
 
     const script = document.getElementById("feature-page-jsonld");
-    const [faqPage, breadcrumb] = JSON.parse(script?.textContent ?? "[]");
+    const [faqPage, breadcrumb] = JSON.parse(script?.textContent ?? "{}")["@graph"];
 
     expect(faqPage.mainEntity[0].name).toContain(BREAKOUT);
     expect(breadcrumb.itemListElement[1].name).toContain(BREAKOUT);
