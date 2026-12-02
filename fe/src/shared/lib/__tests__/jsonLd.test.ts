@@ -33,4 +33,31 @@ describe("serializeJsonLd", () => {
 
     expect(serializeJsonLd(plain)).toBe(JSON.stringify(plain));
   });
+
+  // JOBBER-FE-5: a script injected in Safari evaluated
+  // `data["@context"].toLowerCase()` against our landing-page block, which was
+  // a bare array with no top-level `@context`.
+  it("emits several nodes as one @graph document with a string @context", () => {
+    const parsed = JSON.parse(
+      serializeJsonLd([
+        { "@context": "https://schema.org", "@type": "WebSite", name: "Cursopus" },
+        { "@context": "https://schema.org", "@type": "Organization", name: "Cursopus" },
+      ]),
+    );
+
+    expect(Array.isArray(parsed)).toBe(false);
+    expect(parsed["@context"].toLowerCase()).toBe("https://schema.org");
+    expect(parsed["@graph"]).toEqual([
+      { "@type": "WebSite", name: "Cursopus" },
+      { "@type": "Organization", name: "Cursopus" },
+    ]);
+  });
+
+  it("keeps a node's own context when it is not schema.org", () => {
+    const custom = { "@context": "https://example.org/vocab", "@type": "Thing" };
+
+    const parsed = JSON.parse(serializeJsonLd([custom]));
+
+    expect(parsed["@graph"]).toEqual([custom]);
+  });
 });

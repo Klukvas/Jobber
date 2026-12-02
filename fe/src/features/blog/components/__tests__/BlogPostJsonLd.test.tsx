@@ -33,7 +33,7 @@ describe("BlogPostJsonLd", () => {
     render(<BlogPostJsonLd post={post} />);
 
     const script = document.getElementById("blog-post-jsonld");
-    const [blogPosting] = JSON.parse(script?.textContent ?? "[]");
+    const [blogPosting] = JSON.parse(script?.textContent ?? "{}")["@graph"];
 
     expect(blogPosting.headline).toBe(post.title);
     expect(blogPosting.description).toBe(post.description);
