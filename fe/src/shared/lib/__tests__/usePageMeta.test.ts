@@ -101,6 +101,18 @@ describe("usePageMeta", () => {
     expect(meta?.getAttribute("content")).toBe("noindex, nofollow");
   });
 
+  it("removes page URLs on noindex and recreates them when indexable", () => {
+    const { rerender } = renderHook((noindex: boolean) => usePageMeta({ noindex }), {
+      initialProps: false, wrapper,
+    });
+    rerender(true);
+    expect(document.querySelector('link[rel="canonical"]')).toBeNull();
+    expect(document.querySelector('meta[property="og:url"]')).toBeNull();
+    rerender(false);
+    expect(document.querySelector('link[rel="canonical"]')).toHaveAttribute("href", "https://cursopus.com/test");
+    expect(document.querySelector('meta[property="og:url"]')).toHaveAttribute("content", "https://cursopus.com/test");
+  });
+
   it("sets indexable robots tag when noindex is false", () => {
     renderHook(() => usePageMeta({ noindex: false }), { wrapper });
     const meta = document.querySelector('meta[name="robots"]');

@@ -25,7 +25,7 @@ export function readAuthCloseReturn(search: string): string {
   const value = new URLSearchParams(search).get(CLOSE_PARAM);
   if (!safePath(value)) return "/";
   const pathname = new URL(value, "https://cursopus.local").pathname;
-  return pathname === "/" || /^\/features\/(applications|resume-builder|cover-letters)\/?$/.test(pathname) ? value : "/";
+  return pathname === "/" || /^\/(?:pricing|docs\/mcp|features\/(?:applications|resume-builder|cover-letters))\/?$/.test(pathname) ? value : "/";
 }
 
 export function authPathFor(path: AuthPath, search = "", closeReturn?: string): string {

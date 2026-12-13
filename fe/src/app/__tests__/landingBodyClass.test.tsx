@@ -52,7 +52,7 @@ describe("the landing body class", () => {
   });
 
   describe("isLandingPath", () => {
-    it.each(["/", "/login", "/register", "/forgot-password", "/login/"])(
+    it.each(["/", "/login", "/register", "/forgot-password", "/login/", "/pricing", "/pricing/"])(
       "treats %s as landing presentation",
       (path) => {
         expect(isLandingPath(path)).toBe(true);

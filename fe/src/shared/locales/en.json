@@ -997,6 +997,21 @@
     },
     "nameTooLong": "Stage name must be {{max}} characters or fewer."
   },
+  "pricingPage": {
+    "title": "Cursopus pricing — Free vs Pro",
+    "description": "Compare Cursopus Free and Pro for your job search. Track 25 or 100 jobs and get 30 one-time AI credits or 500 per paid month. Pro includes MCP for $24/month.",
+    "comparison": "Plan comparison",
+    "feature": "Feature",
+    "jobs": "Tracked jobs",
+    "resumes": "Uploaded resumes",
+    "builders": "Resume builders",
+    "letters": "Cover letters",
+    "credits": "AI credits",
+    "unavailable": "Unavailable",
+    "included": "Included",
+    "goToApp": "Go to dashboard",
+    "mcp": "AI assistant connector (MCP)"
+  },
   "home": {
     "nav": {
       "features": "Features",
@@ -1190,6 +1205,9 @@
       "terms": "Terms",
       "privacy": "Privacy",
       "refund": "Refunds",
+      "pricing": "Pricing",
+      "chromeExtension": "Chrome extension",
+      "mcpConnector": "AI assistant connector (MCP)",
       "featuresTitle": "Features",
       "featureApplications": "Application Tracker",
       "featureResumeBuilder": "Resume Builder",

@@ -1,3 +1,4 @@
+import { CHROME_WEB_STORE_URL } from "@/shared/lib/externalLinks";
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from "@/shared/lib/supportContact";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -24,6 +25,26 @@ export function FooterSection() {
 
   return (
     <footer className="border-t border-white/[0.07] px-6 py-8 md:px-10">
+      <nav
+        aria-label={`${t("home.footer.featuresTitle")} · ${t("home.footer.resourcesTitle")}`}
+        className="mx-auto mb-6 flex max-w-[1080px] flex-wrap items-baseline gap-x-8 gap-y-3"
+      >
+        <div className="flex flex-wrap items-baseline gap-x-4">
+          <strong className="text-sm">{t("home.footer.featuresTitle")}</strong>
+          <Link to="/features/applications" className={FOOTER_LINK}>{t("home.footer.featureApplications")}</Link>
+          <Link to="/features/resume-builder" className={FOOTER_LINK}>{t("home.footer.featureResumeBuilder")}</Link>
+          <Link to="/features/cover-letters" className={FOOTER_LINK}>{t("home.footer.featureCoverLetters")}</Link>
+          <Link to="/pricing" className={FOOTER_LINK}>{t("home.footer.pricing")}</Link>
+          <a href={CHROME_WEB_STORE_URL} target="_blank" rel="noopener" className={FOOTER_LINK}>
+            {t("home.footer.chromeExtension")}
+          </a>
+        </div>
+        <div className="flex flex-wrap items-baseline gap-x-4">
+          <strong className="text-sm">{t("home.footer.resourcesTitle")}</strong>
+          <Link to="/docs/mcp" className={FOOTER_LINK}>{t("home.footer.mcpConnector")}</Link>
+          <Link to="/blog" className={FOOTER_LINK}>{t("blog.title")}</Link>
+        </div>
+      </nav>
       <div className="mx-auto flex max-w-[1080px] flex-col items-center gap-4 sm:flex-row sm:justify-between">
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
           <div className="flex items-center gap-2 text-[15px] font-bold tracking-[-0.03em] text-slate-400">

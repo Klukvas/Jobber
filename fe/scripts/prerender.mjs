@@ -17,6 +17,7 @@ import {
   PRERENDER_CONSENT_KEY,
   PRERENDER_CONSENT_RECORD,
 } from "./prerenderConsent.mjs";
+import { STATIC_ROUTES, NOT_FOUND_RENDER_ROUTE, outPathFor } from "./prerenderRoutes.mjs";
 import { stripRuntimeBodyClasses } from "./shellHtml.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -24,18 +25,6 @@ const ROOT = path.resolve(__dirname, "..");
 const DIST = path.join(ROOT, "dist");
 const BLOG_ROOT = path.join(ROOT, "src/content/blog");
 const BLOG_LANGS = ["en", "ru", "ua"];
-
-const STATIC_ROUTES = [
-  "/",
-  "/blog",
-  "/privacy",
-  "/terms",
-  "/refund",
-  "/docs/mcp",
-  "/features/applications",
-  "/features/resume-builder",
-  "/features/cover-letters",
-];
 
 const VALID_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -77,11 +66,6 @@ async function collectBlogRoutes() {
   return [...routes].sort();
 }
 
-function outPathFor(route) {
-  if (route === "/") return path.join(DIST, "index.html");
-  return path.join(DIST, route.slice(1), "index.html");
-}
-
 async function ensureDistExists() {
   try {
     await fs.access(path.join(DIST, "index.html"));
@@ -93,7 +77,11 @@ async function ensureDistExists() {
   }
 }
 
-async function waitForHydration(page) {
+async function waitForHydration(page, route) {
+  if (route === NOT_FOUND_RENDER_ROUTE) {
+    await page.locator('meta[name="robots"][content*="noindex"]').waitFor({ state: "attached", timeout: 500 });
+    return;
+  }
   // The home page injects a JSON-LD <script> after mount via JsonLd.tsx;
   // the same pattern is used on blog and post pages. If the script exists
   // we know React has rendered at least the head-level effects.
@@ -102,6 +90,7 @@ async function waitForHydration(page) {
       () =>
         document.querySelectorAll('script[type="application/ld+json"]').length >
         0,
+      undefined,
       { timeout: 8000 },
     )
     .catch(() => {});
@@ -113,7 +102,7 @@ async function main() {
   await ensureDistExists();
 
   const blogRoutes = await collectBlogRoutes();
-  const routes = [...STATIC_ROUTES, ...blogRoutes];
+  const routes = [...STATIC_ROUTES, ...blogRoutes, NOT_FOUND_RENDER_ROUTE];
 
   const server = await preview({
     root: ROOT,
@@ -156,7 +145,7 @@ async function main() {
         waitUntil: "networkidle",
         timeout: 15000,
       });
-      await waitForHydration(page);
+      await waitForHydration(page, route);
 
       const html = await page.content();
       rendered.push({ route, html });
@@ -173,7 +162,7 @@ async function main() {
   server.httpServer.close();
 
   for (const { route, html } of rendered) {
-    const outPath = outPathFor(route);
+    const outPath = outPathFor(DIST, route);
     await fs.mkdir(path.dirname(outPath), { recursive: true });
     // `dist/index.html` is both the prerendered landing page and the SPA
     // fallback every other route is served from, so no class the landing page

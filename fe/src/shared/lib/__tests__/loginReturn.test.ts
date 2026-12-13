@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loginPathFor, readReturnTo } from "@/shared/lib/loginReturn";
+import { authPathFor, loginPathFor, readAuthCloseReturn, readReturnTo } from "@/shared/lib/loginReturn";
 
 describe("loginReturn", () => {
   it("round-trips an in-app path with its query", () => {
@@ -8,6 +8,18 @@ describe("loginReturn", () => {
     expect(readReturnTo(path.slice("/login".length))).toBe(
       "/app/jobs?view=board",
     );
+  });
+
+  it.each(["/pricing", "/docs/mcp", "/pricing/?ref=home", "/docs/mcp?ref=pricing"])(
+    "preserves %s when closing authentication",
+    (destination) => {
+      const url = authPathFor("/register", "", destination);
+      expect(readAuthCloseReturn(new URL(url, "https://cursopus.local").search)).toBe(destination);
+    },
+  );
+
+  it.each(["/pricing/plans", "/docs/mcp-extra"])("rejects unlisted close destination %s", (path) => {
+    expect(authPathFor("/login", "", path)).toBe("/login");
   });
 
   it("drops anything that is not an in-app path", () => {
@@ -27,8 +39,7 @@ describe("loginReturn", () => {
   });
 });
 
-it("preserves next and independent close context through every auth screen", async () => {
-  const { authPathFor, readAuthCloseReturn } = await import("../loginReturn");
+it("preserves next and independent close context through every auth screen", () => {
   let url = "/login?next=%2Fapp%2Fanalytics%3Fview%3Dall&returnTo=%2Ffeatures%2Fresume-builder%23faq";
   for (const path of ["/register", "/forgot-password", "/login"] as const) {
     url = authPathFor(path, url.slice(url.indexOf("?")));
@@ -37,8 +48,7 @@ it("preserves next and independent close context through every auth screen", asy
   }
 });
 
-it("rejects escaped, external and normalized traversal destinations", async () => {
-  const { authPathFor, readAuthCloseReturn } = await import("../loginReturn");
+it("rejects escaped, external and normalized traversal destinations", () => {
   for (const value of ["//evil.test", "https://evil.test", "/app/../../evil", "/app/%2e%2e/evil", "/app/\\evil", "/app/\n/evil"]) {
     expect(readReturnTo(`?next=${encodeURIComponent(value)}`)).toBeNull();
     expect(readAuthCloseReturn(`?returnTo=${encodeURIComponent(value)}`)).toBe("/");

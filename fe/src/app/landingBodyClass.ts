@@ -20,7 +20,8 @@ export const LANDING_BODY_CLASS = "landing-page";
  * they are one answer here too.
  */
 export function isLandingPath(pathname: string): boolean {
-  return pathname.replace(/\/+$/, "") === "" || !!getAuthModalRoute(pathname);
+  const path = pathname.replace(/\/+$/, "");
+  return path === "" || path === "/pricing" || !!getAuthModalRoute(path);
 }
 
 /**

@@ -1,3 +1,7 @@
+import { McpConnectorJsonLd } from "@/features/home/components/McpConnectorJsonLd";
+import { authPathFor } from "@/shared/lib/loginReturn";
+import { useAuthStore } from "@/stores/authStore";
+import { FooterSection } from "@/features/home/components/FooterSection";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft } from "lucide-react";
@@ -57,13 +61,27 @@ const CODE_BLOCK =
   "mt-3 max-w-full overflow-x-auto rounded-md border bg-muted/50 p-3 text-xs";
 const INLINE_LINK = "text-primary-ink underline";
 
-export default function McpDocs() {
+function ConnectorGuide() {
   const { t, i18n } = useTranslation();
   usePageMeta({
     title: "Connect Cursopus to Claude and other AI assistants (MCP)",
     description:
       "How to connect the Cursopus MCP server, what each of its 17 tools reads or changes, and how your data is handled.",
   });
+
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const connectorCta = (
+    <aside className="mb-8 flex flex-wrap gap-5 rounded-md border bg-muted/50 p-4">
+      {isAuthenticated ? (
+        <Link to="/app/settings" className={INLINE_LINK}>Open connector settings</Link>
+      ) : (
+        <>
+          <Link to={authPathFor("/register", "", "/docs/mcp")} className={INLINE_LINK}>Create a Cursopus account</Link>
+          <Link to="/pricing" className={INLINE_LINK}>Compare Free and Pro</Link>
+        </>
+      )}
+    </aside>
+  );
 
   // The documentation is published in English only; lang tells assistive
   // technology and translators which language the body is in.
@@ -101,6 +119,7 @@ export default function McpDocs() {
           server answers with an upgrade message.
         </p>
       </section>
+      {connectorCta}
 
       <section className={SECTION}>
         <h2 className={HEADING}>2. Connect</h2>
@@ -287,6 +306,17 @@ export default function McpDocs() {
           .
         </p>
       </section>
+      {connectorCta}
     </div>
+  );
+}
+
+export default function McpDocs() {
+  return (
+    <>
+      <McpConnectorJsonLd />
+      <ConnectorGuide />
+      <FooterSection />
+    </>
   );
 }

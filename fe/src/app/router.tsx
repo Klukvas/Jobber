@@ -10,6 +10,7 @@ import { lazy, Suspense } from "react";
 
 // Public pages — eager so the initial HTML render carries full SEO content
 // (no Suspense fallback flash, no JS chunk fetch on crawl).
+import PricingPage from "@/pages/Pricing";
 import HomePage from "@/pages/Home";
 import BlogPage from "@/pages/Blog";
 import BlogPostPage from "@/pages/BlogPost";
@@ -115,6 +116,7 @@ export const routes: RouteObject[] = [
           </Suspense>
         ),
       },
+      { path: "pricing", element: <PricingPage /> },
       {
         path: "blog",
         element: <BlogPage />,

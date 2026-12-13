@@ -182,6 +182,12 @@ function buildEntries(
       lastmod: buildDate,
     },
     {
+      loc: `${siteUrl}/pricing`,
+      changefreq: "monthly",
+      priority: "0.8",
+      lastmod: buildDate,
+    },
+    {
       loc: `${siteUrl}/blog`,
       changefreq: "weekly",
       priority: "0.8",

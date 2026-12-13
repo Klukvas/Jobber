@@ -40,20 +40,20 @@ describe("auth modal routes", () => {
     renderRouter("/");
     // The landing navbar. Everything else is queried inside it, so the mobile
     // copies of the same controls cannot be picked up by accident.
-    return within(screen.getByRole("navigation"));
+    return within(screen.getByRole("navigation", { name: "" }));
   }
 
   it("keeps the landing page mounted while a modal route is open", async () => {
     const user = userEvent.setup();
     const navbar = renderLanding();
-    const landing = screen.getByRole("navigation");
+    const landing = screen.getByRole("navigation", { name: "" });
 
     await user.click(navbar.getByRole("button", { name: "auth.login" }));
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     // The same node, not an equal one: a rebuilt page loses scroll position,
     // the forced-dark body class and — the reason this matters — the opener.
-    expect(screen.getByRole("navigation")).toBe(landing);
+    expect(screen.getByRole("navigation", { name: "" })).toBe(landing);
   });
 
   it("returns focus to the opener when Escape closes the modal", async () => {

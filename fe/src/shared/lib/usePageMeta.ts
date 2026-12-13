@@ -75,13 +75,18 @@ export function usePageMeta(options: PageMetaOptions = {}) {
     setMetaTag("description", description);
     setOgTag("og:title", title);
     setOgTag("og:description", description);
-    setOgTag("og:url", pageUrl);
     setOgTag("og:type", ogType);
     // Twitter/X prefers twitter:* over og:* when both exist, so the static
     // tags from index.html must be kept in sync with the page-level values.
     setMetaTag("twitter:title", title);
     setMetaTag("twitter:description", description);
-    setCanonical(pageUrl);
+    if (noindex) {
+      document.querySelector('link[rel="canonical"]')?.remove();
+      document.querySelector('meta[property="og:url"]')?.remove();
+    } else {
+      setCanonical(pageUrl);
+      setOgTag("og:url", pageUrl);
+    }
 
     setMetaTag("robots", noindex ? "noindex, nofollow" : INDEX_ROBOTS);
 

@@ -1,3 +1,4 @@
+import { CHROME_WEB_STORE_URL } from "@/shared/lib/externalLinks";
 import { useSingleFlightMutation } from "@/shared/hooks/useSingleFlightMutation";
 import { useState, useEffect } from "react";
 import {
@@ -373,7 +374,7 @@ export default function JobsPage() {
             </p>
           </div>
           <a
-            href="https://chromewebstore.google.com/detail/jobber-smart-job-saver/koegfmmcpedfgnjnohcaieecdoflmlab"
+            href={CHROME_WEB_STORE_URL}
             target="_blank"
             rel="noopener noreferrer"
             className={`${TOUCH_ROW_TARGET} shrink-0 rounded-md bg-cyan-700 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-cyan-800`}

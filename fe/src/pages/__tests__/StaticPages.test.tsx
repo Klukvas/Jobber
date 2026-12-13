@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { useAuthStore } from "@/stores/authStore";
 import Privacy from "../Privacy";
 import Terms from "../Terms";
 import Refund from "../Refund";
@@ -96,6 +97,27 @@ describe("Refund", () => {
 });
 
 describe("McpDocs", () => {
+  it("publishes the connector schema and signup links", () => {
+    render(<McpDocs />);
+    const schema = JSON.parse(document.getElementById("cursopus-mcp-jsonld")?.textContent ?? "{}");
+    expect(schema).toMatchObject({ "@type": "SoftwareApplication", installUrl: "https://cursopus.com/api/mcp" });
+    const links = screen.getAllByRole("link", { name: "Create a Cursopus account" });
+    expect(links).toHaveLength(2);
+    for (const link of links) expect(link).toHaveAttribute("href", "/register?returnTo=%2Fdocs%2Fmcp");
+  });
+
+  it("links signed-in readers to connector settings", () => {
+    useAuthStore.setState({ isAuthenticated: true });
+    try {
+      render(<McpDocs />);
+      const links = screen.getAllByRole("link", { name: "Open connector settings" });
+      expect(links).toHaveLength(2);
+      for (const link of links) expect(link).toHaveAttribute("href", "/app/settings");
+    } finally {
+      useAuthStore.setState({ isAuthenticated: false });
+    }
+  });
+
   it("documents every tool and marks which ones change data", () => {
     render(<McpDocs />);
     const rows = screen.getAllByRole("row").slice(1);
@@ -114,7 +136,7 @@ describe("McpDocs", () => {
   it("links to the privacy policy and support", () => {
     render(<McpDocs />);
     expect(screen.getAllByRole("link", { name: "Privacy Policy" })[0]).toHaveAttribute("href", "/privacy");
-    expect(screen.getByRole("link", { name: "support@cursopus.com" })).toHaveAttribute("href", "mailto:support@cursopus.com");
+    expect(screen.getAllByRole("link", { name: "support@cursopus.com" })[0]).toHaveAttribute("href", "mailto:support@cursopus.com");
   });
 });
 
@@ -136,6 +158,7 @@ describe("NotFound", () => {
 
   it("shows navigation buttons", () => {
     render(<NotFound />);
+    expect(screen.getAllByRole("link", { name: "blog.title" })[0]).toHaveAttribute("href", "/blog");
     expect(screen.getByText("notFound.goToApp")).toBeInTheDocument();
   });
 });

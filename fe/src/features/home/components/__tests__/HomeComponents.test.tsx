@@ -6,6 +6,7 @@ import { FooterSection } from "../FooterSection";
 import { FooterCtaSection } from "../FooterCtaSection";
 import { SocialProofBar } from "../SocialProofBar";
 import { AiHighlightSection } from "../AiHighlightSection";
+import { CHROME_WEB_STORE_URL, MCP_REGISTRY_URL, GLAMA_URL } from "@/shared/lib/externalLinks";
 import { JsonLd } from "../JsonLd";
 
 vi.mock("react-i18next", () => ({
@@ -105,6 +106,24 @@ describe("FooterSection", () => {
   it("renders brand name", () => {
     render(<FooterSection />);
     expect(screen.getByText("Cursopus")).toBeInTheDocument();
+  });
+
+  it("links to every marketing destination in its navigation", () => {
+    render(<FooterSection />);
+    const nav = screen.getByRole("navigation");
+    for (const [label, href] of [
+      ["home.footer.featureApplications", "/features/applications"],
+      ["home.footer.featureResumeBuilder", "/features/resume-builder"],
+      ["home.footer.featureCoverLetters", "/features/cover-letters"],
+      ["home.footer.pricing", "/pricing"],
+      ["home.footer.mcpConnector", "/docs/mcp"],
+      ["blog.title", "/blog"],
+      ["home.footer.chromeExtension", CHROME_WEB_STORE_URL],
+    ]) {
+      const link = screen.getByRole("link", { name: label });
+      expect(nav).toContainElement(link);
+      expect(link).toHaveAttribute("href", href);
+    }
   });
 
   it("renders footer links", () => {
@@ -376,6 +395,9 @@ describe("JsonLd", () => {
     expect(script).toBeTruthy();
     expect(script?.getAttribute("type")).toBe("application/ld+json");
     const schema = JSON.parse(script?.textContent ?? "{}")["@graph"];
+    expect(schema.find((node: { "@type": string }) => node["@type"] === "WebSite")).not.toHaveProperty("potentialAction");
+    expect(schema.find((node: { "@type": string }) => node["@type"] === "Organization").sameAs)
+      .toEqual([CHROME_WEB_STORE_URL, MCP_REGISTRY_URL, GLAMA_URL]);
     expect(schema[0].offers).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ name: "Free", price: "0" }),

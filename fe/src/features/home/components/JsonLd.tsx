@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 
+import { CHROME_WEB_STORE_URL, MCP_REGISTRY_URL, GLAMA_URL } from "@/shared/lib/externalLinks";
 import { serializeJsonLd } from "@/shared/lib/jsonLd";
 
 const SCRIPT_ID = "jobber-jsonld";
@@ -35,14 +36,6 @@ function buildJsonLd() {
       "@type": "WebSite",
       name: "Cursopus",
       url: SITE_URL,
-      potentialAction: {
-        "@type": "SearchAction",
-        target: {
-          "@type": "EntryPoint",
-          urlTemplate: `${SITE_URL}/blog?q={search_term_string}`,
-        },
-        "query-input": "required name=search_term_string",
-      },
     },
     {
       "@context": "https://schema.org",
@@ -50,9 +43,8 @@ function buildJsonLd() {
       name: "Cursopus",
       url: SITE_URL,
       logo: `${SITE_URL}/favicon.png`,
-      // Populate with verified official profile URLs only (Twitter/X, LinkedIn, GitHub).
-      // Schema.org Organization.sameAs is a Google trust signal — placeholders hurt.
-      sameAs: [] as string[],
+      // Official extension and connector listings.
+      sameAs: [CHROME_WEB_STORE_URL, MCP_REGISTRY_URL, GLAMA_URL],
     },
   ]);
 }

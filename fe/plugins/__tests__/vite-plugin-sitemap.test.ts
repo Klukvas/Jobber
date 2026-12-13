@@ -77,6 +77,7 @@ describe("writeSitemap", () => {
     expect(writeSitemap(root, outDir)).toBe(true);
 
     const xml = fs.readFileSync(path.join(outDir, "sitemap.xml"), "utf-8");
+    expect(xml).toContain("<loc>https://cursopus.com/pricing</loc>");
     expect(xml).toContain(
       "<loc>https://cursopus.com/blog/how-to-apply</loc>",
     );

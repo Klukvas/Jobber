@@ -18,6 +18,7 @@ application stages, and analytics.
 - Application tracker: https://cursopus.com/features/applications
 - Resume builder: https://cursopus.com/features/resume-builder
 - Cover letters: https://cursopus.com/features/cover-letters
+- Pricing: https://cursopus.com/pricing
 - Blog: https://cursopus.com/blog
 - MCP connector for AI assistants (Pro plan): https://cursopus.com/docs/mcp
 
