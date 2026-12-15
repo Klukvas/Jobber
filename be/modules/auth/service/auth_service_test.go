@@ -284,6 +284,8 @@ func TestAuthService_Register(t *testing.T) {
 				return nil, userModel.ErrUserNotFound
 			},
 			CreateFunc: func(ctx context.Context, user *userModel.User) error {
+				require.Equal(t, "reddit", user.SignupSource)
+				require.Empty(t, user.SignupMedium)
 				user.ID = "user-123"
 				return nil
 			},
@@ -292,9 +294,10 @@ func TestAuthService_Register(t *testing.T) {
 		svc := createTestService(mockUserRepo, &MockRefreshTokenRepository{})
 
 		req := &authModel.RegisterRequest{
-			Email:    "test@example.com",
-			Password: "password123",
-			Locale:   "en",
+			Attribution: []byte(`{"utm_source":"REDDIT","utm_medium":42}`),
+			Email:       "test@example.com",
+			Password:    "password123",
+			Locale:      "en",
 		}
 
 		resp, err := svc.Register(context.Background(), req)

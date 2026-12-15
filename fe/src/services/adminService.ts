@@ -79,23 +79,38 @@ export type AdminStats = {
   timezone: string;
   as_of: string;
 };
+export type Cohort = {
+  source: string;
+  week?: string;
+  signups: number;
+  verified: number;
+  activated: number;
+  paywall: number;
+  checkout: number;
+  paid: number;
+};
+export type Cohorts = { totals: Cohort[]; weekly: Cohort[] };
+
+async function metric<T>(load: () => Promise<T>): Promise<T> {
+  const scope = currentAdminRequest();
+  if (scope.statsUpdates) throw new DOMException("Statistics updating", "AbortError");
+  const data = await request(load);
+  if (scope.statsRevision !== currentAdminRequest().statsRevision)
+    throw new DOMException("Statistics superseded", "AbortError");
+  return data;
+}
+
 export const adminService = {
+  cohorts: (weeks: number, includeTest: boolean, signal?: AbortSignal) =>
+    metric(() => apiClient.get<Cohorts>(
+      `admin/cohorts?${new URLSearchParams({ weeks: String(weeks), include_test: String(includeTest) })}`,
+      { signal },
+    )),
   stats: async (days: 7 | 30, includeTest: boolean, signal?: AbortSignal) => {
-    const scope = currentAdminRequest();
-    if (scope.statsUpdates)
-      throw new DOMException("Statistics updating", "AbortError");
-    const data = await request(() =>
-      apiClient.get<AdminStats>(
-        `admin/stats?${new URLSearchParams({ days: String(days), include_test: String(includeTest) })}`,
-        { signal },
-      ),
-    );
-    if (
-      scope.statsUpdates ||
-      scope.statsRevision !== currentAdminRequest().statsRevision
-    )
-      throw new DOMException("Statistics superseded", "AbortError");
-    return data;
+    return metric(() => apiClient.get<AdminStats>(
+      `admin/stats?${new URLSearchParams({ days: String(days), include_test: String(includeTest) })}`,
+      { signal },
+    ));
   },
   setTest: async (id: string, isTest: boolean) => {
     const scope = currentAdminRequest();

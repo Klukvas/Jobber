@@ -7,8 +7,10 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
+	funnel "github.com/andreypavlenko/jobber/modules/funnel/model"
 	"github.com/andreypavlenko/jobber/modules/subscriptions/creem"
 	"github.com/andreypavlenko/jobber/modules/subscriptions/model"
 	"github.com/stretchr/testify/assert"
@@ -81,6 +83,10 @@ func TestGetCheckoutConfig(t *testing.T) {
 		assert.NotContains(t, string(raw), testWebhookSecret)
 	})
 }
+
+type checkoutEvents []funnel.Event
+
+func (r *checkoutEvents) Record(_ context.Context, e funnel.Event) { *r = append(*r, e) }
 
 func TestCreateCheckoutSession(t *testing.T) {
 	const hostedURL = "https://www.creem.io/test/checkout/prod_pro/ch_1"
@@ -362,4 +368,37 @@ func TestCheckoutSuccessURL(t *testing.T) {
 	assert.Equal(t, "https://app.test/app/settings?subscription=success", CheckoutSuccessURL("https://app.test"))
 	assert.Equal(t, "https://app.test/app/settings?subscription=success", CheckoutSuccessURL("https://app.test/"),
 		"a trailing slash must not produce a double slash")
+}
+
+type checkoutTransport func(*http.Request) (*http.Response, error)
+
+func (f checkoutTransport) RoundTrip(req *http.Request) (*http.Response, error) { return f(req) }
+
+func TestCheckoutStarted(t *testing.T) {
+	transport := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = transport })
+	checkoutURL := "https://checkout.example.org/1"
+	http.DefaultTransport = checkoutTransport(func(req *http.Request) (*http.Response, error) {
+		var response any
+		switch req.URL.Path {
+		case "/v1/products":
+			response = creem.Product{ID: testProProductID, Mode: "test", Price: 2400, Currency: "USD", BillingType: "recurring", BillingPeriod: "every-month", Status: "active"}
+		case "/v1/checkouts":
+			response = map[string]string{"id": "ch_1", "checkout_url": checkoutURL}
+		default:
+			t.Fatalf("unexpected path %s", req.URL.Path)
+		}
+		raw, err := json.Marshal(response)
+		require.NoError(t, err)
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(string(raw))), Header: make(http.Header)}, nil
+	})
+	svc := newTestServiceWithAPI(&MockSubscriptionRepository{}, "https://billing.example.org")
+	var events checkoutEvents
+	svc.SetFunnelRecorder(&events)
+	_, err := svc.CreateCheckoutSession(t.Context(), testUserID, PlanPro)
+	require.NoError(t, err)
+	checkoutURL = "invalid"
+	_, err = svc.CreateCheckoutSession(t.Context(), testUserID, PlanPro)
+	require.Error(t, err)
+	require.Equal(t, checkoutEvents{{UserID: testUserID, Props: funnel.CheckoutStarted{Product: funnel.Pro}}}, events)
 }

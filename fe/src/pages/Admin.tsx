@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ShieldCheck, Search } from "lucide-react";
 import { adminService } from "@/services/adminService";
 import { useAdminAccess, useAdminScope } from "@/shared/hooks/useAdminAccess";
+import { AdminCohortsPanel } from "@/features/admin/AdminCohortsPanel";
 import { AdminStatsPanel } from "@/features/admin/AdminStatsPanel";
 import { AdminUserDetail } from "@/features/admin/AdminUserDetail";
 import { Button } from "@/shared/ui/Button";
@@ -73,6 +74,7 @@ function AdminUsers() {
         </p>
       </header>
       <AdminStatsPanel />
+      <AdminCohortsPanel />
       <div
         className={
           selected

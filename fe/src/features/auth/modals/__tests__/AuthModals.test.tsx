@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { LoginModal } from "../LoginModal";
 import { RegisterModal } from "../RegisterModal";
 import { ForgotPasswordModal } from "../ForgotPasswordModal";
@@ -17,9 +17,11 @@ vi.mock("react-router-dom", () => ({
   useLocation: () => ({ pathname: "/login", search: "" }),
 }));
 
+const registerMutation = vi.hoisted(() => vi.fn());
+vi.mock("@/shared/lib/attribution", () => ({ getAttribution: () => ({ utm_source: "reddit" }) }));
 vi.mock("@tanstack/react-query", () => ({
   useMutation: () => ({
-    mutate: vi.fn(),
+    mutate: registerMutation,
     mutateAsync: vi.fn(),
     isPending: false,
     isError: false,
@@ -29,9 +31,9 @@ vi.mock("@tanstack/react-query", () => ({
 vi.mock("react-hook-form", () => ({
   useForm: () => ({
     register: () => ({}),
-    handleSubmit: (fn: () => void) => (e: { preventDefault: () => void }) => {
+    handleSubmit: (fn: (data: {email: string; password: string}) => void) => (e: { preventDefault: () => void }) => {
       e.preventDefault();
-      fn();
+      fn({ email: "reader@example.org", password: "examplepassword" });
     },
     getValues: () => ({}),
     setError: vi.fn(),
@@ -132,6 +134,13 @@ describe("LoginModal", () => {
 
 // ---------- RegisterModal ----------
 describe("RegisterModal", () => {
+  it("submits first-touch attribution with the registration", () => {
+    render(<RegisterModal open onOpenChange={vi.fn()} onSwitchToLogin={vi.fn()} />);
+    fireEvent.submit(screen.getByRole("button", { name: "auth.register" }).closest("form")!);
+    expect(registerMutation).toHaveBeenCalledWith({
+      email: "reader@example.org", password: "examplepassword", attribution: { utm_source: "reddit" },
+    });
+  });
   it("renders when open", () => {
     render(
       <RegisterModal

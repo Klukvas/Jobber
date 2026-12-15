@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	funnel "github.com/andreypavlenko/jobber/modules/funnel/model"
 	subModel "github.com/andreypavlenko/jobber/modules/subscriptions/model"
 	"log/slog"
 	"sort"
@@ -23,12 +24,15 @@ type TailoringAIClient interface {
 	TailorResume(context.Context, string, string, string) (*ai.ResumeTailoringSuggestions, error)
 }
 
+func (s *TailoringService) SetFunnelRecorder(rec funnel.Recorder) { s.recorder = rec }
+
 type TailoringService struct {
-	resumes ports.ResumeBuilderRepository
-	repo    ports.TailoringRepository
-	client  TailoringAIClient
-	store   TailoringProposalStore
-	limits  LimitChecker
+	recorder funnel.Recorder
+	resumes  ports.ResumeBuilderRepository
+	repo     ports.TailoringRepository
+	client   TailoringAIClient
+	store    TailoringProposalStore
+	limits   LimitChecker
 }
 
 func NewTailoringService(resumes ports.ResumeBuilderRepository, repo ports.TailoringRepository, client TailoringAIClient, store TailoringProposalStore, limits LimitChecker) *TailoringService {
@@ -134,6 +138,9 @@ func (s *TailoringService) generateSnapshot(ctx context.Context, userID, jobID, 
 		if err := s.limits.RecordAIUsage(ctx, userID); err != nil {
 			return nil, err
 		}
+	}
+	if s.recorder != nil {
+		s.recorder.Record(ctx, funnel.Event{UserID: userID, Props: funnel.TailorCompleted{}, DedupeKey: userID + ":" + proposalID})
 	}
 	return &proposal.TailoringProposalDTO, nil
 }

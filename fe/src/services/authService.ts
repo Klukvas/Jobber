@@ -1,3 +1,4 @@
+import type { Attribution } from "@/shared/lib/attribution";
 import { endSession } from "@/shared/lib/session";
 import { adoptSameAccountSession } from "@/shared/lib/sessionGeneration";
 import { apiClient } from "./api";
@@ -25,7 +26,7 @@ export const authService = {
     return response;
   },
 
-  async register(data: RegisterRequest): Promise<RegisterResponse> {
+  async register(data: RegisterRequest & { attribution?: Attribution }): Promise<RegisterResponse> {
     const epoch = logoutEpoch;
     const response = await apiClient.post<RegisterResponse>("auth/register", data);
     if (epoch !== logoutEpoch) throw new DOMException("Session ended", "AbortError");

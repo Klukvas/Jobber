@@ -1,3 +1,4 @@
+import { usePaywallViewed } from "@/features/subscription/usePaywallViewed";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSubscription } from "@/shared/hooks/useSubscription";
@@ -57,6 +58,7 @@ function limitMessageKey(resource: UpgradeResource, limit: number): string {
 export function UpgradeBanner({ resource }: UpgradeBannerProps) {
   const { t } = useTranslation();
   const { limits, nextPlan } = useSubscription();
+  usePaywallViewed(resource, FEATURES.PAYMENTS && !!nextPlan);
   const [pricingOpen, setPricingOpen] = useState(false);
   const planLimitMessage = usePlanLimitMessage();
 

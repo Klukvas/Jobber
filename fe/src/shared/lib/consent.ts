@@ -4,6 +4,7 @@ import { initPostHog, restorePostHogUser, trackPageView } from "./posthog";
 
 const STORAGE_KEY = "cookie-consent";
 
+export const CONSENT_CHANGE_EVENT = "cursopus:consent-change";
 export const CONSENT_RESET_EVENT = "jobber:cookie-consent-reset";
 
 /**
@@ -125,6 +126,7 @@ export function applyConsent(consent: CookieConsent): void {
     // Private mode: the banner reappears next visit — acceptable.
   }
 
+  window.dispatchEvent(new Event(CONSENT_CHANGE_EVENT));
   if (consent === "accepted") {
     startAnalytics();
     // The router already skipped tracking this page while consent was

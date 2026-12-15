@@ -830,3 +830,17 @@ describe("PostHog identity re-created after the withdrawal returns", () => {
     expect(localStorage.getItem(IDENTITY_KEY)).toBeNull();
   });
 });
+
+it("notifies first-party listeners after the new consent choice is stored", async () => {
+  const { applyConsent, getStoredConsent, CONSENT_CHANGE_EVENT } = await freshConsent();
+  const choices: unknown[] = [];
+  const listener = () => choices.push(getStoredConsent());
+  window.addEventListener(CONSENT_CHANGE_EVENT, listener);
+  try {
+    applyConsent("accepted");
+    applyConsent("essential");
+    expect(choices).toEqual(["accepted", "essential"]);
+  } finally {
+    window.removeEventListener(CONSENT_CHANGE_EVENT, listener);
+  }
+});

@@ -23,8 +23,10 @@ func NewUserRepository(pool PgxDB) *UserRepository {
 // Create creates a new user
 func (r *UserRepository) Create(ctx context.Context, user *model.User) error {
 	query := `
-		INSERT INTO users (id, email, name, password_hash, locale, email_verified, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		INSERT INTO users (id, email, name, password_hash, locale, email_verified, created_at, updated_at,
+			signup_source, signup_medium, signup_campaign, signup_ref, landing_path, referrer_host)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
+			NULLIF($9,''), NULLIF($10,''), NULLIF($11,''), NULLIF($12,''), NULLIF($13,''), NULLIF($14,''))
 	`
 
 	user.ID = uuid.New().String()
@@ -38,6 +40,7 @@ func (r *UserRepository) Create(ctx context.Context, user *model.User) error {
 		user.EmailVerified,
 		user.CreatedAt,
 		user.UpdatedAt,
+		user.SignupSource, user.SignupMedium, user.SignupCampaign, user.SignupRef, user.LandingPath, user.ReferrerHost,
 	)
 
 	if err != nil {

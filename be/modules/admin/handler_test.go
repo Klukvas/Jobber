@@ -59,6 +59,12 @@ func (s *storeStub) Revoke(context.Context, string, string, string, string) erro
 	s.calls++
 	return nil
 }
+func (s *storeStub) Cohorts(_ context.Context, weeks int, include bool) (Cohorts, error) {
+	s.calls++
+	s.days = weeks
+	s.includeTests = include
+	return Cohorts{}, nil
+}
 func (s *storeStub) Stats(_ context.Context, days int, includeTests bool) (Stats, error) {
 	s.calls++
 	s.days = days
@@ -228,4 +234,21 @@ func TestAdminCanonicalizesEquivalentUUIDRoutesAndGrantReceipts(t *testing.T) {
 		require.Equal(t, 200, w.Code)
 		require.Equal(t, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", s.grant.ID)
 	}
+}
+
+func TestAdminCohortParameters(t *testing.T) {
+	store := &storeStub{}
+	identity := identityStub{user: &userModel.User{ID: testUser, Email: "owner@example.org", EmailVerified: true}}
+	router, token := testRouter(identity, "owner@example.org", store)
+	for _, path := range []string{"/cohorts?weeks=0", "/cohorts?weeks=7", "/cohorts?include_test=yes"} {
+		require.Equal(t, 400, request(router, token, "GET", path, "", "", "").Code)
+	}
+	require.Zero(t, store.calls)
+	for _, weeks := range []string{"8", "12", "26"} {
+		require.Equal(t, 200, request(router, token, "GET", "/cohorts?include_test=true&weeks="+weeks, "", "", "").Code)
+	}
+	require.Equal(t, 26, store.days)
+	require.True(t, store.includeTests)
+	ordinary, token := testRouter(identity, "other@example.org", store)
+	require.Equal(t, 403, request(ordinary, token, "GET", "/cohorts", "", "", "").Code)
 }

@@ -7,6 +7,7 @@ import (
 	"github.com/andreypavlenko/jobber/internal/platform/ai"
 	"time"
 
+	funnel "github.com/andreypavlenko/jobber/modules/funnel/model"
 	"github.com/andreypavlenko/jobber/modules/subscriptions/creem"
 	"github.com/andreypavlenko/jobber/modules/subscriptions/model"
 	"github.com/andreypavlenko/jobber/modules/subscriptions/ports"
@@ -62,12 +63,15 @@ type BillingConfig struct {
 // IsLive reports whether the service is wired to live Creem.
 func (c BillingConfig) IsLive() bool { return c.Environment == EnvironmentLive }
 
+func (s *SubscriptionService) SetFunnelRecorder(rec funnel.Recorder) { s.recorder = rec }
+
 // SubscriptionService handles subscription business logic.
 type SubscriptionService struct {
-	repo    ports.SubscriptionRepository
-	billing *creem.Client
-	cfg     BillingConfig
-	now     func() time.Time
+	recorder funnel.Recorder
+	repo     ports.SubscriptionRepository
+	billing  *creem.Client
+	cfg      BillingConfig
+	now      func() time.Time
 }
 
 // NewSubscriptionService creates a new SubscriptionService.

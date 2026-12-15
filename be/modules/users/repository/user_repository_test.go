@@ -38,7 +38,7 @@ func TestUserRepository_Create(t *testing.T) {
 		}
 
 		mock.ExpectExec("INSERT INTO users").
-			WithArgs(pgxmock.AnyArg(), user.Email, user.Name, user.PasswordHash, user.Locale, user.EmailVerified, user.CreatedAt, user.UpdatedAt).
+			WithArgs(pgxmock.AnyArg(), user.Email, user.Name, user.PasswordHash, user.Locale, user.EmailVerified, user.CreatedAt, user.UpdatedAt, user.SignupSource, user.SignupMedium, user.SignupCampaign, user.SignupRef, user.LandingPath, user.ReferrerHost).
 			WillReturnResult(pgxmock.NewResult("INSERT", 1))
 
 		err := repo.Create(context.Background(), user)
@@ -53,7 +53,7 @@ func TestUserRepository_Create(t *testing.T) {
 		user := &model.User{Email: "dup@example.com", Name: "Dup", Locale: "en"}
 
 		mock.ExpectExec("INSERT INTO users").
-			WithArgs(pgxmock.AnyArg(), user.Email, user.Name, user.PasswordHash, user.Locale, user.EmailVerified, user.CreatedAt, user.UpdatedAt).
+			WithArgs(pgxmock.AnyArg(), user.Email, user.Name, user.PasswordHash, user.Locale, user.EmailVerified, user.CreatedAt, user.UpdatedAt, user.SignupSource, user.SignupMedium, user.SignupCampaign, user.SignupRef, user.LandingPath, user.ReferrerHost).
 			WillReturnError(&pgconn.PgError{Code: "23505"})
 
 		err := repo.Create(context.Background(), user)
@@ -67,7 +67,7 @@ func TestUserRepository_Create(t *testing.T) {
 		user := &model.User{Email: "x@example.com", Name: "X", Locale: "en"}
 
 		mock.ExpectExec("INSERT INTO users").
-			WithArgs(pgxmock.AnyArg(), user.Email, user.Name, user.PasswordHash, user.Locale, user.EmailVerified, user.CreatedAt, user.UpdatedAt).
+			WithArgs(pgxmock.AnyArg(), user.Email, user.Name, user.PasswordHash, user.Locale, user.EmailVerified, user.CreatedAt, user.UpdatedAt, user.SignupSource, user.SignupMedium, user.SignupCampaign, user.SignupRef, user.LandingPath, user.ReferrerHost).
 			WillReturnError(errDB)
 
 		err := repo.Create(context.Background(), user)

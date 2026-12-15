@@ -31,7 +31,7 @@ export default function Privacy() {
       <ContentLanguageNotice contentLanguage="en" />
       <h1 className="mb-8 text-3xl font-bold">Privacy Policy</h1>
       <p className="mb-4 text-sm text-muted-foreground">
-        Last updated: October 31, 2026
+        Last updated: December 15, 2026
       </p>
 
       <section className="mb-8">
@@ -74,7 +74,18 @@ export default function Privacy() {
             status, and messages you send to support.
           </li>
           <li>
-            <strong>Usage data (only if you accept analytics cookies):</strong> the pages you
+            <strong>Signup and product analytics.</strong> When you register, we store your signup source,
+            campaign medium and name, referral label, landing path and referring hostname on your account regardless of your cookie choice.
+            We also record when you complete resume tailoring, see an upgrade prompt or start checkout.
+            Our legal basis is our legitimate interest in understanding how people find and use Cursopus.
+            We delete these records with your account. To request deletion, email{" "}
+            <a href={SUPPORT_MAILTO} className="text-primary-ink underline">{SUPPORT_EMAIL}</a>.
+            We keep first-visit details in memory for the
+            page session. With analytics consent, we also save them in first-party browser storage for
+            30 days. We never share this first-touch record with third parties.
+          </li>
+          <li>
+            <strong>Browser usage data (only if you accept analytics cookies):</strong> the pages you
             visit, whether you signed up, verified your email, started a checkout or bought a
             plan, your device and browser type, and your account ID once you sign in.
           </li>
@@ -96,7 +107,7 @@ export default function Privacy() {
           </li>
           <li>To authenticate you and secure your account.</li>
           <li>To manage subscriptions and credit usage, respond to support requests and diagnose errors.</li>
-          <li>To understand how the product is used and improve it, if you accept analytics cookies.</li>
+          <li>To understand signup sources and use of product features. With analytics consent, we also use browser analytics to improve the service.</li>
         </ul>
       </section>
 
@@ -199,7 +210,7 @@ export default function Privacy() {
             <code>_ga_*</code>) and PostHog (<code>ph_*</code>) help us understand how the product
             is used so we can improve it. PostHog keeps the same identifier in your browser&apos;s
             local storage. If you choose &quot;Essential only&quot;, no analytics cookies are set
-            and no usage data is sent.
+            and no usage data is sent to Google Analytics or PostHog.
           </li>
         </ul>
         <p className="mt-3">

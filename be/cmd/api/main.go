@@ -29,6 +29,9 @@ import (
 	"github.com/andreypavlenko/jobber/internal/platform/telegram"
 	"github.com/andreypavlenko/jobber/modules/admin"
 	"github.com/andreypavlenko/jobber/modules/contacts"
+	funnelHandler "github.com/andreypavlenko/jobber/modules/funnel/handler"
+	funnelRepository "github.com/andreypavlenko/jobber/modules/funnel/repository"
+	funnelService "github.com/andreypavlenko/jobber/modules/funnel/service"
 	"github.com/andreypavlenko/jobber/modules/interviewprep"
 	mcpModule "github.com/andreypavlenko/jobber/modules/mcp"
 	oauthModule "github.com/andreypavlenko/jobber/modules/oauth"
@@ -570,7 +573,10 @@ func main() {
 	stopInterviewWorkers := interviewSvc.Start(ctx)
 	defer stopInterviewWorkers()
 	tailoringStore := rbRepo.NewPostgresTailoringProposalStore(resumeBuilderRepository)
+	recorder := funnelService.New(funnelRepository.New(pgClient.Pool), logger.Logger)
+	subscriptionSvc.SetFunnelRecorder(recorder)
 	tailoringSvc := rbService.NewTailoringService(resumeBuilderRepository, resumeBuilderRepository, tailoringAI, tailoringStore, subscriptionSvc)
+	tailoringSvc.SetFunnelRecorder(recorder)
 	pdfTailoringSvc := rbService.NewPDFTailoringService(tailoringSvc, tailoringImport, resumeRepository, rbService.DownloadUploadedResume(s3Client))
 	tailoringHdl := rbHandler.NewTailoringHandler(pdfTailoringSvc)
 	pdfTailoringHdl := rbHandler.NewPDFTailoringHandler(pdfTailoringSvc)
@@ -672,6 +678,7 @@ func main() {
 		// Session check used by the frontend on page load. Deliberately NOT
 		// under /auth: the frontend 401 interceptor skips token refresh for
 		// /auth/* endpoints, and this endpoint must trigger that refresh.
+		v1.POST("/events/paywall", authMiddleware, httpPlatform.UserRateLimitMiddleware(redisClient.Client, httpPlatform.RateLimitConfig{MaxRequests: 20, Window: time.Minute, KeyPrefix: "paywall"}, logger.Logger), funnelHandler.Paywall(recorder))
 		v1.GET("/session", authMiddleware, sessionHandler)
 		v1.GET("/features/ai", authMiddleware, httpPlatform.AIAvailabilityHandler(resumeAIHdl != nil))
 

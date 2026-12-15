@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/andreypavlenko/jobber/internal/platform/ai"
+	funnel "github.com/andreypavlenko/jobber/modules/funnel/model"
 	"github.com/andreypavlenko/jobber/modules/resumebuilder/model"
 	"github.com/andreypavlenko/jobber/modules/resumebuilder/ports"
 	subModel "github.com/andreypavlenko/jobber/modules/subscriptions/model"
@@ -198,6 +199,9 @@ func TestTailoringServiceGenerate(t *testing.T) {
 			if test.setup != nil {
 				test.setup(s, r, store, c, l)
 			}
+			if test.want != nil {
+				s.SetFunnelRecorder(recordFunc(func(funnel.Event) { t.Fatal("failed generation recorded") }))
+			}
 			result, err := s.Generate(t.Context(), "user", "job", r.source.ID, "en")
 			if test.want != nil {
 				require.ErrorIs(t, err, test.want)
@@ -323,4 +327,42 @@ func TestTailoringServiceConcurrentApply(t *testing.T) {
 		require.NoError(t, err)
 	}
 	assert.Equal(t, 1, r.creates)
+}
+
+type tailoringCharge struct {
+	*MockLimitChecker
+	charged bool
+	err     error
+}
+
+func (c *tailoringCharge) RecordAIUsage(context.Context, string) error {
+	c.charged = true
+	return c.err
+}
+
+type recordFunc func(funnel.Event)
+
+func (f recordFunc) Record(_ context.Context, e funnel.Event) { f(e) }
+func TestTailorCompletedAfterCharge(t *testing.T) {
+	for _, fail := range []bool{false, true} {
+		svc, repo, _, _, limits := tailoringFixture(t)
+		charge := &tailoringCharge{MockLimitChecker: limits}
+		if fail {
+			charge.err = errors.New("charge failed")
+		}
+		svc.limits = charge
+		var events []funnel.Event
+		svc.SetFunnelRecorder(recordFunc(func(e funnel.Event) {
+			require.True(t, charge.charged)
+			events = append(events, e)
+		}))
+		result, err := svc.Generate(t.Context(), "user", "job", repo.source.ID, "en")
+		if fail {
+			require.ErrorIs(t, err, charge.err)
+			require.Empty(t, events)
+			continue
+		}
+		require.NoError(t, err)
+		require.Equal(t, []funnel.Event{{UserID: "user", Props: funnel.TailorCompleted{}, DedupeKey: "user:" + result.ProposalID}}, events)
+	}
 }

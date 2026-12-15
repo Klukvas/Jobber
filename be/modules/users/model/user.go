@@ -14,6 +14,13 @@ type User struct {
 	EmailVerified bool
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
+
+	SignupSource   string
+	SignupMedium   string
+	SignupCampaign string
+	SignupRef      string
+	LandingPath    string
+	ReferrerHost   string
 }
 
 // NewUser creates a new user

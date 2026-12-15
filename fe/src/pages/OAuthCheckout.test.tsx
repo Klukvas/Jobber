@@ -29,6 +29,7 @@ const consentPath = `/oauth/authorize${search}`;
 const checkoutUrl = "https://www.creem.io/checkout/test";
 const preview = { client: { client_id: "client", name: "Assistant", redirect_host: "assistant.example", is_metadata_document: false }, scope: "mcp", resource: "https://cursopus.com/api/mcp", plan_allowed: false };
 let assign: ReturnType<typeof vi.fn>;
+const paywallRequest = vi.fn();
 let fetchPreview: ReturnType<typeof vi.fn<(request: Request) => Promise<Response>>>;
 let previewBody: unknown;
 let previewStatus: number;
@@ -56,7 +57,13 @@ beforeEach(() => {
   fetchPreview = vi.fn(async () => new Response(JSON.stringify(previewBody), {
     status: previewStatus, headers: { "content-type": "application/json" },
   }));
-  vi.stubGlobal("fetch", fetchPreview);
+  vi.stubGlobal("fetch", (request: Request | string, init?: RequestInit) => {
+    if (typeof request === "string" && request.endsWith("/events/paywall")) {
+      paywallRequest(request, init);
+      return Promise.resolve(new Response(null, { status: 204 }));
+    }
+    return fetchPreview(request as Request);
+  });
   billing.getSubscription.mockResolvedValue({ plan: "free" });
   billing.getCheckoutConfig.mockResolvedValue({ plans: ["pro"] });
   billing.createCheckoutSession.mockResolvedValue({ checkout_url: checkoutUrl });
@@ -123,6 +130,10 @@ describe("OAuth consent through hosted checkout", () => {
     previewStatus = 403;
     previewBody = { error_code: "PAID_FEATURE" };
     mount(consentPath);
+    await waitFor(() => expect(paywallRequest).toHaveBeenCalledWith(
+      expect.stringMatching(/\/events\/paywall$/),
+      expect.objectContaining({ method: "POST", credentials: "include", body: JSON.stringify({ resource: "mcp" }) }),
+    ));
     await userEvent.click(await screen.findByRole("button", { name: en.settings.aiAssistants.upgrade }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     previewStatus = 200;

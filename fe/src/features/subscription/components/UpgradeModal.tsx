@@ -1,3 +1,4 @@
+import { usePaywallViewed } from "@/features/subscription/usePaywallViewed";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/ui/Button";
 import {
@@ -19,6 +20,7 @@ interface UpgradeModalProps {
 
 export function UpgradeModal({ open, onOpenChange }: UpgradeModalProps) {
   const { t } = useTranslation();
+  usePaywallViewed("ai", open && FEATURES.PAYMENTS);
   const { nextPlan } = useSubscription();
   const {
     selectPlan,

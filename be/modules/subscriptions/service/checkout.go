@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strings"
 
+	funnel "github.com/andreypavlenko/jobber/modules/funnel/model"
 	"github.com/andreypavlenko/jobber/modules/subscriptions/creem"
 	"github.com/andreypavlenko/jobber/modules/subscriptions/model"
 )
@@ -79,6 +80,9 @@ func (s *SubscriptionService) CreateCheckoutSession(ctx context.Context, userID,
 	if err != nil {
 		// The URL itself stays out of the message: it is a live session link.
 		return nil, fmt.Errorf("checkout %q has an unusable URL: %w", checkout.ID, err)
+	}
+	if s.recorder != nil {
+		s.recorder.Record(ctx, funnel.Event{UserID: userID, Props: funnel.CheckoutStarted{Product: funnel.Product(plan)}})
 	}
 	return &model.CheckoutSessionDTO{CheckoutURL: checkoutURL}, nil
 }

@@ -128,6 +128,7 @@ func (s *AuthService) Register(ctx context.Context, req *authModel.RegisterReque
 
 	// Create user with email_verified = false
 	user := userModel.NewUser(emailAddr, name, passwordHash, locale)
+	applyAttribution(user, req.Attribution)
 	if err := s.userRepo.Create(ctx, user); err != nil {
 		return nil, err
 	}

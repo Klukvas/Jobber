@@ -23,6 +23,7 @@ type IdentityReader interface {
 	GetByID(context.Context, string) (*userModel.User, error)
 }
 type Store interface {
+	Cohorts(context.Context, int, bool) (Cohorts, error)
 	List(context.Context, string, int, int) (UserList, error)
 	Detail(context.Context, string) (Detail, error)
 	Update(context.Context, string, ProfileUpdate) error
@@ -58,6 +59,7 @@ func (h *Handler) RegisterRoutes(router *gin.RouterGroup, authenticate gin.Handl
 	}, authenticate)
 	authenticated.GET("/access", h.access)
 	group := authenticated.Group("", h.authorize)
+	group.GET("/cohorts", h.cohorts)
 	group.GET("/stats", h.stats)
 	group.GET("/users", h.list)
 	group.GET("/users/:id", h.detail)

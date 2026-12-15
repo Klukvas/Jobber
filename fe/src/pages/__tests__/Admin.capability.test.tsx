@@ -59,6 +59,7 @@ const detail: AdminDetail = {
   manual_grants: [],
 };
 const list = { users: [target], total: 50, page: 1, limit: 20 };
+const cohorts = { totals: [], weekly: [] };
 const stats = {
   total_users: 50,
   registrations_7_days: 7,
@@ -112,7 +113,7 @@ beforeEach(async () => {
   });
   unbind = bindAdminClient(client);
   vi.mocked(apiClient.get).mockImplementation(async (url) =>
-    url.startsWith("admin/stats?")
+    url.startsWith("admin/cohorts?") ? Promise.resolve(cohorts) : url.startsWith("admin/stats?")
       ? Promise.resolve(stats)
       : url === "admin/access"
         ? { allowed: true }
@@ -183,7 +184,7 @@ describe("admin capability boundary", () => {
         .mockImplementation((url) =>
           url === "admin/access"
             ? recheck.promise
-            : Promise.resolve(url.startsWith("admin/stats?") ? stats : list),
+            : Promise.resolve(url.startsWith("admin/cohorts?") ? cohorts : url.startsWith("admin/stats?") ? stats : list),
         );
 
       if (scenario === "persistent navigation") {
@@ -248,7 +249,7 @@ describe("admin capability boundary", () => {
       vi.mocked(apiClient.get).mockImplementation((url) =>
         url === "admin/access"
           ? recheck.promise
-          : Promise.resolve(url.startsWith("admin/stats?") ? stats : list),
+          : Promise.resolve(url.startsWith("admin/cohorts?") ? cohorts : url.startsWith("admin/stats?") ? stats : list),
       );
       setup();
       await waitFor(() =>
@@ -289,7 +290,7 @@ describe("admin capability boundary", () => {
     vi.mocked(apiClient.get).mockImplementation(async (url) =>
       url === "admin/access"
         ? { allowed: true }
-        : url.startsWith("admin/stats?") ? stats : list,
+        : url.startsWith("admin/cohorts?") ? cohorts : url.startsWith("admin/stats?") ? stats : list,
     );
     await userEvent.click(
       screen.getByRole("button", { name: "Check access again" }),
@@ -310,7 +311,7 @@ describe("admin capability boundary", () => {
       vi.mocked(apiClient.get).mockImplementation(async (url) =>
         url === "admin/access"
           ? { allowed: true }
-          : url.startsWith("admin/stats?") ? stats : list,
+          : url.startsWith("admin/cohorts?") ? cohorts : url.startsWith("admin/stats?") ? stats : list,
       );
       await act(async () => {
         if (switchKind === "same actor relogin") {
@@ -367,7 +368,7 @@ describe("admin capability boundary", () => {
       const oldScope = currentAdminRequest();
       expect(
         client.getQueryCache().findAll({ queryKey: adminKeys.stats(oldScope) }),
-      ).toHaveLength(1);
+      ).toHaveLength(2);
       vi.mocked(apiClient.get).mockRejectedValue(
         new ApiError("Denied", "DENIED", status),
       );
@@ -491,7 +492,7 @@ describe("admin capability boundary", () => {
     const pendingDetail = deferred<AdminDetail>();
     const pendingAccess = deferred<{ allowed: boolean }>();
     vi.mocked(apiClient.get).mockImplementation((url) =>
-      url.startsWith("admin/stats?")
+      url.startsWith("admin/cohorts?") ? Promise.resolve(cohorts) : url.startsWith("admin/stats?")
         ? Promise.resolve(stats)
         : url === "admin/access"
           ? pendingAccess.promise
@@ -520,7 +521,7 @@ describe("admin capability boundary", () => {
     expectNoProtectedData();
     // A fresh explicit probe can restore capability after server permission returns.
     vi.mocked(apiClient.get).mockImplementation(async (url) =>
-      url.startsWith("admin/stats?")
+      url.startsWith("admin/cohorts?") ? Promise.resolve(cohorts) : url.startsWith("admin/stats?")
         ? Promise.resolve(stats)
         : url === "admin/access"
           ? { allowed: true }
@@ -666,6 +667,7 @@ describe("admin capability boundary", () => {
         users: [{ ...target, name: "Actor B result" }],
       };
       vi.mocked(apiClient.get).mockImplementation(async (url) => {
+        if (url.startsWith("admin/cohorts?")) return cohorts;
         if (url.startsWith("admin/stats?")) return stats;
         if (url === "admin/access") return { allowed: true };
         if (firstList) {

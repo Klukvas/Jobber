@@ -1,3 +1,4 @@
+import { usePaywallViewed } from "@/features/subscription/usePaywallViewed";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "@/services/api";
@@ -19,9 +20,11 @@ function consentErrorKey(error: unknown, fallback: string): string {
 function ConsentContent({ search, userId }: { search: string; userId: string | undefined }) {
   const { t } = useTranslation();
   const { query, status, error, decide } = useConsent(search, userId);
+  const paidFeature = query.isError && query.error instanceof ApiError && query.error.status === 403 && query.error.code === "PAID_FEATURE";
+  usePaywallViewed("mcp", !!userId && paidFeature);
   if (!userId || (query.error instanceof ApiError && query.error.status === 401)) return <ConsentAuth onAuthenticated={() => { if (userId) void query.refetch(); }} />;
   // CIMD metadata may be unavailable until upgrade, so no callback is trusted yet.
-  if (query.isError && query.error instanceof ApiError && query.error.status === 403 && query.error.code === "PAID_FEATURE") {
+  if (paidFeature) {
     return <ConsentUpgrade onRefresh={() => void query.refetch()} />;
   }
   if (query.isError) return <ErrorState message={t(consentErrorKey(query.error, "oauth.previewError"))} onRetry={() => void query.refetch()} />;

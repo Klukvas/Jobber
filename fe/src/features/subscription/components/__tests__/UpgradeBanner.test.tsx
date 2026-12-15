@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { UpgradeBanner } from "../UpgradeBanner";
 
@@ -69,7 +69,9 @@ function upgradeButton() {
 }
 
 describe("UpgradeBanner", () => {
+  afterEach(() => vi.unstubAllGlobals());
   beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
     featuresMock.FEATURES.PAYMENTS = true;
     subscription.limits = {
       max_jobs: 10,
@@ -84,6 +86,7 @@ describe("UpgradeBanner", () => {
 
   it("renders limit message for jobs", () => {
     render(<UpgradeBanner resource="jobs" />);
+    expect(fetch).toHaveBeenCalledTimes(1);
     expect(
       screen.getByText(/settings.subscription.limitReachedJobs/),
     ).toBeInTheDocument();
@@ -230,6 +233,7 @@ describe("UpgradeBanner", () => {
     expect(
       screen.getByText(/settings\.subscription\.planLimitInfo/),
     ).toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalled();
     expect(screen.getByRole("status")).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
     expect(screen.queryByTestId("pricing-modal")).not.toBeInTheDocument();

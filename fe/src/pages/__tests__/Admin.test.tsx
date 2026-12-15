@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -20,6 +21,7 @@ vi.mock("@/services/adminService", () => ({
   adminService: {
     access: vi.fn(),
     stats: vi.fn(),
+    cohorts: vi.fn(),
     setTest: vi.fn(),
     users: vi.fn(),
     detail: vi.fn(),
@@ -60,6 +62,7 @@ beforeEach(async () => {
   vi.resetAllMocks();
   await i18n.changeLanguage("en");
   useAuthStore.setState({ user, isAuthenticated: true });
+  vi.mocked(adminService.cohorts).mockResolvedValue({ totals: [], weekly: [] });
   vi.mocked(adminService.stats).mockResolvedValue({
     total_users: 21,
     registrations_7_days: 7,
@@ -588,4 +591,46 @@ describe("Admin audit presentation regressions", () => {
       ).toHaveTextContent(new Date(revoked).toLocaleString());
     },
   );
+});
+
+it("shows all-time source totals with conversion percentages and weekly drill-down", async () => {
+  const row = { source: "blog", signups: 20, verified: 16, activated: 10, paywall: 4, checkout: 3, paid: 1 };
+  vi.mocked(adminService.cohorts).mockResolvedValue({
+    totals: [row], weekly: [{ ...row, week: "2026-07-06" }],
+  });
+  setup();
+  const totals = await screen.findByRole("table", { name: "All-time totals by source" });
+  for (const cell of ["blog", "20", "16", "10 (50%)", "4 (40%)", "3 (75%)", "1 (33.3%)"]) {
+    expect(within(totals).getByText(cell)).toBeInTheDocument();
+  }
+  await userEvent.click(screen.getByText("Weekly breakdown", { selector: "summary" }));
+  expect(screen.getByText("2026-07-06")).toBeVisible();
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Weeks shown" }), "12");
+  await waitFor(() => expect(adminService.cohorts).toHaveBeenLastCalledWith(12, false, expect.any(AbortSignal)));
+});
+
+it("keeps the weekly controls mounted while loading an empty range", async () => {
+  const row = { source: "blog", signups: 1, verified: 0, activated: 0, paywall: 0, checkout: 0, paid: 0 };
+  vi.mocked(adminService.cohorts).mockResolvedValueOnce({
+    totals: [row], weekly: [{ ...row, week: "2026-07-06" }],
+  });
+  setup();
+  await userEvent.click(await screen.findByText("Weekly breakdown", { selector: "summary" }));
+  const weeks = screen.getByRole("combobox", { name: "Weeks shown" });
+  let finish!: (value: Awaited<ReturnType<typeof adminService.cohorts>>) => void;
+  vi.mocked(adminService.cohorts).mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+  await userEvent.selectOptions(weeks, "12");
+  expect(screen.getByRole("combobox", { name: "Weeks shown" })).toBe(weeks);
+  expect(screen.getByText("2026-07-06")).toBeVisible();
+  finish({ totals: [row], weekly: [] });
+  expect(await screen.findByText("No signups in this period.")).toBeVisible();
+});
+
+it("retries a failed cohort request", async () => {
+  vi.mocked(adminService.cohorts).mockRejectedValueOnce(new Error("offline"));
+  setup();
+  const panel = within(await screen.findByRole("region", { name: "Signup cohorts" }));
+  expect(await panel.findByRole("alert")).toHaveTextContent("Could not load cohorts.");
+  await userEvent.click(panel.getByRole("button", { name: "Retry" }));
+  expect(await panel.findByText("No signups yet.")).toBeVisible();
 });

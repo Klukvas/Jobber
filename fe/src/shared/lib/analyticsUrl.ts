@@ -17,7 +17,7 @@ const CAMPAIGN_PARAMS = [
 ] as const;
 
 /** Campaign tags are labels. Anything else in one is not worth keeping. */
-const CAMPAIGN_VALUE = /^[\w.-]{1,64}$/;
+export const CAMPAIGN_VALUE = /^[\w.-]{1,64}$/;
 
 /** Public paths such as `/blog/:slug` stay readable; these are private. */
 const PRIVATE_PATHS: readonly (readonly [RegExp, string])[] = [

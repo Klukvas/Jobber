@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/andreypavlenko/jobber/internal/platform/ai"
+	funnel "github.com/andreypavlenko/jobber/modules/funnel/model"
 	"github.com/andreypavlenko/jobber/modules/resumebuilder/model"
 	"github.com/andreypavlenko/jobber/modules/resumebuilder/repository"
 	resumeModel "github.com/andreypavlenko/jobber/modules/resumes/model"
@@ -91,6 +92,11 @@ func workflowCharges(t *testing.T, f *tailoringIntegrationFixture, charged, rese
 func TestPDFWorkflowRecognitionCopyAndDurableReplay(t *testing.T) {
 	f := newTailoringIntegrationFixture(t, 1)
 	s, client, uploaded := pdfWorkflow(t, f, parsedPDF)
+	var events []funnel.Event
+	s.tailoring.SetFunnelRecorder(recordFunc(func(e funnel.Event) {
+		workflowCharges(t, f, 2, 0, 0)
+		events = append(events, e)
+	}))
 	key := uuid.NewString()
 	request := &model.PDFImportRequest{RequestKey: key, ResumeID: uploaded}
 	imported, err := s.Import(t.Context(), f.userID, f.jobID, request)
@@ -124,6 +130,7 @@ func TestPDFWorkflowRecognitionCopyAndDurableReplay(t *testing.T) {
 	replay, err := s.GenerateIdempotent(t.Context(), f.userID, f.jobID, source, "en", generationKey)
 	require.NoError(t, err)
 	assert.Equal(t, proposal, replay)
+	require.Equal(t, []funnel.Event{{UserID: f.userID, DedupeKey: f.userID + ":" + proposal.ProposalID, Props: funnel.TailorCompleted{}}}, events)
 	assert.Equal(t, 1, client.calls)
 	assert.Equal(t, 2, workflowUsage(t, f))
 	before, err := f.repo.GetFullResume(t.Context(), f.userID, source)

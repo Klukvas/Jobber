@@ -9,6 +9,7 @@ import { registerSchema, type RegisterFormData } from "@/shared/lib/validation";
 import { authService } from "@/services/authService";
 import { useAuthStore } from "@/stores/authStore";
 import { useResendCode } from "@/features/auth/hooks/useResendCode";
+import { getAttribution } from "@/shared/lib/attribution";
 import { trackConversion } from "@/shared/lib/analytics";
 import { Button } from "@/shared/ui/Button";
 import { Input } from "@/shared/ui/Input";
@@ -123,7 +124,7 @@ function ModalContent({
   });
 
   const onSubmit = (data: RegisterFormData) => {
-    registerMutation.mutate({ email: data.email, password: data.password });
+    registerMutation.mutate({ email: data.email, password: data.password, attribution: getAttribution() });
   };
 
   const handleVerify = (e: React.FormEvent) => {
