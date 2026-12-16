@@ -55,11 +55,12 @@ export function UpgradeModal({ open, onOpenChange }: UpgradeModalProps) {
     >
       <DialogContent onClose={() => onOpenChange(false)}>
         <DialogHeader>
-          <DialogTitle>{t("settings.subscription.aiLimitTitle")}</DialogTitle>
+          <DialogTitle>{t("paywall.ai.title")}</DialogTitle>
           <DialogDescription>
-            {t("credits.exhausted")}
+            {t("paywall.ai.body")}
           </DialogDescription>
         </DialogHeader>
+        <p className="my-4 text-sm text-muted-foreground">{t("paywall.reassurance")}</p>
         {errorMessageKey && (
           <p role="alert" className="text-sm text-destructive">
             {t(errorMessageKey)}
@@ -73,7 +74,9 @@ export function UpgradeModal({ open, onOpenChange }: UpgradeModalProps) {
             onClick={handleUpgrade}
             disabled={!isReady || !nextPlan || isPending}
           >
-            {t("settings.subscription.upgradeForMore")}
+            {t("paywall.cta.getPro", {
+              price: t("settings.subscription.pricing.proPrice"),
+            })}
           </Button>
         </DialogFooter>
       </DialogContent>

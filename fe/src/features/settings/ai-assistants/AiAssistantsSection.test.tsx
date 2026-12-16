@@ -57,7 +57,7 @@ describe("AI assistants settings", () => {
     expect(screen.queryByRole("form")).not.toBeInTheDocument();
     expect(service.list).not.toHaveBeenCalled();
     expect(service.activity).not.toHaveBeenCalled();
-    await user.click(screen.getByRole("button", { name: "Upgrade plan" }));
+    await user.click(screen.getByRole("button", { name: en.settings.aiAssistants.upgrade }));
     expect(screen.getByRole("dialog", { name: "Pricing plans" })).toBeInTheDocument();
   });
 
@@ -152,7 +152,7 @@ describe("AI assistants settings", () => {
     service[operation].mockRejectedValue(new ApiError("", "PAID_FEATURE", 403));
     mount();
     if (operation === "create") await createToken(user);
-    expect(await screen.findByRole("button", { name: "Upgrade plan" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: en.settings.aiAssistants.upgrade })).toBeInTheDocument();
     expect(screen.queryByLabelText("Token name")).not.toBeInTheDocument();
   });
 

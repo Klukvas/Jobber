@@ -13,6 +13,7 @@ it.each(Object.entries({ en, ru, uk }))("keeps pricing and policy truthful in %s
   expect(pricing.proFeature6).toContain("500");
   expect(pricing.proFeature7).toContain("10");
   expect(modal.proPrice).toContain("24");
+  expect(modal.popular).not.toMatch(/^(Popular|Популярный|Популярний)$/i);
   expect(modal.freeAI).toBe(pricing.freeFeature6);
   expect(modal.proAI).toBe(pricing.proFeature6);
   expect(modal.proCoverLetters).toBe(pricing.proFeature7);

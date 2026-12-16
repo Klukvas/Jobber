@@ -59,7 +59,7 @@ function PlanCard({
       }`}
     >
       {isHighlighted && (
-        <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-primary px-3 py-0.5 text-xs font-medium text-primary-foreground">
+        <div className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-primary px-3 py-0.5 text-xs font-medium text-primary-foreground">
           {popularLabel}
         </div>
       )}
@@ -195,7 +195,20 @@ export function PricingModal({ open, onOpenChange }: PricingModalProps) {
           <DialogTitle className="text-center text-2xl">
             {t("settings.subscription.pricing.modalTitle")}
           </DialogTitle>
+          <p className="text-sm text-muted-foreground">
+            {t("settings.subscription.pricing.modalSubtitle")}
+          </p>
         </DialogHeader>
+
+        <ul className="mt-4 list-disc space-y-2 pl-5 text-sm">
+          {["outcome1", "outcome2", "outcome3"].map((key) => (
+            <li key={key}>{t(`settings.subscription.pricing.${key}`)}</li>
+          ))}
+        </ul>
+        <p className="mt-4 text-sm">{t("paywall.reassurance")}</p>
+        {plan === "free" && (
+          <p className="mt-1 text-sm text-muted-foreground">{t("paywall.keepFree")}</p>
+        )}
 
         <p className="mt-4 text-sm text-muted-foreground">{t("credits.allowance")}</p>
 

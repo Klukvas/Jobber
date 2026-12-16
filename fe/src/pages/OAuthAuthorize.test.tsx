@@ -74,7 +74,7 @@ describe("OAuth consent", () => {
     mount();
     expect(await screen.findByRole("button", { name: "Allow" })).toBeDisabled();
     expect(screen.getByText(en.settings.aiAssistants.upgradeDescription)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Upgrade plan" }));
+    await userEvent.click(screen.getByRole("button", { name: en.settings.aiAssistants.upgrade }));
     expect(screen.getByRole("dialog", { name: "Pricing plans" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Deny" }));
     await waitFor(() => expect(service.authorize).toHaveBeenCalledWith(expect.objectContaining({ state: "kept" }), "deny", expect.objectContaining({ signal: expect.any(AbortSignal) })));
@@ -82,7 +82,7 @@ describe("OAuth consent", () => {
   it("refreshes plan eligibility when the upgrade dialog closes", async () => {
     service.preview.mockResolvedValueOnce({ ...preview, plan_allowed: false });
     mount();
-    await userEvent.click(await screen.findByRole("button", { name: "Upgrade plan" }));
+    await userEvent.click(await screen.findByRole("button", { name: en.settings.aiAssistants.upgrade }));
     await userEvent.click(screen.getByRole("button", { name: "Close pricing" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Allow" })).toBeEnabled());
     expect(service.preview).toHaveBeenCalledTimes(2);

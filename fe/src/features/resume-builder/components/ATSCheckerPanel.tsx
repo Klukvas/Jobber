@@ -64,7 +64,7 @@ export function ATSCheckerPanel() {
   // The ATS check spends the same monthly AI allowance as match scoring and
   // resume assistance, so the message has to name the allowance — and its size
   // — rather than a single feature the customer may not even have used.
-  const { limits } = useSubscription();
+  const { limits, isFree, nextPlan } = useSubscription();
 
   const [isSyncing, setIsSyncing] = useState(false);
   const [saveError, setSaveError] = useState(false);
@@ -150,16 +150,18 @@ export function ATSCheckerPanel() {
                 count: limits.max_ai_requests,
               })}
             </p>
-            <p className="text-amber-700 dark:text-amber-300">
-              {t("settings.subscription.resetsOn", { date: resetDate })}
-            </p>
-            {FEATURES.PAYMENTS && (
+            {!isFree && (
+              <p className="text-amber-700 dark:text-amber-300">
+                {t("settings.subscription.resetsOn", { date: resetDate })}
+              </p>
+            )}
+            {FEATURES.PAYMENTS && nextPlan && (
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => setUpgradeOpen(true)}
               >
-                {t("settings.subscription.upgradeForMore")}
+                {t("paywall.cta.seePro")}
               </Button>
             )}
           </div>

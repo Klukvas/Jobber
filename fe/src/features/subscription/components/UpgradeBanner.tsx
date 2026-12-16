@@ -82,6 +82,9 @@ export function UpgradeBanner({ resource }: UpgradeBannerProps) {
 
   return (
     <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950">
+      <h3 className="mb-1 font-semibold text-amber-900 dark:text-amber-100">
+        {t(`paywall.${resource}.title`)}
+      </h3>
       <p className="text-sm text-amber-800 dark:text-amber-200">
         {/* `count` drives i18next's plural selection, so "1 resume builder"
             reads correctly and RU/UA get their one/few/many forms. `limit` is
@@ -97,7 +100,7 @@ export function UpgradeBanner({ resource }: UpgradeBannerProps) {
         onClick={() => setPricingOpen(true)}
         className="mt-3 inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
-        {t("settings.subscription.upgradeToPro")}
+        {t("paywall.cta.seePro")}
       </button>
 
       {/* Mounted on demand: the pricing modal pulls in the checkout hooks, and

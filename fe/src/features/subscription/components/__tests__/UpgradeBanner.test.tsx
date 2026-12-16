@@ -64,7 +64,7 @@ vi.mock("@/features/subscription/components/PricingModal", () => ({
 
 function upgradeButton() {
   return screen.getByRole("button", {
-    name: /settings\.subscription\.upgradeTo/,
+    name: /paywall\.cta\.seePro/,
   });
 }
 
@@ -83,6 +83,14 @@ describe("UpgradeBanner", () => {
     };
     subscription.nextPlan = "pro";
   });
+
+  it.each(["jobs", "resumes", "resume_builders", "cover_letters", "ai"] as const)(
+    "shows a headline for %s",
+    (resource) => {
+      render(<UpgradeBanner resource={resource} />);
+      expect(screen.getByRole("heading")).toHaveTextContent(`paywall.${resource}.title`);
+    },
+  );
 
   it("renders limit message for jobs", () => {
     render(<UpgradeBanner resource="jobs" />);
@@ -103,7 +111,7 @@ describe("UpgradeBanner", () => {
     render(<UpgradeBanner resource="jobs" />);
     expect(
       screen.getByRole("button", {
-        name: "settings.subscription.upgradeToPro",
+        name: "paywall.cta.seePro",
       }),
     ).toBeEnabled();
   });

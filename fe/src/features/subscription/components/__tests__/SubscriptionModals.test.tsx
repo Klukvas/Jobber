@@ -129,7 +129,7 @@ describe("UpgradeModal", () => {
   it("renders when open", () => {
     renderWithClient(<UpgradeModal open={true} onOpenChange={vi.fn()} />);
     expect(
-      screen.getByText("settings.subscription.aiLimitTitle"),
+      screen.getByText("paywall.ai.title"),
     ).toBeInTheDocument();
   });
 
@@ -140,11 +140,17 @@ describe("UpgradeModal", () => {
     expect(container.innerHTML).toBe("");
   });
 
+  it("explains the credit period and billing", () => {
+    renderWithClient(<UpgradeModal open onOpenChange={vi.fn()} />);
+    expect(screen.getByText("paywall.ai.body")).toBeVisible();
+    expect(screen.getByText("paywall.reassurance")).toBeVisible();
+  });
+
   it("renders close and upgrade buttons", () => {
     renderWithClient(<UpgradeModal open={true} onOpenChange={vi.fn()} />);
     expect(screen.getByText("common.close")).toBeInTheDocument();
     expect(
-      screen.getByText("settings.subscription.upgradeForMore"),
+      screen.getByText("paywall.cta.getPro"),
     ).toBeInTheDocument();
   });
 });
@@ -184,6 +190,16 @@ describe("PricingModal", () => {
     expect(
       screen.getByText("settings.subscription.pricing.currentPlanBadge"),
     ).toBeInTheDocument();
+  });
+
+  it.each(["free", "pro"] as const)("shows outcomes and billing for %s", (plan) => {
+    subscription.plan = plan;
+    renderWithClient(<PricingModal open onOpenChange={vi.fn()} />);
+    for (const key of ["modalSubtitle", "outcome1", "outcome2", "outcome3"]) {
+      expect(screen.getByText(`settings.subscription.pricing.${key}`)).toBeVisible();
+    }
+    expect(screen.getByText("paywall.reassurance")).toBeVisible();
+    expect(!!screen.queryByText("paywall.keepFree")).toBe(plan === "free");
   });
 
   it("shows popular badge for pro plan", () => {
@@ -235,7 +251,7 @@ describe("checkout failures stay visible", () => {
 
     expect(
       screen
-        .getByText("settings.subscription.upgradeForMore")
+        .getByText("paywall.cta.getPro")
         .closest("button"),
     ).toBeDisabled();
   });
@@ -320,7 +336,7 @@ describe("an existing subscriber changes plan instead of buying again", () => {
 
     renderWithClient(<UpgradeModal open onOpenChange={vi.fn()} />);
 
-    fireEvent.click(screen.getByText("settings.subscription.upgradeForMore"));
+    fireEvent.click(screen.getByText("paywall.cta.getPro"));
 
     await waitFor(() =>
       expect(api.changePlan).toHaveBeenCalledExactlyOnceWith("pro"),
@@ -458,7 +474,7 @@ describe("a manual plan has no provider subscription to change", () => {
 
     renderWithClient(<UpgradeModal open onOpenChange={vi.fn()} />);
 
-    fireEvent.click(screen.getByText("settings.subscription.upgradeForMore"));
+    fireEvent.click(screen.getByText("paywall.cta.getPro"));
 
     expect(api.changePlan).not.toHaveBeenCalled();
     expect(checkout.openCheckout).not.toHaveBeenCalled();

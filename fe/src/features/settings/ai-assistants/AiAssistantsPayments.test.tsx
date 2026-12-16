@@ -47,7 +47,7 @@ describe("AI assistants with the real pricing modal", () => {
   it("shows the existing payments-disabled explanation without an inert upgrade button", () => {
     mount();
     expect(screen.getByText(en.settings.subscription.paymentsDisabled)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Upgrade plan" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: en.settings.aiAssistants.upgrade })).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(billing.getCheckoutConfig).not.toHaveBeenCalled();
   });
@@ -57,7 +57,7 @@ describe("AI assistants with the real pricing modal", () => {
     tokens.list.mockRejectedValue(new ApiError("", "PAID_FEATURE", 403));
     mount();
     expect(await screen.findByText(en.settings.subscription.paymentsDisabled)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Upgrade plan" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: en.settings.aiAssistants.upgrade })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Token name")).not.toBeInTheDocument();
   });
 
@@ -65,7 +65,7 @@ describe("AI assistants with the real pricing modal", () => {
     features.PAYMENTS = true;
     const user = userEvent.setup();
     mount();
-    await user.click(screen.getByRole("button", { name: "Upgrade plan" }));
+    await user.click(screen.getByRole("button", { name: en.settings.aiAssistants.upgrade }));
     expect(screen.getByRole("dialog", { name: en.settings.subscription.pricing.modalTitle })).toBeInTheDocument();
     expect(screen.queryByText(en.settings.subscription.paymentsDisabled)).not.toBeInTheDocument();
     expect(billing.getCheckoutConfig).toHaveBeenCalled();

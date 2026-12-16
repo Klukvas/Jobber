@@ -1,3 +1,8 @@
+import { createPortal } from "react-dom";
+import { PricingModal } from "@/features/subscription/components/PricingModal";
+import { usePaywallViewed } from "@/features/subscription/usePaywallViewed";
+import { useSubscription } from "@/shared/hooks/useSubscription";
+import { FEATURES } from "@/shared/lib/features";
 import { useAIAvailability } from "@/shared/hooks/useAIAvailability";
 import { AIAvailabilityNotice } from "@/shared/ui/AIAvailabilityNotice";
 import { useEffect, useState } from "react";
@@ -116,6 +121,7 @@ export function ResumeTailoringModal({ autoGenerate, onReviewReady, onBlockedClo
           {(tailoring.errorKey || sourceChanged) && (
             <div role="alert" className="space-y-2 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm">
               <p>{t(!sourceChanged && tailoring.errorKey === "noChanges" ? "common.aiErrors.noChanges" : `jobs.tailoring.errors.${sourceChanged ? "stale" : tailoring.errorKey}`)}</p>
+              {!sourceChanged && FEATURES.PAYMENTS && (tailoring.errorKey === "CREDIT_UNAVAILABLE" || tailoring.errorKey === "limitReached") && <TailoringUpgrade />}
               {tailoring.errorKey === "sourceUnsaved" && source && <Link className="inline-flex min-h-11 items-center text-foreground underline" to={`/app/resume-builder/${source.id}`}>{t("jobs.tailoring.openSource")}</Link>}
             </div>
           )}
@@ -157,6 +163,25 @@ export function ResumeTailoringModal({ autoGenerate, onReviewReady, onBlockedClo
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function TailoringUpgrade() {
+  const { t } = useTranslation();
+  const { subscription } = useSubscription();
+  const [open, setOpen] = useState(false);
+  const visible = subscription?.plan === "free";
+  usePaywallViewed("tailoring", visible);
+  if (!visible) return null;
+  return (
+    <>
+      <Button size="sm" onClick={() => setOpen(true)}>{t("paywall.cta.seePro")}</Button>
+      {open && createPortal(
+        <div className="relative z-[100]">
+          <PricingModal open onOpenChange={setOpen} />
+        </div>, document.body,
+      )}
+    </>
   );
 }
 

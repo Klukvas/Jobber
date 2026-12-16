@@ -708,8 +708,8 @@
     "aiAssistants": {
       "title": "AI assistants (MCP)",
       "description": "Connect Claude, Cursor or another MCP client to manage jobs, resumes, tailoring and cover letters; AI tools use the same credits as the app, and resume edits can be undone.",
-      "upgradeDescription": "Connect your AI assistant with a Pro or Enterprise plan.",
-      "upgrade": "Upgrade plan",
+      "upgradeDescription": "Let Claude, Cursor or another MCP client work in your Cursopus account: add jobs, update resumes and draft cover letters from your chat. Included in Pro.",
+      "upgrade": "Get Pro",
       "name": "Token name",
       "expiry": "Token expiry",
       "days_one": "{{count}} day",
@@ -813,7 +813,7 @@
       "activatingTimeout": "We haven't received a payment confirmation yet. If you paid, your plan updates automatically once the payment is confirmed. If the payment didn't go through, you can try again in Settings.",
       "activatingDismiss": "Continue to the app",
       "checkoutError": "Could not start checkout. Please try again.",
-      "upgrade": "Upgrade",
+      "upgrade": "Get Pro",
       "upgradeToPro": "Upgrade to Pro",
       "upgradeToEnterprise": "Upgrade to Enterprise",
       "managePlan": "Manage Subscription",
@@ -821,12 +821,12 @@
       "limits": "Limits",
       "unlimited": "Unlimited",
       "of": "of",
-      "limitReached": "You've reached your plan limit. Upgrade for more access.",
+      "limitReached": "You've reached your plan limit.",
       "limitReachedAIMonthly_one": "Not enough AI credits for this action. Check your balance in Settings. Free credits are granted once; Pro credits renew only after confirmed payment.",
       "limitReachedAIMonthly_other": "Not enough AI credits for this action. Check your balance in Settings. Free credits are granted once; Pro credits renew only after confirmed payment.",
-      "limitReachedCoverLetters": "Cover letters are not available on your current plan. Upgrade to unlock cover letters.",
-      "limitReachedCoverLettersUsed_one": "You've used your plan's {{count}} cover letter. Upgrade for more.",
-      "limitReachedCoverLettersUsed_other": "You've used all {{count}} cover letters your plan includes. Upgrade for more.",
+      "limitReachedCoverLetters": "Cover letters are not available on your current plan.",
+      "limitReachedCoverLettersUsed_one": "You've used your plan's {{count}} cover letter.",
+      "limitReachedCoverLettersUsed_other": "You've used all {{count}} cover letters your plan includes.",
       "renewsOn": "Renews on {{date}}",
       "cancelledOn": "Cancelled, access until {{date}}",
       "cancelPending": "Cancellation requested. The status will update shortly.",
@@ -856,10 +856,14 @@
         "portalError": "Could not open the billing portal. Please try again."
       },
       "pricing": {
-        "modalTitle": "Choose Your Plan",
+        "modalSubtitle": "More room to tailor a resume for each job, draft cover letters and prepare for interviews.",
+        "outcome1": "Tailored resumes you review edit by edit: the original line, the new wording and the reason. Accept or reject each one.",
+        "outcome2": "Cover letter drafts built from your resume and the job, ready for you to edit.",
+        "outcome3": "More credits for interview prep: a practice plan and feedback on your answers.",
+        "modalTitle": "Pro for an active job search",
         "currentPlanBadge": "Current Plan",
-        "choosePlan": "Get Started",
-        "popular": "Popular",
+        "choosePlan": "Get Pro",
+        "popular": "For an active search",
         "freePrice": "$0",
         "proPrice": "$24/month",
         "freeJobs": "25 tracked jobs",
@@ -885,12 +889,12 @@
       "notIncluded": "Not included",
       "perMonth": "this month",
       "resetsOn": "Your monthly allowance resets on {{date}}.",
-      "limitReachedJobs_one": "You've reached your plan limit of {{count}} tracked job. Upgrade to track more.",
-      "limitReachedJobs_other": "You've reached your plan limit of {{count}} tracked jobs. Upgrade to track more.",
-      "limitReachedResumes_one": "You've reached your plan limit of {{count}} resume. Upgrade for more resumes.",
-      "limitReachedResumes_other": "You've reached your plan limit of {{count}} resumes. Upgrade for more resumes.",
-      "limitReachedResumeBuilders_one": "You've reached your plan limit of {{count}} resume builder. Upgrade for more.",
-      "limitReachedResumeBuilders_other": "You've reached your plan limit of {{count}} resume builders. Upgrade for more.",
+      "limitReachedJobs_one": "You've reached your plan limit of {{count}} tracked job.",
+      "limitReachedJobs_other": "You've reached your plan limit of {{count}} tracked jobs.",
+      "limitReachedResumes_one": "You've reached your plan limit of {{count}} resume.",
+      "limitReachedResumes_other": "You've reached your plan limit of {{count}} resumes.",
+      "limitReachedResumeBuilders_one": "You've reached your plan limit of {{count}} resume builder.",
+      "limitReachedResumeBuilders_other": "You've reached your plan limit of {{count}} resume builders.",
       "planLimitInfo": "You've reached the limit of your current plan ({{used}} of {{limit}} {{resource}}).",
       "planLimitCoverLettersNotIncluded": "Cover letters are not included in your current plan.",
       "planLimitResourceJobs_one": "tracked job",
@@ -1170,8 +1174,8 @@
     "pricing": {
       "label": "Pricing",
       "comingSoon": "Coming soon",
-      "title": "Simple. Honest. Affordable.",
-      "subtitle": "Free to start. Pro for a focused job search.",
+      "title": "Start free. Go Pro when you're applying every week.",
+      "subtitle": "Free covers your first applications. Pro gives you more credits and room to tailor resumes, draft cover letters and prepare for interviews across an active search.",
       "free": "Free",
       "freePeriod": "forever",
       "pro": "Pro",
@@ -1193,7 +1197,7 @@
       "proFeature6": "500 AI credits per paid billing period",
       "proFeature7": "10 cover letters in total",
       "proFeature8": "Connect AI assistants via MCP (Claude Code, Cursor)",
-      "proCta": "Choose Pro",
+      "proCta": "Get Pro",
       "comparison": "AI use is subject to credit, input-size and safety spending limits. Requests may stop before all credits are used. Unused Pro credits do not roll over. AI costs vary by action; the exact credit cost is shown before you start. Pro renews monthly until cancelled in Settings > Subscription > Manage Subscription or the Creem customer portal. The final price and any taxes are shown at checkout. A full refund is available on request within 14 days of the initial purchase; mandatory consumer rights are unaffected."
     },
     "faq": {
@@ -2253,6 +2257,33 @@
     "unavailable": "AI is currently unavailable. You can keep editing and try again later.",
     "requestFailed": "AI could not complete this request. Your input is kept. Please try again.",
     "invalidResponse": "AI returned a result that could not be verified. Your credits were returned. Please try again."
+  },
+  "paywall": {
+    "reassurance": "Billed monthly. Cancel anytime; Pro stays active until the end of the paid period.",
+    "keepFree": "Not now? You can keep using Free.",
+    "jobs": {
+      "title": "Track the rest of your search in one place"
+    },
+    "resumes": {
+      "title": "Keep a resume version for each kind of role"
+    },
+    "resume_builders": {
+      "title": "Build a separate resume for each direction you apply in"
+    },
+    "cover_letters": {
+      "title": "Add a cover letter where the application asks for one"
+    },
+    "ai": {
+      "title": "You've used your free AI credits",
+      "body": "Free credits are granted once. Pro adds credits for each paid period, so you can keep tailoring resumes and drafting cover letters."
+    },
+    "tailoring": {
+      "title": "Keep tailoring your resume for each job"
+    },
+    "cta": {
+      "seePro": "See Pro plan",
+      "getPro": "Get Pro · {{price}}"
+    }
   },
   "credits": {
     "allowance": "AI use is subject to credit, input-size and safety spending limits. Requests may stop before all credits are used. Unused Pro credits do not roll over.",

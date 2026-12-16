@@ -38,8 +38,10 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
+const plan = { isFree: true, nextPlan: "pro" as string | null };
 vi.mock("@/shared/hooks/useSubscription", () => ({
   useSubscription: () => ({
+    ...plan,
     limits: {
       max_jobs: 25,
       max_resumes: 1,
@@ -82,6 +84,8 @@ describe("ATSCheckerPanel", () => {
         options?.onSuccess?.(mockATSCheckRef.current.data);
     });
     featuresMock.FEATURES.PAYMENTS = true;
+    plan.isFree = true;
+    plan.nextPlan = "pro";
     mockResumeRef.current = { id: "resume-1" };
     mockATSCheckRef.current = {
       mutate: mockMutate,
@@ -241,6 +245,8 @@ describe("ATSCheckerPanel — monthly AI limit", () => {
         options?.onSuccess?.(mockATSCheckRef.current.data);
     });
     featuresMock.FEATURES.PAYMENTS = true;
+    plan.isFree = true;
+    plan.nextPlan = "pro";
     mockResumeRef.current = { id: "resume-1" };
     mockATSCheckRef.current = {
       mutate: mockMutate,
@@ -275,22 +281,26 @@ describe("ATSCheckerPanel — monthly AI limit", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("says when the allowance comes back", () => {
+  it("shows the reset without an upgrade for Pro", () => {
+    plan.isFree = false;
+    plan.nextPlan = null;
     quotaRejected();
     render(<ATSCheckerPanel />);
+    expect(screen.queryByText("paywall.cta.seePro")).toBeNull();
 
     expect(
       screen.getByText(/settings\.subscription\.resetsOn/),
     ).toBeInTheDocument();
   });
 
-  it("offers a way to upgrade", () => {
+  it("offers Free an upgrade without promising a reset", () => {
     quotaRejected();
     render(<ATSCheckerPanel />);
 
     expect(
-      screen.getByText("settings.subscription.upgradeForMore"),
+      screen.getByText("paywall.cta.seePro"),
     ).toBeInTheDocument();
+    expect(screen.queryByText("settings.subscription.resetsOn")).toBeNull();
   });
 
   it("offers no upgrade when this deployment has no payments", () => {
@@ -299,7 +309,7 @@ describe("ATSCheckerPanel — monthly AI limit", () => {
     render(<ATSCheckerPanel />);
 
     expect(
-      screen.queryByText("settings.subscription.upgradeForMore"),
+      screen.queryByText("paywall.cta.seePro"),
     ).not.toBeInTheDocument();
   });
 

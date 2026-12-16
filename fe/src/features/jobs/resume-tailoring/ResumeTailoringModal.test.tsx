@@ -1,3 +1,4 @@
+import { isTopmostOverlay } from "@/shared/hooks/useTopmostEscape";
 import { aiConsentStore } from "@/shared/lib/aiCredits";
 import { onboardingStore } from "@/features/tailor-onboarding/useTailorOnboarding";
 import { StrictMode, useState } from "react";
@@ -5,13 +6,20 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/services/api";
 import type { JobDTO } from "@/shared/types/api";
 import type { ResumeBuilderDTO } from "@/shared/types/resume-builder";
 import type { TailoringProposal } from "@/services/resumeTailoringService";
 import { ResumeTailoringModal } from "./ResumeTailoringModal";
 import { JobResumeTailoringCard } from "./JobResumeTailoringCard";
+const features = vi.hoisted(() => ({ PAYMENTS: false }));
+const subscription = vi.hoisted(() => ({ plan: "free" }));
+vi.mock("@/shared/lib/features", async (original) => ({
+  ...await original<typeof import("@/shared/lib/features")>(), FEATURES: features,
+}));
+vi.mock("@/shared/hooks/useSubscription", () => ({ useSubscription: () => ({ subscription, plan: subscription.plan }) }));
+vi.mock("@/features/subscription/useCheckout", () => ({ useCheckout: () => ({ isReady: true }) }));
 const mocks = vi.hoisted(() => ({ unavailable: false, generate: vi.fn(), apply: vi.fn(), prepare: vi.fn(), success: vi.fn(), sourceReview: vi.fn(), importUploaded: vi.fn() }));
 vi.mock("@/services/resumeTailoringService", () => ({ resumeTailoringService: { generate: mocks.generate, apply: mocks.apply, sourceReview: mocks.sourceReview, importUploaded: mocks.importUploaded } }));
 vi.mock("@/features/resume-builder/lib/resumeDocumentSync", () => ({ ensureStoredResumeDocument: mocks.prepare }));
@@ -45,6 +53,7 @@ async function generate(user: ReturnType<typeof userEvent.setup>) {
   await screen.findByText("jobs.tailoring.review");
 }
 describe("Job resume tailoring", () => {
+  afterEach(() => { features.PAYMENTS = false; vi.unstubAllGlobals(); });
   beforeEach(() => { mocks.unavailable = false; sessionStorage.clear(); vi.clearAllMocks(); mocks.sourceReview.mockResolvedValue({import_id:"",requires_review:false}); mocks.prepare.mockResolvedValue(undefined); mocks.generate.mockResolvedValue(proposal); mocks.apply.mockResolvedValue({ resume_builder: { id: "copy-1", title: "Copy" }, job_id: job.id }); });
   function autostart(available = true) {
     const store = onboardingStore("strict-user");
@@ -215,6 +224,32 @@ describe("Job resume tailoring", () => {
     await waitFor(() => expect(mocks.apply).toHaveBeenCalledOnce());
     await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/app/resume-builder/copy-1"));
   });
+  it.each(["CREDIT_UNAVAILABLE", "PLAN_LIMIT_REACHED"])("keeps tailoring open when dismissing pricing after %s", async (code) => {
+    features.PAYMENTS = true;
+    const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetch);
+    const onClose = vi.fn();
+    const onBlockedClose = vi.fn();
+    mocks.generate.mockRejectedValueOnce(new ApiError("quota", code, 403));
+    const { user } = setup(<ResumeTailoringModal job={job} builderResumes={[source]} isLoading={false} isError={false} onClose={onClose} onBlockedClose={onBlockedClose} />);
+    const tailoring = screen.getByRole("dialog");
+    await waitFor(() => expect(screen.getByText("jobs.tailoring.generate")).toBeEnabled());
+    await user.click(screen.getByText("jobs.tailoring.generate"));
+    const upgrade = await screen.findByRole("button", { name: "paywall.cta.seePro" });
+    await user.click(upgrade);
+    expect(isTopmostOverlay(tailoring)).toBe(false);
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("dialog")).toBe(tailoring);
+    await user.click(upgrade);
+    const pricing = screen.getByRole("dialog", { name: "settings.subscription.pricing.modalTitle" });
+    await user.click(pricing.parentElement!);
+    expect(screen.getByRole("dialog")).toBe(tailoring);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onBlockedClose).not.toHaveBeenCalled();
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(fetch).toHaveBeenCalledWith(expect.stringContaining("/events/paywall"), expect.objectContaining({ body: JSON.stringify({ resource: "tailoring" }) }));
+  });
+
   it("keeps selections after quota errors and prevents duplicate saves", async () => {
     mocks.apply.mockRejectedValueOnce(new ApiError("internal provider detail", "PLAN_LIMIT_REACHED", 403));
     const { user } = setup(); await generate(user);
