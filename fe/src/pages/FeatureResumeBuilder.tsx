@@ -1,5 +1,5 @@
 import { authPathFor } from "@/shared/lib/loginReturn";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, CheckCircle } from "lucide-react";
 import { Button } from "@/shared/ui/Button";
@@ -31,7 +31,13 @@ export default function FeatureResumeBuilder() {
     if (isAuthenticated) {
       navigate("/app/resumes");
     } else {
-      navigate(authPathFor("/register", "", location.pathname + location.search + location.hash));
+      navigate(
+        authPathFor(
+          "/register",
+          "",
+          location.pathname + location.search + location.hash,
+        ),
+      );
     }
   };
 
@@ -40,8 +46,24 @@ export default function FeatureResumeBuilder() {
       <HomeNavbar
         darkHero
         isAuthenticated={isAuthenticated}
-        onLogin={() => navigate(authPathFor("/login", "", location.pathname + location.search + location.hash))}
-        onRegister={() => navigate(authPathFor("/register", "", location.pathname + location.search + location.hash))}
+        onLogin={() =>
+          navigate(
+            authPathFor(
+              "/login",
+              "",
+              location.pathname + location.search + location.hash,
+            ),
+          )
+        }
+        onRegister={() =>
+          navigate(
+            authPathFor(
+              "/register",
+              "",
+              location.pathname + location.search + location.hash,
+            ),
+          )
+        }
         onGoPlatform={() => navigate("/app/resumes")}
       />
 
@@ -72,7 +94,9 @@ export default function FeatureResumeBuilder() {
             </div>
 
             <div className="relative mx-auto max-w-5xl">
-              <p className="mb-3 text-center text-xs text-slate-400">{t("home.hero.demo")}</p>
+              <p className="mb-3 text-center text-xs text-slate-400">
+                {t("home.hero.demo")}
+              </p>
               <div className="absolute inset-x-0 -bottom-8 h-40 bg-gradient-to-t from-background to-transparent" />
               <BrowserMockup
                 width={2560}
@@ -91,19 +115,25 @@ export default function FeatureResumeBuilder() {
           <div className="mx-auto max-w-3xl px-4">
             <div className="grid grid-cols-1 divide-y text-center sm:grid-cols-3 sm:divide-x sm:divide-y-0">
               <div className="min-w-0 px-3 py-4 sm:px-6 sm:py-0">
-                <div className="break-words text-2xl font-bold text-primary-ink sm:text-3xl">{t(`${NS}.stats.templatesValue`)}</div>
+                <div className="break-words text-2xl font-bold text-primary-ink sm:text-3xl">
+                  {t(`${NS}.stats.templatesValue`)}
+                </div>
                 <div className="mt-1 text-sm text-muted-foreground">
                   {t(`${NS}.stats.templates`)}
                 </div>
               </div>
               <div className="min-w-0 px-3 py-4 sm:px-6 sm:py-0">
-                <div className="break-words text-2xl font-bold text-primary-ink sm:text-3xl">{t(`${NS}.stats.atsValue`)}</div>
+                <div className="break-words text-2xl font-bold text-primary-ink sm:text-3xl">
+                  {t(`${NS}.stats.atsValue`)}
+                </div>
                 <div className="mt-1 text-sm text-muted-foreground">
                   {t(`${NS}.stats.atsScore`)}
                 </div>
               </div>
               <div className="min-w-0 px-3 py-4 sm:px-6 sm:py-0">
-                <div className="break-words text-2xl font-bold text-primary-ink sm:text-3xl">{t(`${NS}.stats.exportValue`)}</div>
+                <div className="break-words text-2xl font-bold text-primary-ink sm:text-3xl">
+                  {t(`${NS}.stats.exportValue`)}
+                </div>
                 <div className="mt-1 text-sm text-muted-foreground">
                   {t(`${NS}.stats.timeToResume`)}
                 </div>
@@ -240,6 +270,15 @@ export default function FeatureResumeBuilder() {
         </section>
 
         <FeatureFaq ns={NS} path="/features/resume-builder" />
+
+        <p className="px-4 pt-12 text-center">
+          <Link
+            className="font-medium text-primary-ink hover:underline"
+            to="/features/resume-tailoring"
+          >
+            {t(`${NS}.related`)}
+          </Link>
+        </p>
 
         {/* CTA */}
         <section className="py-24 text-center">

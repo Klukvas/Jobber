@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { useLocation } from "react-router-dom";
 import Pricing from "../Pricing";
 import Home from "../Home";
@@ -7,6 +7,7 @@ import Blog from "../Blog";
 import BlogPost from "../BlogPost";
 import FeatureApplications from "../FeatureApplications";
 import FeatureResumeBuilder from "../FeatureResumeBuilder";
+import FeatureResumeTailoring from "../FeatureResumeTailoring";
 import FeatureCoverLetters from "../FeatureCoverLetters";
 
 vi.mock("react-i18next", () => ({
@@ -16,8 +17,11 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
+const navigate = vi.fn();
+const auth = { isAuthenticated: false };
+
 vi.mock("react-router-dom", () => ({
-  useNavigate: () => vi.fn(),
+  useNavigate: () => navigate,
   useParams: () => ({}),
   useLocation: vi.fn(() => ({ pathname: "/", search: "", hash: "" })),
   useSearchParams: () => [new URLSearchParams(), vi.fn()],
@@ -35,7 +39,7 @@ vi.mock("@/stores/authStore", () => ({
   useAuthStore: (selector: (s: Record<string, unknown>) => unknown) =>
     selector({
       user: null,
-      isAuthenticated: false,
+      isAuthenticated: auth.isAuthenticated,
       setAuth: vi.fn(),
       clearAuth: vi.fn(),
     }),
@@ -113,9 +117,15 @@ vi.mock("@/shared/ui/BrowserMockup", () => ({
 describe("Pricing", () => {
   it("shows the pricing comparison and Pro price", () => {
     const { container } = render(<Pricing />);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("pricingPage.title");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "pricingPage.title",
+    );
     const rows = screen.getByRole("table").querySelectorAll("tbody tr");
-    expect(Array.from(rows, (row) => Array.from(row.children, (cell) => cell.textContent))).toEqual([
+    expect(
+      Array.from(rows, (row) =>
+        Array.from(row.children, (cell) => cell.textContent),
+      ),
+    ).toEqual([
       ["pricingPage.jobs", "25", "100"],
       ["pricingPage.resumes", "1", "10"],
       ["pricingPage.builders", "2", "10"],
@@ -129,11 +139,22 @@ describe("Pricing", () => {
   it.each([
     ["", "/register?returnTo=%2Fpricing"],
     ["?ref=home", "/register?returnTo=%2Fpricing%3Fref%3Dhome"],
-  ])("preserves the pricing signup return path for search %j", (search, href) => {
-    vi.mocked(useLocation).mockReturnValueOnce({ pathname: "/pricing", search, hash: "", state: null, key: "default" });
-    render(<Pricing />);
-    expect(screen.getByRole("link", { name: "home.pricing.freeCta" })).toHaveAttribute("href", href);
-  });
+  ])(
+    "preserves the pricing signup return path for search %j",
+    (search, href) => {
+      vi.mocked(useLocation).mockReturnValueOnce({
+        pathname: "/pricing",
+        search,
+        hash: "",
+        state: null,
+        key: "default",
+      });
+      render(<Pricing />);
+      expect(
+        screen.getByRole("link", { name: "home.pricing.freeCta" }),
+      ).toHaveAttribute("href", href);
+    },
+  );
 });
 
 describe("Home", () => {
@@ -242,5 +263,60 @@ describe("FeatureCoverLetters", () => {
     expect(
       screen.getByText("featurePages.coverLetters.cta.title"),
     ).toBeInTheDocument();
+  });
+});
+
+describe("FeatureResumeTailoring", () => {
+  it.each([
+    [false, "/register"],
+    [true, "/app/jobs"],
+  ] as const)(
+    "routes both CTAs when authenticated is %s",
+    (authenticated, destination) => {
+      vi.mocked(useLocation).mockReturnValueOnce({
+        pathname: "/features/resume-tailoring",
+        search: "",
+        hash: "",
+        state: null,
+        key: "default",
+      });
+      auth.isAuthenticated = authenticated;
+      try {
+        render(<FeatureResumeTailoring />);
+        for (const key of ["hero.cta", "cta.button"]) {
+          navigate.mockClear();
+          fireEvent.click(
+            screen.getByRole("button", {
+              name: `featurePages.resumeTailoring.${key}`,
+            }),
+          );
+          expect(navigate).toHaveBeenCalledWith(
+            expect.stringMatching(new RegExp(`^${destination}(?:[?]|$)`)),
+          );
+        }
+      } finally {
+        auth.isAuthenticated = false;
+      }
+    },
+  );
+
+  it("shows the review, FAQ and call to action", () => {
+    render(<FeatureResumeTailoring />);
+    expect(screen.getByTestId("home-navbar")).toBeInTheDocument();
+    for (const key of ["hero.title", "cta.title", "faq.title"]) {
+      expect(
+        screen.getByRole("heading", {
+          name: `featurePages.resumeTailoring.${key}`,
+        }),
+      ).toBeInTheDocument();
+    }
+    expect(screen.getAllByRole("article")).toHaveLength(2);
+    expect(screen.getByRole("figure")).toHaveClass("dark", "landing-override");
+    expect(
+      screen.getByText("featurePages.resumeTailoring.parts.source"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /home.footer.pricing/ }),
+    ).toHaveAttribute("href", "/pricing");
   });
 });

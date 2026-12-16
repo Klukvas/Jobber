@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import {
+  ListChecks,
   Kanban,
   Sparkles,
   FileText,
@@ -9,24 +10,29 @@ import {
   Bot,
   type LucideIcon,
 } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Reveal } from "./Reveal";
 
-// A seventh card would sit alone in the last row of the 2- and 3-column grids,
-// so the MCP card spans the full row on purpose.
 const FEATURES: readonly {
   readonly key: string;
   readonly Icon: LucideIcon;
+  readonly to?: string;
   readonly fullRow?: boolean;
-}[] =
-  [
-    { key: "kanban", Icon: Kanban },
-    { key: "aiMatch", Icon: Sparkles },
-    { key: "resume", Icon: FileText },
-    { key: "jobImport", Icon: Link2 },
-    { key: "analyticsCard", Icon: BarChart3 },
-    { key: "coverLetters", Icon: FilePenLine },
-    { key: "aiAssistants", Icon: Bot, fullRow: true },
-  ];
+}[] = [
+  {
+    key: "resumeTailoring",
+    Icon: ListChecks,
+    fullRow: true,
+    to: "/features/resume-tailoring",
+  },
+  { key: "kanban", Icon: Kanban },
+  { key: "aiMatch", Icon: Sparkles },
+  { key: "resume", Icon: FileText },
+  { key: "jobImport", Icon: Link2 },
+  { key: "analyticsCard", Icon: BarChart3 },
+  { key: "coverLetters", Icon: FilePenLine },
+  { key: "aiAssistants", Icon: Bot, fullRow: true },
+];
 
 export function FeaturesSection() {
   const { t } = useTranslation();
@@ -47,11 +53,13 @@ export function FeaturesSection() {
         </Reveal>
 
         <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map(({ key, Icon, fullRow }, index) => (
+          {FEATURES.map(({ key, Icon, fullRow, to }, index) => (
             <Reveal
               key={key}
               delayMs={index * 80}
-              className={fullRow ? "h-full sm:col-span-2 lg:col-span-3" : "h-full"}
+              className={
+                fullRow ? "h-full sm:col-span-2 lg:col-span-3" : "h-full"
+              }
             >
               <div className="group h-full rounded-xl border border-white/[0.07] bg-card p-7 transition-all hover:-translate-y-1 hover:border-white/[0.14] hover:shadow-[0_0_0_1px_rgba(163,230,53,0.06),0_8px_32px_rgba(0,0,0,0.3)]">
                 <div
@@ -66,6 +74,15 @@ export function FeaturesSection() {
                 <p className="text-[13px] leading-relaxed text-slate-400">
                   {t(`home.features.${key}.description`)}
                 </p>
+                {to && (
+                  <Link
+                    to={to}
+                    className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-lime-400 hover:underline"
+                  >
+                    {t(`home.features.${key}.link`)}{" "}
+                    <span aria-hidden="true">→</span>
+                  </Link>
+                )}
               </div>
             </Reveal>
           ))}

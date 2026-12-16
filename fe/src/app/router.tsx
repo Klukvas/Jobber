@@ -18,6 +18,7 @@ import PrivacyPage from "@/pages/Privacy";
 import TermsPage from "@/pages/Terms";
 import RefundPage from "@/pages/Refund";
 import McpDocsPage from "@/pages/McpDocs";
+import FeatureResumeTailoringPage from "@/pages/FeatureResumeTailoring";
 import FeatureApplicationsPage from "@/pages/FeatureApplications";
 import FeatureResumeBuilderPage from "@/pages/FeatureResumeBuilder";
 import FeatureCoverLettersPage from "@/pages/FeatureCoverLetters";
@@ -97,7 +98,11 @@ export const routes: RouteObject[] = [
           },
         ],
       },
-      { path: "oauth/authorize", caseSensitive: true, element: <OAuthAuthorizePage /> },
+      {
+        path: "oauth/authorize",
+        caseSensitive: true,
+        element: <OAuthAuthorizePage />,
+      },
       {
         path: "verify-email",
         element: <Navigate to="/" replace />,
@@ -157,9 +162,10 @@ export const routes: RouteObject[] = [
             element: <Navigate to="/features/applications" replace />,
           },
           {
-            path: "applications",
-            element: <FeatureApplicationsPage />,
+            path: "resume-tailoring",
+            element: <FeatureResumeTailoringPage />,
           },
+          { path: "applications", element: <FeatureApplicationsPage /> },
           {
             path: "resume-builder",
             element: <FeatureResumeBuilderPage />,

@@ -7,6 +7,7 @@ import {
   Menu,
   X,
   ChevronDown,
+  ListChecks,
   LayoutList,
   FileText,
   Mail,
@@ -72,6 +73,11 @@ const MOBILE_MENU_ID = "home-mobile-menu";
 const FEATURES_MENU_ID = "features-dropdown";
 
 const FEATURE_LINKS = [
+  {
+    key: "resumeTailoring",
+    to: "/features/resume-tailoring",
+    Icon: ListChecks,
+  },
   { key: "applications", to: "/features/applications", Icon: LayoutList },
   { key: "resumeBuilder", to: "/features/resume-builder", Icon: FileText },
   { key: "coverLetters", to: "/features/cover-letters", Icon: Mail },
@@ -97,7 +103,11 @@ export function HomeNavbar({
   const navBarRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
-    if (featuresOpen) featuresRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]')[initialFeatureIndex.current]?.focus();
+    if (featuresOpen)
+      featuresRef.current
+        ?.querySelectorAll<HTMLElement>('[role="menuitem"]')
+        .item(initialFeatureIndex.current)
+        ?.focus();
   }, [featuresOpen]);
 
   useEffect(() => {
@@ -218,30 +228,62 @@ export function HomeNavbar({
 
         <div className="hidden items-center gap-6 md:flex">
           {/* Features dropdown */}
-          <div ref={featuresRef} className="relative"
+          <div
+            ref={featuresRef}
+            className="relative"
             onBlur={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget)) setFeaturesOpen(false);
+              if (!event.currentTarget.contains(event.relatedTarget))
+                setFeaturesOpen(false);
             }}
             onKeyDown={(event) => {
               if (event.key === "Escape") {
-                event.preventDefault(); setFeaturesOpen(false); featuresTrigger.current?.focus(); return;
+                event.preventDefault();
+                setFeaturesOpen(false);
+                featuresTrigger.current?.focus();
+                return;
               }
               if (event.target === featuresTrigger.current) return;
-              const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]'));
-              const index = items.indexOf(document.activeElement as HTMLElement);
-              const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 : event.key === "ArrowDown" ? (index + 1) % items.length : event.key === "ArrowUp" ? (index - 1 + items.length) % items.length : null;
-              if (next !== null) { event.preventDefault(); items[next]?.focus(); }
+              const items = Array.from(
+                event.currentTarget.querySelectorAll<HTMLElement>(
+                  '[role="menuitem"]',
+                ),
+              );
+              const index = items.indexOf(
+                document.activeElement as HTMLElement,
+              );
+              const next =
+                event.key === "Home"
+                  ? 0
+                  : event.key === "End"
+                    ? items.length - 1
+                    : event.key === "ArrowDown"
+                      ? (index + 1) % items.length
+                      : event.key === "ArrowUp"
+                        ? (index - 1 + items.length) % items.length
+                        : null;
+              if (next !== null) {
+                event.preventDefault();
+                items[next]?.focus();
+              }
             }}
           >
             <button
               type="button"
               ref={featuresTrigger}
-              onClick={() => { initialFeatureIndex.current = 0; setFeaturesOpen((prev) => !prev); }}
+              onClick={() => {
+                initialFeatureIndex.current = 0;
+                setFeaturesOpen((prev) => !prev);
+              }}
               onKeyDown={(event) => {
                 if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                   event.preventDefault();
-                  initialFeatureIndex.current = event.key === "ArrowUp" ? FEATURE_LINKS.length - 1 : 0;
-                  if (featuresOpen) featuresRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]')[initialFeatureIndex.current]?.focus();
+                  initialFeatureIndex.current =
+                    event.key === "ArrowUp" ? FEATURE_LINKS.length - 1 : 0;
+                  if (featuresOpen)
+                    featuresRef.current
+                      ?.querySelectorAll<HTMLElement>('[role="menuitem"]')
+                      .item(initialFeatureIndex.current)
+                      ?.focus();
                   else setFeaturesOpen(true);
                 }
               }}

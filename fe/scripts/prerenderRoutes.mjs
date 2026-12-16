@@ -8,6 +8,7 @@ export const STATIC_ROUTES = [
   "/terms",
   "/refund",
   "/docs/mcp",
+  "/features/resume-tailoring",
   "/features/applications",
   "/features/resume-builder",
   "/features/cover-letters",

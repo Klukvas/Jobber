@@ -31,18 +31,38 @@ export function FooterSection() {
       >
         <div className="flex flex-wrap items-baseline gap-x-4">
           <strong className="text-sm">{t("home.footer.featuresTitle")}</strong>
-          <Link to="/features/applications" className={FOOTER_LINK}>{t("home.footer.featureApplications")}</Link>
-          <Link to="/features/resume-builder" className={FOOTER_LINK}>{t("home.footer.featureResumeBuilder")}</Link>
-          <Link to="/features/cover-letters" className={FOOTER_LINK}>{t("home.footer.featureCoverLetters")}</Link>
-          <Link to="/pricing" className={FOOTER_LINK}>{t("home.footer.pricing")}</Link>
-          <a href={CHROME_WEB_STORE_URL} target="_blank" rel="noopener" className={FOOTER_LINK}>
+          <Link to="/features/resume-tailoring" className={FOOTER_LINK}>
+            {t("home.footer.featureResumeTailoring")}
+          </Link>
+          <Link to="/features/applications" className={FOOTER_LINK}>
+            {t("home.footer.featureApplications")}
+          </Link>
+          <Link to="/features/resume-builder" className={FOOTER_LINK}>
+            {t("home.footer.featureResumeBuilder")}
+          </Link>
+          <Link to="/features/cover-letters" className={FOOTER_LINK}>
+            {t("home.footer.featureCoverLetters")}
+          </Link>
+          <Link to="/pricing" className={FOOTER_LINK}>
+            {t("home.footer.pricing")}
+          </Link>
+          <a
+            href={CHROME_WEB_STORE_URL}
+            target="_blank"
+            rel="noopener"
+            className={FOOTER_LINK}
+          >
             {t("home.footer.chromeExtension")}
           </a>
         </div>
         <div className="flex flex-wrap items-baseline gap-x-4">
           <strong className="text-sm">{t("home.footer.resourcesTitle")}</strong>
-          <Link to="/docs/mcp" className={FOOTER_LINK}>{t("home.footer.mcpConnector")}</Link>
-          <Link to="/blog" className={FOOTER_LINK}>{t("blog.title")}</Link>
+          <Link to="/docs/mcp" className={FOOTER_LINK}>
+            {t("home.footer.mcpConnector")}
+          </Link>
+          <Link to="/blog" className={FOOTER_LINK}>
+            {t("blog.title")}
+          </Link>
         </div>
       </nav>
       <div className="mx-auto flex max-w-[1080px] flex-col items-center gap-4 sm:flex-row sm:justify-between">

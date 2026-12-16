@@ -1,11 +1,11 @@
 # Cursopus
-> Personal job application tracker with AI assistance
+> Tailor your resume to each job and review every suggested edit
 
-Cursopus helps job seekers organize their job search with a Kanban-style board,
-company management, an AI resume builder, an AI cover letter generator,
-application stages, and analytics.
+Cursopus helps job seekers compare AI suggestions with their current resume
+and the source lines behind each edit, then track applications in one place.
 
 ## Features
+- Review resume edits for a job and save selected changes as a separate copy linked to it
 - Track job applications across customizable stages on a Kanban board
 - Manage companies and contacts
 - Build and tailor editable resumes with AI suggestions and PDF export
@@ -15,6 +15,7 @@ application stages, and analytics.
 
 ## Links
 - Homepage: https://cursopus.com/
+- Resume tailoring: https://cursopus.com/features/resume-tailoring
 - Application tracker: https://cursopus.com/features/applications
 - Resume builder: https://cursopus.com/features/resume-builder
 - Cover letters: https://cursopus.com/features/cover-letters

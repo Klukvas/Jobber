@@ -91,7 +91,7 @@ describe("HeroSection", () => {
     const { container } = render(<HeroSection {...defaultProps} />);
     const preview = activeFrame(container);
     expect(preview).toHaveTextContent("jobs.tailoring.review");
-    expect(preview).toHaveTextContent("Staff Engineer — Vercel");
+    expect(preview).toHaveTextContent("home.showcase.jobTitle");
     expect(preview.querySelectorAll("article")).toHaveLength(2);
     expect(preview).toHaveTextContent("jobs.tailoring.before");
     expect(preview).toHaveTextContent("home.showcase.proposedEyebrow");

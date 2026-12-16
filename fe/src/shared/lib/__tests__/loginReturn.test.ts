@@ -10,13 +10,19 @@ describe("loginReturn", () => {
     );
   });
 
-  it.each(["/pricing", "/docs/mcp", "/pricing/?ref=home", "/docs/mcp?ref=pricing"])(
-    "preserves %s when closing authentication",
-    (destination) => {
-      const url = authPathFor("/register", "", destination);
-      expect(readAuthCloseReturn(new URL(url, "https://cursopus.local").search)).toBe(destination);
-    },
-  );
+  it.each([
+    "/pricing",
+    "/docs/mcp",
+    "/pricing/?ref=home",
+    "/docs/mcp?ref=pricing",
+    "/features/resume-tailoring",
+    "/features/resume-tailoring/",
+  ])("preserves %s when closing authentication", (destination) => {
+    const url = authPathFor("/register", "", destination);
+    expect(
+      readAuthCloseReturn(new URL(url, "https://cursopus.local").search),
+    ).toBe(destination);
+  });
 
   it.each(["/pricing/plans", "/docs/mcp-extra"])("rejects unlisted close destination %s", (path) => {
     expect(authPathFor("/login", "", path)).toBe("/login");

@@ -1,6 +1,10 @@
 import { useEffect } from "react";
 
-import { CHROME_WEB_STORE_URL, MCP_REGISTRY_URL, GLAMA_URL } from "@/shared/lib/externalLinks";
+import {
+  CHROME_WEB_STORE_URL,
+  MCP_REGISTRY_URL,
+  GLAMA_URL,
+} from "@/shared/lib/externalLinks";
 import { serializeJsonLd } from "@/shared/lib/jsonLd";
 
 const SCRIPT_ID = "jobber-jsonld";
@@ -19,6 +23,7 @@ function buildJsonLd() {
       operatingSystem: "Web",
       image: `${SITE_URL}/og-image.png`,
       featureList: [
+        "Resume tailoring for each job, with every edit reviewed by you",
         "Job application tracking with Kanban board",
         "Custom application stages",
         "Resume builder with AI suggestions and PDF export",
@@ -27,8 +32,21 @@ function buildJsonLd() {
         "Job search analytics",
       ],
       offers: [
-        { "@type": "Offer", name: "Free", price: "0", priceCurrency: "USD", description: "30 AI credits once per account; resource limits apply." },
-        { "@type": "Offer", name: "Pro", price: "24", priceCurrency: "USD", description: "Monthly subscription with 500 AI credits per confirmed paid period; no rollover; usage and safety limits apply." },
+        {
+          "@type": "Offer",
+          name: "Free",
+          price: "0",
+          priceCurrency: "USD",
+          description: "30 AI credits once per account; resource limits apply.",
+        },
+        {
+          "@type": "Offer",
+          name: "Pro",
+          price: "24",
+          priceCurrency: "USD",
+          description:
+            "Monthly subscription with 500 AI credits per confirmed paid period; no rollover; usage and safety limits apply.",
+        },
       ],
     },
     {

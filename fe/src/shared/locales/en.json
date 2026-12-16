@@ -922,8 +922,8 @@
     "defaultTitle": "Cursopus — Job Application Tracker",
     "defaultDescription": "Track your job applications, manage companies, and analyze your job search progress with Cursopus.",
     "home": {
-      "title": "Cursopus — AI Job Application Tracker & Job Search Organizer",
-      "description": "Personal job application tracker with a Kanban board, resume tailoring and AI cover letter drafts. Free and Pro plans with clear usage limits."
+      "title": "Tailor Your Resume to Each Job with AI — Cursopus",
+      "description": "AI suggests resume edits for each job. Compare each with your current text, keep only what you approve, and track applications in one place."
     },
     "jobs": {
       "title": "Jobs — Cursopus",
@@ -1061,10 +1061,10 @@
       "faq": "FAQ"
     },
     "hero": {
-      "badge": "Resume edits you review",
-      "titleStart": "AI proposes the edits. ",
-      "titleAccent": "You choose what stays_",
-      "subtitle": "Each suggestion shows the original line, the proposed wording, and the reason. You mark what to save. Cursopus is an application tracker, not a job board or recruiting service.",
+      "badge": "Resume tailoring you review",
+      "titleStart": "Tailor your resume to each job. ",
+      "titleAccent": "You approve every edit_",
+      "subtitle": "Add a job description and pick a resume. AI suggests changes to your summary, experience and skill order, each shown next to your current text. Keep the ones you approve; your original resume stays as it is.",
       "cta": "Start for free",
       "ctaSecondary": "See how it works",
       "ctaGoPlatform": "Go to Platform",
@@ -1076,8 +1076,8 @@
     },
     "features": {
       "label": "Features",
-      "title": "Everything your job search needs",
-      "subtitle": "Organize saved jobs, application stages and documents in one workspace.",
+      "title": "Tailoring first, with your whole search around it",
+      "subtitle": "Keep jobs, resume versions, cover letters and stages in one workspace. Cursopus tracks jobs you find yourself; it is not a job board or recruiting service.",
       "kanban": {
         "title": "Kanban Board",
         "description": "Move saved jobs through your own stages with list and board views."
@@ -1134,26 +1134,30 @@
         "title": "Connect your AI assistant (MCP)",
         "description": "On Pro and Enterprise, connect Claude Code, Cursor or another MCP client with a personal token. Your assistant can add jobs, update resumes and draft cover letters in your workspace."
       },
-      "learnMore": "Learn more"
+      "resumeTailoring": {
+        "title": "Resume Tailoring",
+        "description": "For each job, review suggested edits one by one. Compare the current text, the proposed wording and the source lines in your resume. Save the edits you keep as a separate copy linked to the job.",
+        "link": "See how the review works"
+      }
     },
     "howItWorks": {
       "label": "How it works",
-      "title": "Organize your search in four steps",
+      "title": "From job post to tailored resume",
       "step1": {
-        "title": "Import a job",
-        "description": "Save job details from a supported URL or use the optional Chrome extension. Import availability depends on the source page."
+        "title": "Add a job",
+        "description": "Paste the description, or import it from a supported page or the Chrome extension."
       },
       "step2": {
-        "title": "Match your resume",
-        "description": "Compare your resume with the role using AI. Review suggestions before changing your documents."
+        "title": "Pick a resume",
+        "description": "Use a resume you built in Cursopus, or upload a PDF and confirm what was recognized."
       },
       "step3": {
-        "title": "Track the pipeline",
-        "description": "Move saved jobs through your stages. Keep comments and follow-up reminders with each job."
+        "title": "Review each edit",
+        "description": "Check every suggestion against your experience. Keep the ones you want, skip the rest."
       },
       "step4": {
-        "title": "Analyze & improve",
-        "description": "See your conversion rates at each stage. Know what's working and what isn't."
+        "title": "Save and track",
+        "description": "Save the tailored copy linked to the job, export a PDF, and move the job through your stages."
       }
     },
     "ai": {
@@ -1211,7 +1215,7 @@
         },
         "what": {
           "q": "What is Cursopus and who is it for?",
-          "a": "Cursopus is a job application tracker built for engineers and tech professionals. You organize roles on a Kanban board, store tailored resumes and cover letters, and analyze your interview pipeline — all in one place."
+          "a": "Cursopus is a job-search workspace. Its main tool tailors your resume to a specific job: AI suggests edits and you approve each one. Around it you get a job tracker with custom stages, a resume builder and cover letter drafts. It is not a job board or recruiting service."
         },
         "vsCompetitors": {
           "q": "What does Cursopus focus on?",
@@ -1236,8 +1240,8 @@
       }
     },
     "cta": {
-      "title": "Ready to stop losing track of your dream job?",
-      "subtitle": "Keep your next application, resume and follow-up in one place.",
+      "title": "Tailor your next application",
+      "subtitle": "Pick a job, review the suggested edits, and keep the version you approve.",
       "button": "Create free account"
     },
     "footer": {
@@ -1255,17 +1259,18 @@
       "featureCoverLetters": "Cover Letters",
       "resourcesTitle": "Resources",
       "github": "GitHub",
-      "status": "Status"
+      "status": "Status",
+      "featureResumeTailoring": "Resume Tailoring"
     },
     "showcase": {
       "summaryBefore": "Frontend engineer building product interfaces.",
-      "summaryAfter": "Frontend engineer building product interfaces in React and TypeScript.",
-      "summaryReason": "The posting lists React and TypeScript. Both already appear in this resume.",
-      "experienceBefore": "Led the design system used by three product teams.",
-      "experienceAfter": "Led the design system used by three product teams, including its component APIs.",
-      "experienceReason": "The role asks for design-system work. This bullet already describes that work.",
+      "summaryAfter": "Frontend engineer building product interfaces. Led the design system used by three product teams.",
+      "summaryReason": "Emphasize existing source evidence relevant to this job.",
+      "experienceBefore": "Built marketing pages. Led the design system used by three product teams.",
+      "experienceAfter": "Led the design system used by three product teams. Built marketing pages.",
+      "experienceReason": "Emphasize existing source evidence relevant to this job.",
       "proposedEyebrow": "Proposed",
-      "proposedTitle": "Improved version",
+      "proposedTitle": "Suggested version",
       "framesLabel": "Product frames",
       "frames": {
         "edits": "Edits",
@@ -1299,10 +1304,11 @@
         "applied": "Applied",
         "interview": "Interview",
         "offer": "Offer",
-        "savedJob": "Linear",
-        "appliedJob": "Vercel",
-        "interviewJob": "Notion"
-      }
+        "savedJob": "Acme",
+        "appliedJob": "Northwind",
+        "interviewJob": "Contoso"
+      },
+      "jobTitle": "Staff Engineer — Northwind"
     }
   },
   "onboarding": {
@@ -2079,7 +2085,8 @@
         "a4": "Yes. Create your own stage templates — for example Screening, Tech Interview, Offer — and the board adapts. Every move is kept on the application's timeline, so you always see the full history.",
         "q5": "What analytics does Cursopus show about my job search?",
         "a5": "Response rate, weekly application volume, a stage-by-stage funnel, and per-source breakdowns — so you can see which job boards actually convert into interviews and double down on what works."
-      }
+      },
+      "related": "Tailor a resume to a specific job and review each edit →"
     },
     "resumeBuilder": {
       "meta": {
@@ -2133,7 +2140,8 @@
         "a4": "Free includes 2 builder resumes. Pro includes 10 builders, so you can keep a version for each role. You can duplicate a resume within your plan limit. AI changes use the shared credit balance and safety spending limits.",
         "q5": "Can I import my existing resume?",
         "a5": "Yes. Upload a PDF or paste plain text, and Cursopus converts it into a fully editable resume — sections, dates, and bullet points included — so you never start from a blank page."
-      }
+      },
+      "related": "Tailor a resume to a specific job and review each edit →"
     },
     "coverLetters": {
       "meta": {
@@ -2191,6 +2199,59 @@
         "a4": "Each letter links to a specific job application and resume, so everything for one application — the job description, your tailored resume, and the letter — lives in one place on your board.",
         "q5": "Does a cover letter guarantee an interview?",
         "a5": "No. Cursopus helps prepare and organize your documents. Whether to include a cover letter depends on the role and employer requirements; interview and hiring decisions belong to the employer."
+      }
+    },
+    "resumeTailoring": {
+      "meta": {
+        "title": "Tailor Your Resume to a Job Description with AI — Cursopus",
+        "description": "Tailor your resume to a job description with AI. See each edit next to your current text and the resume lines behind it. Keep only what you approve."
+      },
+      "hero": {
+        "badge": "Review each edit",
+        "title": "Tailor your resume to each job, one edit at a time",
+        "subtitle": "Pick a saved job and a resume. AI suggests edits based on the job description. You see each change next to your current text and the resume lines it comes from, and keep only the ones you approve.",
+        "cta": "Tailor a resume for free"
+      },
+      "parts": {
+        "title": "What every edit shows",
+        "current": "Your text as it is now",
+        "suggested": "The proposed wording",
+        "sourceLabel": "Source lines",
+        "source": "The parts of your resume it's built from"
+      },
+      "feature1": {
+        "label": "What it suggests",
+        "title": "Specific changes you can check",
+        "desc": "Suggestions cover your summary, the descriptions of relevant roles in your experience, and the order of your skills. Each one points to lines already in your resume, and you can open them to compare.",
+        "point1": "A summary built from your most relevant existing lines",
+        "point2": "Role descriptions rephrased to lead with relevant work",
+        "point3": "Your existing skills reordered by relevance"
+      },
+      "feature2": {
+        "label": "Your original stays",
+        "title": "Keep what you approve, nothing else",
+        "desc": "Select edits one by one or all at once. Saving creates a separate resume linked to the job. Your source resume is not changed.",
+        "point1": "Edit the saved copy in the builder and export a PDF",
+        "point2": "The copy stays linked to the job on your board",
+        "point3": "Suggested text stays in your resume's language"
+      },
+      "cta": {
+        "title": "Try it on a job you're applying to",
+        "subtitle": "Add a job, pick a resume and review the suggestions.",
+        "button": "Start for free"
+      },
+      "faq": {
+        "title": "Resume tailoring FAQ",
+        "q1": "How does resume tailoring work?",
+        "a1": "Save a job with its description and pick a resume. Compare each suggested edit with your current text and the source lines in your resume. Select the changes you want and check every suggestion for accuracy before saving.",
+        "q2": "Will it change my original resume?",
+        "a2": "No. Saving creates a separate copy linked to the job. Your source resume stays as it is.",
+        "q3": "Can AI add skills or experience I don't have?",
+        "a3": "Suggestions must point to facts already in your resume, and skill changes only reorder skills you listed. AI can still make mistakes, so compare each edit with your real experience before keeping it.",
+        "q4": "Can I tailor an uploaded PDF?",
+        "a4": "Yes. The PDF is imported into an editable copy first. Review and correct the recognized data, then generate suggestions. The original PDF layout is not kept. Importing uses AI credits and one resume slot.",
+        "q5": "Is it free?",
+        "a5": "You can try it on the Free plan. Each run shows its AI credit cost before it starts, and applying the edits you selected costs no extra credits. The saved copy counts toward your plan's resume limit. See Pricing for current limits."
       }
     }
   },

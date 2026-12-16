@@ -106,6 +106,9 @@ describe("HomeNavbar", () => {
     fireEvent.click(btn);
     expect(screen.getByRole("menu")).toBeInTheDocument();
     expect(
+      screen.getByText("home.features.resumeTailoring.title"),
+    ).toBeInTheDocument();
+    expect(
       screen.getByText("home.features.applications.title"),
     ).toBeInTheDocument();
     expect(
@@ -125,6 +128,9 @@ describe("HomeNavbar", () => {
     render(<HomeNavbar {...defaultProps} />);
     fireEvent.click(screen.getByLabelText("common.openMenu"));
     // Mobile menu should now show duplicate nav items
+    expect(
+      screen.getByText("home.features.resumeTailoring.title"),
+    ).toBeInTheDocument();
     const allHowItWorks = screen.getAllByText("home.nav.howItWorks");
     expect(allHowItWorks.length).toBeGreaterThan(1);
   });

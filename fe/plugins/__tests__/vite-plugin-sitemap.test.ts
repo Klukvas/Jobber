@@ -79,8 +79,9 @@ describe("writeSitemap", () => {
     const xml = fs.readFileSync(path.join(outDir, "sitemap.xml"), "utf-8");
     expect(xml).toContain("<loc>https://cursopus.com/pricing</loc>");
     expect(xml).toContain(
-      "<loc>https://cursopus.com/blog/how-to-apply</loc>",
+      "<loc>https://cursopus.com/features/resume-tailoring</loc>",
     );
+    expect(xml).toContain("<loc>https://cursopus.com/blog/how-to-apply</loc>");
   });
 
   it("writes nothing when the root has no blog content directory", () => {
@@ -119,12 +120,7 @@ describe("writeSitemap", () => {
     for (const url of urlBlocks(xml).filter((block) =>
       block.includes("/blog/"),
     )) {
-      expect(hreflangsIn(url).sort()).toEqual([
-        "en",
-        "ru",
-        "uk",
-        "x-default",
-      ]);
+      expect(hreflangsIn(url).sort()).toEqual(["en", "ru", "uk", "x-default"]);
     }
   });
 
@@ -197,7 +193,10 @@ describe("writeSitemap", () => {
 
   it("dates the blog index by the most recently touched post", () => {
     writePost("en", "older", { date: "2026-01-05" });
-    writePost("en", "newer", { date: "2026-01-06", dateModified: "2026-04-02" });
+    writePost("en", "newer", {
+      date: "2026-01-06",
+      dateModified: "2026-04-02",
+    });
 
     writeSitemap(root, outDir);
 

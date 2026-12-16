@@ -12,7 +12,7 @@ export function HowItWorksSection() {
   return (
     <section
       id="how-it-works"
-      className="border-y border-white/[0.07] bg-card px-6 py-24"
+      className="border-b border-white/[0.07] bg-card px-6 py-24"
     >
       <div className="mx-auto max-w-[1080px]">
         <Reveal className="mb-14 text-center">

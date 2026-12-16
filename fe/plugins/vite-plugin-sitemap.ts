@@ -164,6 +164,12 @@ function buildEntries(
       lastmod: buildDate,
     },
     {
+      loc: `${siteUrl}/features/resume-tailoring`,
+      changefreq: "monthly",
+      priority: "0.8",
+      lastmod: buildDate,
+    },
+    {
       loc: `${siteUrl}/features/applications`,
       changefreq: "monthly",
       priority: "0.8",

@@ -54,11 +54,14 @@ export default function Home() {
   const activeModal = getAuthModalRoute(location.pathname);
 
   const openLogin = () => navigate(authPathFor("/login", location.search));
-  const openRegister = () => navigate(authPathFor("/register", location.search));
+  const openRegister = () =>
+    navigate(authPathFor("/register", location.search));
   const closeModal = () => navigate(readAuthCloseReturn(location.search));
-  const switchToRegister = () => navigate(authPathFor("/register", location.search));
+  const switchToRegister = () =>
+    navigate(authPathFor("/register", location.search));
   const switchToLogin = () => navigate(authPathFor("/login", location.search));
-  const openForgotPassword = () => navigate(authPathFor("/forgot-password", location.search));
+  const openForgotPassword = () =>
+    navigate(authPathFor("/forgot-password", location.search));
   const goPlatform = () => navigate("/app/jobs");
   const choosePlan = () => navigate(CHOOSE_PLAN_PATH);
 
@@ -81,8 +84,8 @@ export default function Home() {
             onGoPlatform={goPlatform}
           />
           <SocialProofBar />
-          <FeaturesSection />
           <HowItWorksSection />
+          <FeaturesSection />
           <AiHighlightSection
             isAuthenticated={isAuthenticated}
             onRegister={openRegister}

@@ -6,7 +6,11 @@ import { FooterSection } from "../FooterSection";
 import { FooterCtaSection } from "../FooterCtaSection";
 import { SocialProofBar } from "../SocialProofBar";
 import { AiHighlightSection } from "../AiHighlightSection";
-import { CHROME_WEB_STORE_URL, MCP_REGISTRY_URL, GLAMA_URL } from "@/shared/lib/externalLinks";
+import {
+  CHROME_WEB_STORE_URL,
+  MCP_REGISTRY_URL,
+  GLAMA_URL,
+} from "@/shared/lib/externalLinks";
 import { JsonLd } from "../JsonLd";
 
 vi.mock("react-i18next", () => ({
@@ -36,6 +40,12 @@ vi.mock("react-router-dom", () => ({
 
 // ---------- FeaturesSection ----------
 describe("FeaturesSection", () => {
+  it("links to the tailoring review", () => {
+    render(<FeaturesSection />);
+    expect(
+      screen.getByRole("link", { name: "home.features.resumeTailoring.link" }),
+    ).toHaveAttribute("href", "/features/resume-tailoring");
+  });
   it("renders section title and subtitle", () => {
     render(<FeaturesSection />);
     expect(screen.getByText("home.features.title")).toBeInTheDocument();
@@ -112,6 +122,7 @@ describe("FooterSection", () => {
     render(<FooterSection />);
     const nav = screen.getByRole("navigation");
     for (const [label, href] of [
+      ["home.footer.featureResumeTailoring", "/features/resume-tailoring"],
       ["home.footer.featureApplications", "/features/applications"],
       ["home.footer.featureResumeBuilder", "/features/resume-builder"],
       ["home.footer.featureCoverLetters", "/features/cover-letters"],
@@ -395,9 +406,14 @@ describe("JsonLd", () => {
     expect(script).toBeTruthy();
     expect(script?.getAttribute("type")).toBe("application/ld+json");
     const schema = JSON.parse(script?.textContent ?? "{}")["@graph"];
-    expect(schema.find((node: { "@type": string }) => node["@type"] === "WebSite")).not.toHaveProperty("potentialAction");
-    expect(schema.find((node: { "@type": string }) => node["@type"] === "Organization").sameAs)
-      .toEqual([CHROME_WEB_STORE_URL, MCP_REGISTRY_URL, GLAMA_URL]);
+    expect(
+      schema.find((node: { "@type": string }) => node["@type"] === "WebSite"),
+    ).not.toHaveProperty("potentialAction");
+    expect(
+      schema.find(
+        (node: { "@type": string }) => node["@type"] === "Organization",
+      ).sameAs,
+    ).toEqual([CHROME_WEB_STORE_URL, MCP_REGISTRY_URL, GLAMA_URL]);
     expect(schema[0].offers).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ name: "Free", price: "0" }),
