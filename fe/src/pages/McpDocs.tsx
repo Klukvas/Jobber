@@ -10,49 +10,13 @@ import { SUPPORT_EMAIL, SUPPORT_MAILTO } from "@/shared/lib/supportContact";
 import { usePageMeta } from "@/shared/lib/usePageMeta";
 import { ContentLanguageNotice } from "@/shared/ui/ContentLanguageNotice";
 
-const MCP_ENDPOINT = "https://cursopus.com/api/mcp";
-const CLAUDE_CODE_COMMAND = `claude mcp add --transport http cursopus ${MCP_ENDPOINT}`;
-const TOKEN_CLIENT_CONFIG = JSON.stringify(
-  {
-    mcpServers: {
-      cursopus: {
-        url: MCP_ENDPOINT,
-        headers: { Authorization: "Bearer <YOUR_TOKEN>" },
-      },
-    },
-  },
-  null,
-  2,
-);
-
-interface ToolRow {
-  readonly name: string;
-  readonly does: string;
-  readonly writes: boolean;
-  readonly credits?: string;
-}
-
-// Mirrors the tools registered in be/modules/mcp. `writes` is the inverse of
-// the server's readOnlyHint, so this table and the confirmation prompts agree.
-const TOOLS: readonly ToolRow[] = [
-  { name: "list_stages", does: "Lists your pipeline stages in order.", writes: false },
-  { name: "list_jobs", does: "Lists your jobs, with filters and paging.", writes: false },
-  { name: "get_job", does: "Reads one job with its full description.", writes: false },
-  { name: "create_job", does: "Saves a job to your pipeline and can create its company.", writes: true },
-  { name: "move_job", does: "Moves a job to another of your stages.", writes: true },
-  { name: "archive_job", does: "Archives or restores a job.", writes: true },
-  { name: "list_resumes", does: "Lists your builder resumes and uploaded resumes.", writes: false },
-  { name: "get_resume", does: "Reads a builder resume with its sections.", writes: false },
-  { name: "update_resume_section", does: "Edits one section of a builder resume.", writes: true },
-  { name: "list_resume_snapshots", does: "Lists the saved versions of a resume.", writes: false },
-  { name: "restore_resume_snapshot", does: "Restores a saved version of a resume.", writes: true },
-  { name: "parse_job_page", does: "Turns page text you supply into a job draft without saving it.", writes: true, credits: "2" },
-  { name: "tailor_resume", does: "Proposes edits to a resume for one job. Nothing is saved.", writes: true, credits: "7" },
-  { name: "apply_tailoring", does: "Saves the edits you selected as a new resume. The original stays.", writes: true },
-  { name: "generate_cover_letter", does: "Creates a cover letter for a saved job.", writes: true, credits: "5" },
-  { name: "check_match", does: "Compares an uploaded resume with a job.", writes: true, credits: "5, none for a cached result" },
-  { name: "get_resume_pdf_link", does: "Exports a resume to PDF and returns a private link valid for 15 minutes.", writes: true },
-];
+import {
+  CLAUDE_SETUP,
+  MCP_ENDPOINT,
+  CLAUDE_CODE_COMMAND,
+  TOKEN_CLIENT_CONFIG,
+  TOOLS,
+} from "@/features/mcp/connector";
 
 const SECTION = "mb-8";
 const HEADING = "mb-3 text-xl font-semibold";
@@ -103,7 +67,7 @@ function ConnectorGuide() {
       <ContentLanguageNotice contentLanguage="en" />
       <h1 className="mb-8 text-3xl font-bold">Cursopus MCP connector</h1>
       <p className="mb-4 text-sm text-muted-foreground">
-        Last updated: November 19, 2026
+        Last updated: 2026-12-16
       </p>
 
       <section className={SECTION}>
@@ -123,16 +87,17 @@ function ConnectorGuide() {
 
       <section className={SECTION}>
         <h2 className={HEADING}>2. Connect</h2>
+        <h3 className="mb-2 mt-4 font-semibold">Claude</h3>
+        <p className="mb-3">
+          {CLAUDE_SETUP}{" "}
+          <Link className={INLINE_LINK} to="/guides/tailor-resume-with-claude">
+            Tailor your resume with Claude
+          </Link>
+        </p>
         <p className="mb-3">
           The server address is{" "}
           <code className="break-all text-sm">{MCP_ENDPOINT}</code>. It uses
           Streamable HTTP and OAuth.
-        </p>
-        <h3 className="mb-2 mt-4 font-semibold">Claude</h3>
-        <p>
-          In Claude, open Settings, then Connectors, choose to add a custom
-          connector and paste the address above. Claude opens a Cursopus page
-          where you sign in and allow access.
         </p>
         <h3 className="mb-2 mt-4 font-semibold">Claude Code</h3>
         <pre className={CODE_BLOCK}>

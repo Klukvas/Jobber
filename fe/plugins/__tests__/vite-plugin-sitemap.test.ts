@@ -1,3 +1,5 @@
+// @ts-expect-error The Node prerender script has no declaration file.
+import { STATIC_ROUTES } from "../../scripts/prerenderRoutes.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -77,7 +79,8 @@ describe("writeSitemap", () => {
     expect(writeSitemap(root, outDir)).toBe(true);
 
     const xml = fs.readFileSync(path.join(outDir, "sitemap.xml"), "utf-8");
-    expect(xml).toContain("<loc>https://cursopus.com/pricing</loc>");
+    for (const route of STATIC_ROUTES)
+      expect(xml).toContain(`<loc>https://cursopus.com${route}</loc>`);
     expect(xml).toContain(
       "<loc>https://cursopus.com/features/resume-tailoring</loc>",
     );

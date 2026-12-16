@@ -6,6 +6,15 @@ import {
 } from "../prerenderRoutes.mjs";
 
 it("maps the 404 separately from public marketing URLs", () => {
+  expect(STATIC_ROUTES).toEqual(
+    expect.arrayContaining([
+      "/compare",
+      "/compare/huntr-alternative",
+      "/compare/teal-alternative",
+      "/guides/tailor-resume-with-claude",
+    ]),
+  );
+  expect(STATIC_ROUTES).not.toContain("/guides");
   expect(STATIC_ROUTES).toContain("/pricing");
   expect(STATIC_ROUTES).toContain("/features/resume-tailoring");
   expect(STATIC_ROUTES).not.toContain(NOT_FOUND_RENDER_ROUTE);

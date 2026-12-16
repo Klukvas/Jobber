@@ -164,6 +164,30 @@ function buildEntries(
       lastmod: buildDate,
     },
     {
+      loc: `${siteUrl}/compare`,
+      changefreq: "monthly",
+      priority: "0.7",
+      lastmod: buildDate,
+    },
+    {
+      loc: `${siteUrl}/compare/huntr-alternative`,
+      changefreq: "monthly",
+      priority: "0.7",
+      lastmod: buildDate,
+    },
+    {
+      loc: `${siteUrl}/compare/teal-alternative`,
+      changefreq: "monthly",
+      priority: "0.7",
+      lastmod: buildDate,
+    },
+    {
+      loc: `${siteUrl}/guides/tailor-resume-with-claude`,
+      changefreq: "monthly",
+      priority: "0.6",
+      lastmod: buildDate,
+    },
+    {
       loc: `${siteUrl}/features/resume-tailoring`,
       changefreq: "monthly",
       priority: "0.8",

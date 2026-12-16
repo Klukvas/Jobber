@@ -17,6 +17,11 @@ import BlogPostPage from "@/pages/BlogPost";
 import PrivacyPage from "@/pages/Privacy";
 import TermsPage from "@/pages/Terms";
 import RefundPage from "@/pages/Refund";
+import { COMPETITORS } from "@/features/compare/competitors";
+import { GUIDES } from "@/features/guides/guides";
+import { ComparePage } from "@/features/compare/components/ComparePage";
+import { GuidePage } from "@/features/guides/components/GuidePage";
+import CompareHub from "@/pages/CompareHub";
 import McpDocsPage from "@/pages/McpDocs";
 import FeatureResumeTailoringPage from "@/pages/FeatureResumeTailoring";
 import FeatureApplicationsPage from "@/pages/FeatureApplications";
@@ -149,6 +154,20 @@ export const routes: RouteObject[] = [
       {
         path: "docs/mcp",
         element: <McpDocsPage />,
+      },
+      {
+        path: "compare",
+        children: [
+          { index: true, element: <CompareHub /> },
+          ...COMPETITORS.map((competitor) => ({
+            path: competitor.slug,
+            element: <ComparePage competitor={competitor} />,
+          })),
+        ],
+      },
+      {
+        path: "guides/tailor-resume-with-claude",
+        element: <GuidePage guide={GUIDES[0]} />,
       },
       {
         path: "features",

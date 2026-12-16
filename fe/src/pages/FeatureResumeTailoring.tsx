@@ -129,6 +129,14 @@ export default function FeatureResumeTailoring() {
             </section>
           ))}
         </div>
+        <div className="text-center">
+          <Link
+            className="inline-flex min-h-11 items-center text-primary-ink underline"
+            to="/guides/tailor-resume-with-claude"
+          >
+            {t("home.footer.guideClaude")}
+          </Link>
+        </div>
         <FeatureFaq ns={NS} path="/features/resume-tailoring" />
         {/* CTA */}
         <section className="py-24 text-center">

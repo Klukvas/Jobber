@@ -26,7 +26,7 @@ export function FooterSection() {
   return (
     <footer className="border-t border-white/[0.07] px-6 py-8 md:px-10">
       <nav
-        aria-label={`${t("home.footer.featuresTitle")} · ${t("home.footer.resourcesTitle")}`}
+        aria-label={`${t("home.footer.featuresTitle")} · ${t("home.footer.resourcesTitle")} · ${t("home.footer.compareTitle")}`}
         className="mx-auto mb-6 flex max-w-[1080px] flex-wrap items-baseline gap-x-8 gap-y-3"
       >
         <div className="flex flex-wrap items-baseline gap-x-4">
@@ -60,8 +60,23 @@ export function FooterSection() {
           <Link to="/docs/mcp" className={FOOTER_LINK}>
             {t("home.footer.mcpConnector")}
           </Link>
+          <Link to="/guides/tailor-resume-with-claude" className={FOOTER_LINK}>
+            {t("home.footer.guideClaude")}
+          </Link>
           <Link to="/blog" className={FOOTER_LINK}>
             {t("blog.title")}
+          </Link>
+        </div>
+        <div className="flex flex-wrap items-baseline gap-x-4">
+          <strong className="text-sm">{t("home.footer.compareTitle")}</strong>
+          <Link to="/compare/huntr-alternative" className={FOOTER_LINK}>
+            {t("home.footer.compareHuntr")}
+          </Link>
+          <Link to="/compare/teal-alternative" className={FOOTER_LINK}>
+            {t("home.footer.compareTeal")}
+          </Link>
+          <Link to="/compare" className={FOOTER_LINK}>
+            {t("home.footer.compareAll")}
           </Link>
         </div>
       </nav>

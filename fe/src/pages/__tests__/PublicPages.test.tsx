@@ -1,3 +1,9 @@
+import CompareHub from "../CompareHub";
+import { CHECKED_ON, COMPETITORS } from "@/features/compare/competitors";
+import { HUB } from "@/features/compare/hub";
+import { ComparePage } from "@/features/compare/components/ComparePage";
+import { GUIDES } from "@/features/guides/guides";
+import { GuidePage } from "@/features/guides/components/GuidePage";
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useLocation } from "react-router-dom";
@@ -15,6 +21,10 @@ vi.mock("react-i18next", () => ({
     t: (key: string) => key,
     i18n: { language: "en", getFixedT: () => (key: string) => key },
   }),
+}));
+
+vi.mock("i18next", () => ({
+  default: { language: "ru", on: vi.fn(), off: vi.fn() },
 }));
 
 const navigate = vi.fn();
@@ -319,4 +329,120 @@ describe("FeatureResumeTailoring", () => {
       screen.getByRole("link", { name: /home.footer.pricing/ }),
     ).toHaveAttribute("href", "/pricing");
   });
+});
+
+describe("comparison and connector pages", () => {
+  const guide = GUIDES[0];
+  const cases = [
+    {
+      page: HUB,
+      element: <CompareHub />,
+      path: "/compare",
+      caption: "Job trackers at a glance",
+    },
+    ...COMPETITORS.map((page) => ({
+      page,
+      element: <ComparePage competitor={page} />,
+      path: "/compare/" + page.slug,
+      caption: "Cursopus vs " + page.name,
+    })),
+    {
+      page: guide,
+      element: <GuidePage guide={guide} />,
+      path: "/guides/" + guide.slug,
+      caption: null,
+    },
+  ];
+  it.each(cases)(
+    "renders $path with matching structured data and auth destinations",
+    ({ page, element, path, caption }) => {
+      document.documentElement.lang = "ru";
+      const { container, unmount } = render(element);
+      expect(document.documentElement.lang).toBe("en");
+      expect(screen.getByRole("main")).toHaveAttribute("lang", "en");
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+        page.heading,
+      );
+      if (caption) {
+        expect(
+          screen.getByRole("table", { name: caption }),
+        ).toBeInTheDocument();
+        expect(screen.getByRole("list", { name: "Sources" })).toHaveTextContent(
+          `Checked ${CHECKED_ON}`,
+        );
+        for (const link of screen
+          .getByRole("list", { name: "Sources" })
+          .querySelectorAll("a")) {
+          expect(link.textContent).not.toMatch(/https?:|chatgpt|\.co[m]?\//i);
+          if (link.hostname === "cursopus.com")
+            expect(link.rel).not.toContain("nofollow");
+          else expect(link.rel).toBe("nofollow noopener noreferrer");
+        }
+        for (const link of container.querySelectorAll('a[href^="#source-"]'))
+          expect(
+            document.querySelector(link.getAttribute("href")!),
+          ).not.toBeNull();
+        if ("name" in page)
+          expect(
+            screen.getByRole("heading", {
+              name: "Where " + page.name + " is better",
+            }),
+          ).toBeInTheDocument();
+      }
+      expect(
+        screen.getAllByRole("link", { name: "Create a Cursopus account" })[0],
+      ).toHaveAttribute(
+        "href",
+        "/register?returnTo=" + encodeURIComponent(path),
+      );
+      const id = caption ? "compare-page-jsonld" : "guide-page-jsonld";
+      const json = document.getElementById(id)!.textContent!;
+      expect(json).not.toMatch(/"(Review|AggregateRating|Product|HowTo)"/);
+      const [breadcrumbs, faq, article] = JSON.parse(json)["@graph"];
+      const paths =
+        path === "/compare"
+          ? ["/", path]
+          : ["/", caption ? "/compare" : "/docs/mcp", path];
+      expect(breadcrumbs["@type"]).toBe("BreadcrumbList");
+      expect(breadcrumbs.itemListElement).toEqual(
+        paths.map((p, i) =>
+          expect.objectContaining({
+            position: i + 1,
+            item: "https://cursopus.com" + p,
+          }),
+        ),
+      );
+      expect(faq["@type"]).toBe("FAQPage");
+      expect(faq.mainEntity).toEqual(
+        Array.from(container.querySelectorAll("dt"), (dt) => ({
+          "@type": "Question",
+          name: dt.textContent,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: dt.nextElementSibling?.textContent,
+          },
+        })),
+      );
+      expect(faq.mainEntity).toHaveLength(page.faq.length);
+      if (!caption)
+        expect(article).toMatchObject({
+          "@type": "TechArticle",
+          dateModified: guide.checkedOn,
+        });
+      unmount();
+      expect(document.documentElement.lang).toBe("ru");
+      expect(document.getElementById(id)).toBeNull();
+      auth.isAuthenticated = true;
+      try {
+        render(element);
+        expect(
+          screen.getAllByRole("link", {
+            name: caption ? "Open job tracker" : "Open connector settings",
+          })[0],
+        ).toHaveAttribute("href", caption ? "/app/jobs" : "/app/settings");
+      } finally {
+        auth.isAuthenticated = false;
+      }
+    },
+  );
 });

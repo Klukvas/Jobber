@@ -1,3 +1,5 @@
+import { COMPETITORS } from "@/features/compare/competitors";
+import { GUIDES } from "@/features/guides/guides";
 import { describe, expect, it } from "vitest";
 import { authPathFor, loginPathFor, readAuthCloseReturn, readReturnTo } from "@/shared/lib/loginReturn";
 
@@ -11,6 +13,11 @@ describe("loginReturn", () => {
   });
 
   it.each([
+    ...[
+      "/compare",
+      ...COMPETITORS.map((c) => "/compare/" + c.slug),
+      ...GUIDES.map((g) => "/guides/" + g.slug),
+    ].flatMap((path) => [path, path + "/"]),
     "/pricing",
     "/docs/mcp",
     "/pricing/?ref=home",
@@ -24,7 +31,13 @@ describe("loginReturn", () => {
     ).toBe(destination);
   });
 
-  it.each(["/pricing/plans", "/docs/mcp-extra"])("rejects unlisted close destination %s", (path) => {
+  it.each([
+    "/compare/unknown",
+    "/guides",
+    "/guides/unknown",
+    "/pricing/plans",
+    "/docs/mcp-extra",
+  ])("rejects unlisted close destination %s", (path) => {
     expect(authPathFor("/login", "", path)).toBe("/login");
   });
 
