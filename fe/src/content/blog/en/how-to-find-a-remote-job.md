@@ -2,6 +2,7 @@
 title: "How to Find a Remote Job: Spot Real Remote Roles and Stand Out as a Distributed Candidate"
 slug: "how-to-find-a-remote-job"
 translationKey: "remote-job-search"
+cluster: "career-moves"
 date: "2026-11-26"
 description: "Learn to decode remote job ads, avoid remote job scams, show remote skills on your resume, prepare for video interviews and understand cross-border contracts."
 tags: ["remote work","job search","resume","interview"]

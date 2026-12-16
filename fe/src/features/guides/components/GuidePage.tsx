@@ -1,3 +1,4 @@
+import { FromTheBlog } from "@/features/blog/components/FromTheBlog";
 import { Link } from "react-router-dom";
 import { ReadingPage } from "@/features/compare/components/ReadingPage";
 import {
@@ -105,6 +106,9 @@ export function GuidePage({ guide }: { guide: Guide }) {
           </div>
         ))}
       </section>
+      {guide.slug === "tailor-resume-with-claude" && (
+        <FromTheBlog clusters={["ai-job-search", "resumes"]} />
+      )}
     </ReadingPage>
   );
 }

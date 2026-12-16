@@ -1,3 +1,4 @@
+import { FromTheBlog } from "@/features/blog/components/FromTheBlog";
 import { authPathFor } from "@/shared/lib/loginReturn";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -225,6 +226,8 @@ export default function FeatureApplications() {
             {t(`${NS}.related`)}
           </Link>
         </p>
+
+        <FromTheBlog clusters={["tracking"]} />
 
         {/* CTA banner */}
         <section className="py-24 text-center">

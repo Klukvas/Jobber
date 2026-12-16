@@ -1,0 +1,121 @@
+{
+  "clusters": {
+    "resumes": "/features/resume-tailoring",
+    "cover-letters": "/features/cover-letters",
+    "tracking": "/features/applications",
+    "ai-job-search": "/guides/tailor-resume-with-claude",
+    "interviews": "/features/applications",
+    "career-moves": "/features/applications",
+    "ukraine-it": "/features/applications"
+  },
+  "queue": [
+    {
+      "translationKey": "check-ai-tailored-resume",
+      "cluster": "resumes",
+      "hub": "/features/resume-tailoring",
+      "keywords": {
+        "en": "how to check an AI-tailored resume for invented experience",
+        "ua": "як перевірити, чи ШІ не вигадав досвід у резюме",
+        "ru": "как проверить резюме после ИИ на выдуманный опыт"
+      },
+      "angle": "Audit a tailored draft against the original. Catch invented skills, inflated responsibilities and unsupported numbers. If you mention Cursopus, say only that it shows the source lines behind each suggested edit and saves only the edits you select as a separate copy; never claim it detects or blocks invented experience.",
+      "linkTo": ["tailor-resume-to-job", "ai-tools-2026"]
+    },
+    {
+      "translationKey": "tailor-resume-without-lying",
+      "cluster": "resumes",
+      "hub": "/features/resume-tailoring",
+      "keywords": {
+        "en": "how to tailor a resume without lying",
+        "ua": "чи можна прикрашати резюме під вакансію",
+        "ru": "можно ли приукрасить резюме под вакансию"
+      },
+      "angle": "Build each edit from a real line in your resume. Show how to rephrase transferable skills and leave gaps honest.",
+      "linkTo": ["tailor-resume-to-job", "employment-gap"]
+    },
+    {
+      "translationKey": "claude-for-job-search",
+      "cluster": "ai-job-search",
+      "hub": "/docs/mcp",
+      "keywords": {
+        "en": "how to use Claude for job search",
+        "ua": "Claude для пошуку роботи: як користуватися",
+        "ru": "Claude для поиска работы: как пользоваться"
+      },
+      "angle": "Walk through tracking, cover letters and interview prep in Claude. Refer tailoring to /guides/tailor-resume-with-claude without repeating it. The Cursopus MCP connector is Pro-only. Do not assume specific connector actions.",
+      "linkTo": ["ai-tools-2026", "track-applications"]
+    },
+    {
+      "translationKey": "cover-letter-career-change",
+      "cluster": "cover-letters",
+      "hub": "/features/cover-letters",
+      "keywords": {
+        "en": "cover letter for a career change with no experience",
+        "ua": "супровідний лист без досвіду в новій сфері",
+        "ru": "сопроводительное письмо при смене профессии без опыта"
+      },
+      "angle": "Connect one result from your previous field to a requirement in the new role without claiming direct experience.",
+      "linkTo": ["cover-letter", "career-change"]
+    },
+    {
+      "translationKey": "multiple-resume-versions",
+      "cluster": "resumes",
+      "hub": "/features/resume-builder",
+      "keywords": {
+        "en": "how to manage multiple resume versions",
+        "ua": "чи варто надсилати різні резюме в різні компанії",
+        "ru": "как не запутаться в версиях резюме для разных вакансий"
+      },
+      "angle": "Decide whether each company needs a different resume. Show how to name copies and record which one you sent.",
+      "linkTo": ["tailor-resume-to-job", "track-applications"]
+    },
+    {
+      "translationKey": "referral-cover-letter",
+      "cluster": "cover-letters",
+      "hub": "/features/cover-letters",
+      "keywords": {
+        "en": "cover letter with an employee referral",
+        "ua": "як написати супровідний лист, якщо вас порекомендував знайомий у компанії",
+        "ru": "как написать в сопроводительном письме, кто вас рекомендовал"
+      },
+      "angle": "Ask permission, introduce the referral in the opening and move quickly to evidence of fit.",
+      "linkTo": ["cover-letter", "networking"]
+    },
+    {
+      "translationKey": "how-many-jobs-to-apply-per-week",
+      "cluster": "tracking",
+      "hub": "/features/applications",
+      "keywords": {
+        "en": "how many jobs should I apply to per week",
+        "ua": "на скільки вакансій відгукуватися за тиждень",
+        "ru": "сколько откликов на вакансии отправлять в неделю"
+      },
+      "angle": "Set a weekly target from available time and adjust it based on replies. Rules of thumb only, no statistics.",
+      "linkTo": ["organize-job-search", "follow-up-after-applying"]
+    },
+    {
+      "translationKey": "first-message-to-recruiter",
+      "cluster": "cover-letters",
+      "hub": "/features/cover-letters",
+      "keywords": {
+        "en": "what to write in a first message to a recruiter",
+        "ua": "що написати рекрутеру в першому повідомленні на Djinni",
+        "ru": "как написать рекрутеру в LinkedIn в первый раз"
+      },
+      "angle": "Write ua and ru first. Give short first messages for three cases: applying to a Djinni vacancy, replying when a recruiter writes first, and a cold LinkedIn message. Do not describe platform features or rules.",
+      "linkTo": ["cover-letter", "recruiter-screening-call"]
+    },
+    {
+      "translationKey": "track-recruiters-and-contacts",
+      "cluster": "tracking",
+      "hub": "/features/applications",
+      "keywords": {
+        "en": "how to keep track of recruiters and contacts during a job search",
+        "ua": "як вести список контактів рекрутерів під час пошуку роботи",
+        "ru": "как вести базу контактов рекрутеров при поиске работы"
+      },
+      "angle": "Keep recruiter conversations tied to the right company and next step. Cursopus supports managing companies and contacts. Do not claim reminders, email sync or links between contacts and specific applications; the product facts only say companies and contacts can be managed.",
+      "linkTo": ["track-applications", "follow-up-after-applying"]
+    }
+  ]
+}

@@ -62,6 +62,8 @@ export function readExistingPosts(blogDir) {
           translationKey: data.translationKey
             ? String(data.translationKey)
             : undefined,
+          // The sitemap parser deliberately ignores `cluster`.
+          cluster: data.cluster ? String(data.cluster) : undefined,
           date: String(data.date ?? ""),
           tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
         };

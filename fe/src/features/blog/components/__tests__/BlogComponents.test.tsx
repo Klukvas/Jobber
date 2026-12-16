@@ -1,3 +1,8 @@
+import { BlogByline } from "../BlogByline";
+import { RelatedPosts } from "../RelatedPosts";
+import { FromTheBlog } from "../FromTheBlog";
+import { getAllPosts } from "../../lib/blogLoader";
+import uk from "@/shared/locales/uk.json";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { BlogHeader } from "../BlogHeader";
@@ -10,7 +15,13 @@ const uiLanguage = vi.hoisted(() => ({ value: "en" }));
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string) => key,
-    i18n: { language: uiLanguage.value },
+    i18n: {
+      language: uiLanguage.value,
+      getFixedT: (lang: string) => (key: string) =>
+        lang === "uk" && key === "blog.aiDisclosure"
+          ? uk.blog.aiDisclosure
+          : lang + "." + key,
+    },
   }),
 }));
 
@@ -118,4 +129,45 @@ describe("BlogArticle", () => {
     expect(container.querySelector("article")).toBeTruthy();
     expect(container.textContent).toContain("Hello world");
   });
+});
+
+it("keeps the author and policy link without a disclosure before autoposting", () => {
+  const post = { ...getAllPosts("en")[0], date: "2026-11-12" };
+  const { container } = render(<BlogByline post={post} />);
+  expect(container.textContent).toBe("en.blog.byline · en.blog.howWeWrite →");
+});
+
+it("uses Ukrainian for the byline on a Ukrainian post under an English interface", () => {
+  uiLanguage.value = "en";
+  render(<BlogByline post={{ ...getAllPosts("ua")[0], date: "2026-11-13" }} />);
+  expect(
+    screen.getByText(uk.blog.aiDisclosure, { exact: false }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("link", { name: /uk.blog.howWeWrite/ }),
+  ).toHaveAttribute("href", "/blog#editorial-policy");
+});
+
+it("renders linked post titles and hides empty navigation", () => {
+  const post = getAllPosts("en")[0];
+  const { rerender } = render(
+    <RelatedPosts heading="Related articles" posts={[post]} />,
+  );
+  expect(screen.getByRole("link", { name: post.title })).toHaveAttribute(
+    "href",
+    "/blog/" + post.slug,
+  );
+  rerender(<RelatedPosts heading="Related articles" posts={[]} />);
+  expect(screen.queryByRole("navigation")).toBeNull();
+});
+
+it("links three posts from the feature page", () => {
+  render(<FromTheBlog clusters={["resumes"]} />);
+  expect(
+    screen.getByRole("navigation", { name: "blog.fromTheBlog" }),
+  ).toBeInTheDocument();
+  const links = screen.getAllByRole("link");
+  expect(links).toHaveLength(3);
+  for (const link of links)
+    expect(link.getAttribute("href")).toMatch(/^\/blog\//);
 });

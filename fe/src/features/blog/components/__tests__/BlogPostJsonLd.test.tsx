@@ -35,6 +35,14 @@ describe("BlogPostJsonLd", () => {
     const script = document.getElementById("blog-post-jsonld");
     const [blogPosting] = JSON.parse(script?.textContent ?? "{}")["@graph"];
 
+    expect(blogPosting.author).toEqual({
+      "@type": "Organization",
+      name: "Cursopus",
+      url: "https://cursopus.com",
+    });
+    expect(blogPosting.publishingPrinciples).toBe(
+      "https://cursopus.com/blog#editorial-policy",
+    );
     expect(blogPosting.headline).toBe(post.title);
     expect(blogPosting.description).toBe(post.description);
     expect(blogPosting.keywords).toBe("<b>seo</b>");

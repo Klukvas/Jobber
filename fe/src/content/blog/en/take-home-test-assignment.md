@@ -2,6 +2,7 @@
 title: "How to Handle a Take-Home Test Assignment: Scope, Time-Box and Submit It Well"
 slug: "take-home-test-assignment"
 translationKey: "take-home-assignment"
+cluster: "interviews"
 date: "2026-11-17"
 description: "A practical guide to take-home test assignments: when to accept, how to clarify scope, time-box the work, write a strong README and spot unpaid-work red flags."
 tags: ["take-home assignment","interview","job search","IT"]

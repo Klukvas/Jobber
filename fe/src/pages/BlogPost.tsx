@@ -1,3 +1,6 @@
+import { BlogByline } from "@/features/blog/components/BlogByline";
+import { RelatedPosts } from "@/features/blog/components/RelatedPosts";
+import { getRelatedPosts } from "@/features/blog/lib/relatedPosts";
 import { useEffect, useRef } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -5,6 +8,7 @@ import { ArrowLeft, Calendar, Tag } from "lucide-react";
 import { usePageMeta } from "@/shared/lib/usePageMeta";
 import { useHreflangLinks } from "@/shared/lib/useHreflangLinks";
 import {
+  getAllPosts,
   getPostBySlug,
   getHreflangAlternates,
   postLanguageTag,
@@ -118,9 +122,14 @@ export default function BlogPost() {
                   </span>
                 )}
               </div>
+              <BlogByline post={post} />
               <div className="mt-6 h-px bg-gradient-to-r from-primary/50 via-border to-transparent" />
             </header>
             <BlogArticle content={post.content} />
+            <RelatedPosts
+              heading={i18n.getFixedT(postLanguageTag(post))("blog.related")}
+              posts={getRelatedPosts(post, getAllPosts(post.lang))}
+            />
             <footer className="mt-12 border-t pt-8">
               <Link
                 to="/blog"

@@ -2,6 +2,7 @@
 title: "How to Explain an Employment Gap on Your Resume and in Interviews"
 slug: "explain-employment-gap"
 translationKey: "employment-gap"
+cluster: "career-moves"
 date: "2026-11-24"
 description: "A practical guide to explaining a career gap: what to write on your resume, a three-part interview answer, ready-made phrasing for common reasons and what to avoid."
 tags: ["employment gap","resume","interview","job search"]

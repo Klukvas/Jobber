@@ -9,19 +9,28 @@
 import fs from "node:fs";
 
 import { readExistingPosts } from "./existingPosts.mjs";
-import { BLOG_DIR, PRODUCT_FACTS_PATH, publicationDateToday } from "./paths.mjs";
+import {
+  BLOG_DIR,
+  PRODUCT_FACTS_PATH,
+  publicationDateToday,
+} from "./paths.mjs";
 import {
   buildEditorialBrief,
   buildTopicRequest,
   describeArticleFile,
 } from "./prompt.mjs";
+import { loadTopics } from "./topics.mjs";
 
 const existingPosts = readExistingPosts(BLOG_DIR);
 
 console.log(
   [
     buildEditorialBrief(fs.readFileSync(PRODUCT_FACTS_PATH, "utf8")),
-    buildTopicRequest({ existingPosts, date: publicationDateToday() }),
+    buildTopicRequest({
+      existingPosts,
+      topics: loadTopics(),
+      date: publicationDateToday(),
+    }),
     describeArticleFile(),
   ].join("\n\n"),
 );

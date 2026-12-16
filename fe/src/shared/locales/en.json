@@ -947,6 +947,15 @@
     }
   },
   "blog": {
+    "related": "Related articles",
+    "fromTheBlog": "From the blog",
+    "byline": "By {{name}}",
+    "aiDisclosure": "Written by AI. Product details come only from our docs; links are checked automatically.",
+    "howWeWrite": "How we write",
+    "editorialPolicy": {
+      "title": "How we write",
+      "body": "Since November 13, 2026, AI writes the posts on this blog. Its only source for claims about Cursopus is our product documentation. Before publishing, automated checks verify links, length and language; they do not fact-check career advice. No human career expert reviews the posts. To report a mistake, email"
+    },
     "title": "Blog",
     "subtitle": "Tips and insights for your job search",
     "readMore": "Read more",

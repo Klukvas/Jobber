@@ -1,3 +1,4 @@
+import { FromTheBlog } from "@/features/blog/components/FromTheBlog";
 import { authPathFor } from "@/shared/lib/loginReturn";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -138,6 +139,8 @@ export default function FeatureResumeTailoring() {
           </Link>
         </div>
         <FeatureFaq ns={NS} path="/features/resume-tailoring" />
+        <FromTheBlog clusters={["resumes"]} />
+
         {/* CTA */}
         <section className="py-24 text-center">
           <div className="mx-auto max-w-2xl px-4">

@@ -1,6 +1,7 @@
 ---
 title: "How to Ace Your Technical Interview"
 slug: "ace-your-technical-interview"
+cluster: "interviews"
 date: "2026-02-28"
 description: "Practical strategies to prepare for and succeed in technical interviews at top companies."
 tags: ["interview", "career advice", "technical"]

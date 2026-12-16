@@ -2,6 +2,7 @@
 title: "How to Pass a Recruiter Screening Call: What They Check and How to Prepare in 30 Minutes"
 slug: "recruiter-screening-call"
 translationKey: "recruiter-screening-call"
+cluster: "interviews"
 date: "2026-12-08"
 description: "A practical guide to the first call with a recruiter: what they actually assess, a 30-minute prep checklist, answers to the usual questions and what to ask back."
 tags: ["recruiter call","interview","job search","interview questions"]

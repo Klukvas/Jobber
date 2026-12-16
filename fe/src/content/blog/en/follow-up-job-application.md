@@ -2,6 +2,7 @@
 title: "How to Follow Up on a Job Application Without Being Annoying"
 slug: "follow-up-job-application"
 translationKey: "follow-up-after-applying"
+cluster: "tracking"
 date: "2026-11-13"
 description: "When to follow up after applying, after an interview or a test task, what to write at each stage, ready-made templates and when to stop and move on."
 tags: ["follow-up","job search","interview","email templates"]

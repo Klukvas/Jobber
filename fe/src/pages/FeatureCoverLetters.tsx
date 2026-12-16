@@ -1,3 +1,4 @@
+import { FromTheBlog } from "@/features/blog/components/FromTheBlog";
 import { authPathFor } from "@/shared/lib/loginReturn";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -222,6 +223,8 @@ export default function FeatureCoverLetters() {
         </section>
 
         <FeatureFaq ns={NS} path="/features/cover-letters" />
+
+        <FromTheBlog clusters={["cover-letters"]} />
 
         {/* CTA */}
         <section className="py-24 text-center">

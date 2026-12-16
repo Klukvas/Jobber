@@ -13,6 +13,7 @@ export interface BlogPost {
   // Shared id linking translations of the same article across languages.
   // Posts with the same translationKey form one hreflang cluster.
   readonly translationKey?: string;
+  readonly cluster?: string;
 }
 
 interface FrontmatterData {
@@ -25,6 +26,7 @@ interface FrontmatterData {
   readonly lang?: string;
   readonly image?: string;
   readonly translationKey?: string;
+  readonly cluster?: string;
 }
 
 // Parses single-line YAML frontmatter only.
@@ -119,6 +121,7 @@ export function loadPosts(
         image: data.image,
         content,
         translationKey: data.translationKey,
+        cluster: data.cluster,
       } satisfies BlogPost;
     })
     .sort((a, b) => {

@@ -1,3 +1,6 @@
+import { useEffect } from "react";
+import { SUPPORT_EMAIL, SUPPORT_MAILTO } from "@/shared/lib/supportContact";
+import { scrollToSection } from "@/shared/lib/scrollToSection";
 import { useTranslation } from "react-i18next";
 import { FileText } from "lucide-react";
 import { usePageMeta } from "@/shared/lib/usePageMeta";
@@ -8,7 +11,7 @@ import { BlogIndexJsonLd } from "@/features/blog/components/BlogIndexJsonLd";
 import { HomeNavbar } from "@/features/home/components/HomeNavbar";
 import { FooterSection } from "@/features/home/components/FooterSection";
 import { useAuthStore } from "@/stores/authStore";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 export default function Blog() {
   const { t, i18n } = useTranslation();
@@ -18,6 +21,12 @@ export default function Blog() {
     titleKey: "seo.blog.title",
     descriptionKey: "seo.blog.description",
   });
+
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash === "#editorial-policy")
+      scrollToSection("editorial-policy", { behavior: "auto" });
+  }, [hash]);
 
   const posts = getAllPosts(i18n.language);
 
@@ -44,6 +53,18 @@ export default function Blog() {
             <p className="mt-4 text-muted-foreground">{t("blog.noPosts")}</p>
           </div>
         )}
+        <section id="editorial-policy" className="mt-12 border-t pt-8">
+          <h2 className="mb-3 text-xl font-bold">
+            {t("blog.editorialPolicy.title")}
+          </h2>
+          <p className="leading-relaxed text-muted-foreground">
+            {t("blog.editorialPolicy.body")}{" "}
+            <a className="text-primary-ink underline" href={SUPPORT_MAILTO}>
+              {SUPPORT_EMAIL}
+            </a>
+            .
+          </p>
+        </section>
       </main>
       <FooterSection />
     </div>

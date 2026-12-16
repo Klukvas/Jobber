@@ -1,9 +1,10 @@
+import { BLOG_AUTHOR, EDITORIAL_POLICY_PATH } from "../lib/blogAuthor";
 import { useEffect } from "react";
 import { serializeJsonLd } from "@/shared/lib/jsonLd";
 import { postLanguageTag, type BlogPost } from "../lib/blogLoader";
 
 const SCRIPT_ID = "blog-post-jsonld";
-const SITE_URL = "https://cursopus.com";
+const SITE_URL = BLOG_AUTHOR.url;
 
 interface BlogPostJsonLdProps {
   readonly post: BlogPost;
@@ -41,15 +42,10 @@ export function BlogPostJsonLd({ post }: BlogPostJsonLdProps) {
       },
       inLanguage: postLanguageTag(post),
       keywords: post.tags.join(", "),
-      author: {
-        "@type": "Organization",
-        name: "Cursopus",
-        url: SITE_URL,
-      },
+      author: BLOG_AUTHOR,
+      publishingPrinciples: `${SITE_URL}${EDITORIAL_POLICY_PATH}`,
       publisher: {
-        "@type": "Organization",
-        name: "Cursopus",
-        url: SITE_URL,
+        ...BLOG_AUTHOR,
         logo: {
           "@type": "ImageObject",
           url: `${SITE_URL}/favicon.png`,

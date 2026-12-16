@@ -2,6 +2,7 @@
 title: "How to Tailor Your Resume to a Job Description in 20 Minutes Without Rewriting It"
 slug: "tailor-resume-to-job-description"
 translationKey: "tailor-resume-to-job"
+cluster: "resumes"
 date: "2026-12-10"
 description: "A step-by-step method to adapt one master resume to each job posting: pick keywords, reorder bullets, rewrite the summary and check the result before you apply."
 tags: ["resume","job search","job description","career advice"]

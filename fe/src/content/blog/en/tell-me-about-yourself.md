@@ -2,6 +2,7 @@
 title: "How to Answer “Tell Me About Yourself” in an Interview: A Simple Structure With Examples"
 slug: "tell-me-about-yourself"
 translationKey: "tell-me-about-yourself"
+cluster: "interviews"
 date: "2026-12-03"
 description: "A practical structure for answering “Tell me about yourself” in 60-90 seconds, with examples for different careers, a prep checklist and the mistakes to avoid."
 tags: ["interview","job search","career advice","interview questions"]

@@ -2,6 +2,7 @@
 title: "Questions to Ask at the End of a Job Interview: 30 Smart Questions and How to Choose Them"
 slug: "questions-to-ask-interviewer"
 translationKey: "questions-to-ask-interviewer"
+cluster: "interviews"
 date: "2026-12-15"
 description: "What to ask when the interviewer says “Do you have any questions?” 30 questions by interview stage, which ones to avoid, and how to use the answers."
 tags: ["interview","interview questions","job search","career advice"]

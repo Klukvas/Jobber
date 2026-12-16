@@ -2,6 +2,7 @@
 title: "How to Compare Job Offers: A Practical Checklist Beyond the Salary Number"
 slug: "how-to-compare-job-offers"
 translationKey: "compare-job-offers"
+cluster: "career-moves"
 date: "2026-11-19"
 description: "A step-by-step way to compare two or more job offers: convert pay to net income, score growth and team, ask the right questions and decline gracefully."
 tags: ["job offer","salary","job search","career advice"]

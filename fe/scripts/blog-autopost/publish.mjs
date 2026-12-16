@@ -16,7 +16,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-import { GeneratedArticleSchema, validateArticle } from "./articleSchema.mjs";
+import {
+  candidateList,
+  GeneratedArticleSchema,
+  validateArticle,
+} from "./articleSchema.mjs";
+import { loadTopics } from "./topics.mjs";
 import { readExistingPosts } from "./existingPosts.mjs";
 import { BLOG_DIR, FE_ROOT, publicationDateToday } from "./paths.mjs";
 import { articleFiles, writeArticleFiles } from "./renderPost.mjs";
@@ -34,6 +39,7 @@ function readArticle(filePath) {
   const parsed = GeneratedArticleSchema.safeParse(json);
   if (!parsed.success) {
     return {
+      cluster: json?.cluster,
       errors: parsed.error.issues.map(
         (issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`,
       ),
@@ -52,7 +58,9 @@ function main() {
     },
   });
   if (positionals.length !== 1) {
-    throw new Error("usage: publish.mjs <article.json> [--check] [--force] [--date YYYY-MM-DD]");
+    throw new Error(
+      "usage: publish.mjs <article.json> [--check] [--force] [--date YYYY-MM-DD]",
+    );
   }
   const date = options.date ?? publicationDateToday();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
@@ -61,24 +69,34 @@ function main() {
 
   const existingPosts = readExistingPosts(BLOG_DIR);
   if (!options.force && existingPosts.some((post) => post.date === date)) {
-    console.log(`A post dated ${date} already exists; nothing to publish (use --force to add another).`);
+    console.log(
+      `A post dated ${date} already exists; nothing to publish (use --force to add another).`,
+    );
     return EXIT_ALREADY_PUBLISHED;
   }
 
-  const { article, errors: readErrors } = readArticle(positionals[0]);
-  const errors = article ? validateArticle(article, existingPosts) : readErrors;
+  const { article, cluster, errors: readErrors } = readArticle(positionals[0]);
+  const errors = article
+    ? validateArticle(article, existingPosts, { topics: loadTopics() })
+    : [...readErrors, candidateList(existingPosts, cluster)];
   if (errors.length > 0) {
-    console.error(`The article cannot be published yet. Fix these problems:\n- ${errors.join("\n- ")}`);
+    console.error(
+      `The article cannot be published yet. Fix these problems:\n- ${errors.join("\n- ")}`,
+    );
     return EXIT_NEEDS_FIXING;
   }
 
   const files = articleFiles(article, { blogDir: BLOG_DIR, date });
   if (options.check) {
-    console.log(`The article is valid. It would be written to:\n${files.map(({ filePath }) => `- ${path.relative(FE_ROOT, filePath)}`).join("\n")}`);
+    console.log(
+      `The article is valid. It would be written to:\n${files.map(({ filePath }) => `- ${path.relative(FE_ROOT, filePath)}`).join("\n")}`,
+    );
     return 0;
   }
   writeArticleFiles(files);
-  console.log(`Published "${article.en.title}":\n${files.map(({ filePath }) => `- ${path.relative(FE_ROOT, filePath)}`).join("\n")}`);
+  console.log(
+    `Published "${article.en.title}":\n${files.map(({ filePath }) => `- ${path.relative(FE_ROOT, filePath)}`).join("\n")}`,
+  );
   return 0;
 }
 

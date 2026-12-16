@@ -2,6 +2,7 @@
 title: "How to Change Careers: A Step-by-Step Plan for Switching Fields Without Starting From Zero"
 slug: "how-to-change-careers"
 translationKey: "career-change"
+cluster: "career-moves"
 date: "2026-12-01"
 description: "A practical plan for a career change: map transferable skills, test a new field cheaply, rewrite your resume for the switch and answer the why-are-you-changing question."
 tags: ["career change","job search","resume","career advice"]
