@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { aiConsentStore } from "@/shared/lib/aiCredits";
+import { onboardingStore } from "@/features/tailor-onboarding/useTailorOnboarding";
+import { StrictMode, useState } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -10,7 +12,7 @@ import type { ResumeBuilderDTO } from "@/shared/types/resume-builder";
 import type { TailoringProposal } from "@/services/resumeTailoringService";
 import { ResumeTailoringModal } from "./ResumeTailoringModal";
 import { JobResumeTailoringCard } from "./JobResumeTailoringCard";
-const mocks = vi.hoisted(() => ({ generate: vi.fn(), apply: vi.fn(), prepare: vi.fn(), success: vi.fn(), sourceReview: vi.fn(), importUploaded: vi.fn() }));
+const mocks = vi.hoisted(() => ({ unavailable: false, generate: vi.fn(), apply: vi.fn(), prepare: vi.fn(), success: vi.fn(), sourceReview: vi.fn(), importUploaded: vi.fn() }));
 vi.mock("@/services/resumeTailoringService", () => ({ resumeTailoringService: { generate: mocks.generate, apply: mocks.apply, sourceReview: mocks.sourceReview, importUploaded: mocks.importUploaded } }));
 vi.mock("@/features/resume-builder/lib/resumeDocumentSync", () => ({ ensureStoredResumeDocument: mocks.prepare }));
 vi.mock("@/shared/lib/notifications", () => ({ showSuccessNotification: mocks.success }));
@@ -43,7 +45,97 @@ async function generate(user: ReturnType<typeof userEvent.setup>) {
   await screen.findByText("jobs.tailoring.review");
 }
 describe("Job resume tailoring", () => {
-  beforeEach(() => { sessionStorage.clear(); vi.clearAllMocks(); mocks.sourceReview.mockResolvedValue({import_id:"",requires_review:false}); mocks.prepare.mockResolvedValue(undefined); mocks.generate.mockResolvedValue(proposal); mocks.apply.mockResolvedValue({ resume_builder: { id: "copy-1", title: "Copy" }, job_id: job.id }); });
+  beforeEach(() => { mocks.unavailable = false; sessionStorage.clear(); vi.clearAllMocks(); mocks.sourceReview.mockResolvedValue({import_id:"",requires_review:false}); mocks.prepare.mockResolvedValue(undefined); mocks.generate.mockResolvedValue(proposal); mocks.apply.mockResolvedValue({ resume_builder: { id: "copy-1", title: "Copy" }, job_id: job.id }); });
+  function autostart(available = true) {
+    const store = onboardingStore("strict-user");
+    store.selectResume(source.id);
+    store.createdJob(job.id);
+    store.handOff();
+    const ready = vi.fn(store.markDone);
+    const client = new QueryClient({defaultOptions: {queries: {retry: false}}});
+    mocks.unavailable = !available;
+    client.setQueryData(["tailoring-recognition", job.id, source.id], {requires_review: false});
+    const tree = (revision: string) => <StrictMode><QueryClientProvider client={client}><MemoryRouter>
+      <ResumeTailoringModal key={revision} job={job} builderResumes={[source]} isLoading={false} isError={false}
+        autoGenerate={id => store.claim(job.id, id)} onReviewReady={ready} onClose={() => {}} />
+    </MemoryRouter></QueryClientProvider></StrictMode>;
+    const view = render(tree("first"));
+    return { store, ready, remount: () => view.rerender(tree("updated")) };
+  }
+  it("generates once under StrictMode, shows review, and preserves the latch across revision remounts", async () => {
+    const {store, ready, remount} = autostart();
+    await screen.findByText("jobs.tailoring.review");
+    expect(ready).toHaveBeenCalledOnce();
+    expect(store.read().status).toBe("done");
+    remount();
+    await waitFor(() => expect(mocks.sourceReview.mock.calls.length).toBeGreaterThan(1));
+    expect(mocks.generate).toHaveBeenCalledTimes(1);
+  });
+  it("dispatches exactly one tailoring POST after credit consent under StrictMode", async () => {
+    const savedJob = { ...job, id: crypto.randomUUID() };
+    const builder = { ...source, id: crypto.randomUUID() };
+    const store = onboardingStore("http-user");
+    store.selectResume(builder.id);
+    store.createdJob(savedJob.id);
+    store.handOff();
+    const real = await vi.importActual<typeof import("@/services/resumeTailoringService")>("@/services/resumeTailoringService");
+    mocks.generate.mockImplementationOnce(real.resumeTailoringService.generate);
+    const requests: Request[] = [];
+    vi.stubGlobal("fetch", async (request: Request) => {
+      requests.push(request);
+      return Response.json({
+        proposal_id: crypto.randomUUID(), expires_at: proposal.expires_at,
+        job: savedJob, source_resume: builder, changes: [proposal.changes[0]],
+      });
+    });
+    try {
+      const client = new QueryClient();
+      client.setQueryData(["tailoring-recognition", savedJob.id, builder.id], {requires_review: false});
+      render(<StrictMode><QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={[`/app/jobs/${savedJob.id}?tailoringSource=${builder.id}`]}>
+          <JobResumeTailoringCard job={savedJob} builderResumes={[builder]} isLoading={false} isError={false}
+            isJobDirty={false} isJobSaving={false} autoGenerate={id => store.claim(savedJob.id, id)} onReviewReady={store.markDone} />
+        </MemoryRouter>
+      </QueryClientProvider></StrictMode>);
+      await waitFor(() => expect(aiConsentStore.getSnapshot()?.operation).toBe("tailor"));
+      expect(requests).toHaveLength(0);
+      await act(async () => aiConsentStore.getSnapshot()?.finish(true));
+      await screen.findByText("jobs.tailoring.review");
+      expect(requests).toHaveLength(1);
+      expect(requests[0].method).toBe("POST");
+      expect(new URL(requests[0].url).pathname).toBe(`/api/v1/jobs/${savedJob.id}/resume-tailoring`);
+      expect(store.read().status).toBe("done");
+    } finally {
+      aiConsentStore.getSnapshot()?.finish(false);
+      vi.unstubAllGlobals();
+    }
+  });
+  it("reserves retries for the Generate button after cancelled consent and a remount", async () => {
+    mocks.generate.mockRejectedValueOnce(new DOMException("cancelled", "AbortError"));
+    const {store, remount} = autostart();
+    await waitFor(() => expect(mocks.generate).toHaveBeenCalledOnce());
+    expect(store.read()).toMatchObject({status: "handedOff", autostartUsed: true});
+    remount();
+    const button = screen.getByRole("button", {name:"jobs.tailoring.generate"});
+    await waitFor(() => expect(button).toBeEnabled());
+    await userEvent.click(button);
+    await screen.findByText("jobs.tailoring.review");
+    expect(mocks.generate).toHaveBeenCalledTimes(2);
+  });
+  it("leaves the latch available when AI is unavailable", async () => {
+    const {store} = autostart(false);
+    await screen.findByText("ai.unavailable");
+    expect(store.read().autostartUsed).toBeUndefined();
+    expect(mocks.generate).not.toHaveBeenCalled();
+  });
+  it("waits for successful recognition and does not start a source needing review", async () => {
+    mocks.sourceReview.mockResolvedValue({requires_review: true});
+    const claim = vi.fn(() => true);
+    setup(<ResumeTailoringModal job={job} builderResumes={[source]} isLoading={false} isError={false} onClose={() => {}} autoGenerate={claim} />);
+    await screen.findByText("jobs.tailoring.pdf.reviewHint");
+    expect(claim).not.toHaveBeenCalled();
+    expect(mocks.generate).not.toHaveBeenCalled();
+  });
   it("requires explicit keyboard selection and applies only the accepted change before opening the new editor", async () => {
     const { user, client } = setup();
     const invalidation = vi.spyOn(client, "invalidateQueries");
@@ -289,5 +381,5 @@ describe("Job resume tailoring", () => {
 
 vi.mock("@/shared/hooks/useAIAvailability", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/shared/hooks/useAIAvailability")>(),
-  useAIAvailability: () => ({ unavailable: false, isChecking: false, markUnavailable: vi.fn() }),
+  useAIAvailability: () => ({ unavailable: mocks.unavailable, isChecking: false, markUnavailable: vi.fn() }),
 }));

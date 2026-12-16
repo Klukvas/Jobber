@@ -27,3 +27,5 @@ export const FEATURES = {
     import.meta.env.VITE_FEATURE_EMAIL_NOTIFICATIONS !== "false",
   PAYMENTS: import.meta.env.VITE_FEATURE_PAYMENTS === "true",
 } as const;
+
+export const TAILOR_ONBOARDING_SINCE = "2026-12-16T00:00:00Z";

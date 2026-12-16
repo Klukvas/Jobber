@@ -23,11 +23,8 @@ vi.mock("@/stores/authStore", () => ({
     selector({ isAuthenticated: true }),
 }));
 
-vi.mock("@/features/onboarding/useOnboarding", () => ({
-  useOnboarding: () => ({ shouldShow: false, complete: vi.fn() }),
-}));
-vi.mock("@/features/onboarding/WelcomeWizard", () => ({
-  WelcomeWizard: () => null,
+vi.mock("@/features/onboarding/OnboardingGate", () => ({
+  OnboardingGate: () => null,
 }));
 vi.mock("@/widgets/Sidebar", () => ({ Sidebar: () => null }));
 vi.mock("@/widgets/Header", () => ({ Header: () => null }));

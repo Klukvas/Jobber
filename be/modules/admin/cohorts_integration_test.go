@@ -38,7 +38,7 @@ func TestIntegrationSignupCohorts(t *testing.T) {
 	repo := NewRepository(conn)
 	result, err := repo.cohortsAt(ctx, 8, false, asOf)
 	require.NoError(t, err)
-	monday := Cohort{Source: "blog", Week: "2026-07-06", Signups: 1, Verified: 1, Activated: 1, Paywall: 1, Paid: 1}
+	monday := Cohort{Source: "blog", Week: "2026-07-06", Signups: 1, Verified: 1, Activated: 1, Activated24h: 1, Paywall: 1, Paid: 1}
 	sunday := Cohort{Source: "unknown", Week: "2026-06-29", Signups: 1}
 	require.ElementsMatch(t, []Cohort{monday, sunday}, result.Weekly)
 	monday.Signups = 2
@@ -48,6 +48,26 @@ func TestIntegrationSignupCohorts(t *testing.T) {
 	withTests, err := repo.cohortsAt(ctx, 8, true, asOf)
 	require.NoError(t, err)
 	require.Contains(t, withTests.Weekly, Cohort{Source: "test", Week: "2026-07-06", Signups: 1})
+	_, err = conn.Exec(ctx, `DELETE FROM product_events WHERE name='tailor_completed'`)
+	require.NoError(t, err)
+	_, err = conn.Exec(ctx, `INSERT INTO product_events(user_id,name,occurred_at)
+ SELECT id,'tailor_completed',(created_at AT TIME ZONE 'UTC') +
+ CASE WHEN id=$1 THEN interval '23 hours' ELSE interval '25 hours' END
+ FROM users WHERE id IN ($1,$2)`, testUser, testGrant)
+	require.NoError(t, err)
+	later, err := repo.cohortsAt(ctx, 8, false, asOf.Add(26*time.Hour))
+	require.NoError(t, err)
+	for _, rows := range [][]Cohort{later.Weekly, later.Totals} {
+		require.Len(t, rows, 2)
+		for _, row := range rows {
+			require.EqualValues(t, 1, row.Activated)
+			if row.Source == "blog" {
+				require.EqualValues(t, 1, row.Activated24h)
+			} else {
+				require.Zero(t, row.Activated24h)
+			}
+		}
+	}
 }
 
 func TestIntegrationFunnelMigrationAndDedupe(t *testing.T) {

@@ -1,3 +1,5 @@
+import { useAuthStore } from "@/stores/authStore";
+import { useTailorOnboarding } from "@/features/tailor-onboarding/useTailorOnboarding";
 import { useState, useMemo } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -62,6 +64,9 @@ function JobDetailContent() {
   const { id } = useParams<{ id: string }>();
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const userId = useAuthStore(s => s.user?.id);
+  const { store, state } = useTailorOnboarding(userId);
+  const handedOff = state.status === "handedOff" && state.jobId === id;
   // The list URL this card was opened from — page, search, sort and filters
   // included. A card opened from page 3 of a filtered search comes back to it.
   const backToList = jobsListReturnPath(useLocation().state);
@@ -297,6 +302,9 @@ function JobDetailContent() {
       />
 
       <JobResumeTailoringCard
+        autoGenerate={handedOff && !state.autostartUsed ? builderId => store.claim(job.id, builderId) : undefined}
+        onReviewReady={handedOff ? store.markDone : undefined}
+        onBlockedClose={handedOff ? store.skip : undefined}
         uploadedResumes={uploadedResumes}
         key={job.id}
         job={job}

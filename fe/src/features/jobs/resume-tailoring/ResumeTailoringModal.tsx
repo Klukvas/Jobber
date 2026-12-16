@@ -1,6 +1,6 @@
 import { useAIAvailability } from "@/shared/hooks/useAIAvailability";
 import { AIAvailabilityNotice } from "@/shared/ui/AIAvailabilityNotice";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, Loader2, Sparkles } from "lucide-react";
@@ -22,6 +22,9 @@ import { useResumeTailoring } from "./useResumeTailoring";
 import { TailoringChangeCard } from "./TailoringChangeCard";
 
 type Props = {
+  autoGenerate?: (builderId: string) => boolean;
+  onReviewReady?: () => void;
+  onBlockedClose?: () => void;
   job: JobDTO;
   uploadedResumes?: readonly ResumeDTO[];
   builderResumes: readonly ResumeBuilderDTO[];
@@ -30,7 +33,7 @@ type Props = {
   onClose: () => void;
 };
 
-export function ResumeTailoringModal({ job, builderResumes, uploadedResumes = [], isLoading, isError, onClose }: Props) {
+export function ResumeTailoringModal({ autoGenerate, onReviewReady, onBlockedClose, job, builderResumes, uploadedResumes = [], isLoading, isError, onClose }: Props) {
   const { t, i18n } = useTranslation();
   const { unavailable, isChecking } = useAIAvailability();
   const navigate = useNavigate();
@@ -50,9 +53,27 @@ export function ResumeTailoringModal({ job, builderResumes, uploadedResumes = []
   const changes = review?.proposal.changes ?? [];
   const allSelected = changes.length > 0 && tailoring.acceptedIds.length === changes.length;
   const canSave = !!review && !mustRegenerate && tailoring.acceptedIds.length > 0 && !!title.trim() && title.trim().length <= 255;
-  const close = () => { if (!tailoring.isSaving) onClose(); };
+  const blocked = !!onBlockedClose && (unavailable || ["AI_BUDGET_REACHED", "CREDIT_UNAVAILABLE", "unavailable"].includes(tailoring.errorKey ?? ""));
+  const close = () => {
+    if (tailoring.isSaving) return;
+    if (blocked) onBlockedClose?.();
+    onClose();
+  };
   const locale = i18n.language.startsWith("ru") ? "ru" : i18n.language.startsWith("uk") ? "uk" : "en";
   const generate = () => { if (source && !needsReview && !recognition.isLoading && !recognition.isError && !unavailable && !isChecking) void tailoring.generate(source.id, locale); };
+  useEffect(() => {
+    if (!autoGenerate || !source || !recognition.isSuccess || needsReview || unavailable || isChecking || isLoading || isError) return;
+    // StrictMode replays mount effects. Claim only after the surviving mount
+    // can keep the generation request and its consent signal alive.
+    let active = true;
+    queueMicrotask(() => {
+      if (active && autoGenerate(source.id)) void tailoring.generate(source.id, locale);
+    });
+    return () => { active = false; };
+  }, [autoGenerate, source, recognition.isSuccess, needsReview, unavailable, isChecking, isLoading, isError, tailoring, locale]);
+  useEffect(() => {
+    if (review && !sourceChanged) onReviewReady?.();
+  }, [review, sourceChanged, onReviewReady]);
   const save = async () => {
     if (!source || !canSave) return;
     const result = await tailoring.apply(title, source.id);
@@ -122,8 +143,8 @@ export function ResumeTailoringModal({ job, builderResumes, uploadedResumes = []
         </div>
         <DialogFooter className="shrink-0 flex-col border-t bg-background p-4 sm:flex-row sm:items-center sm:p-5">
           {review && changes.length > 0 && <p aria-live="polite" className="text-sm text-muted-foreground sm:mr-auto">{t("jobs.tailoring.selected", { count: tailoring.acceptedIds.length, total: changes.length })}</p>}
-          <Button variant="outline" onClick={close} disabled={tailoring.isSaving}>{t("common.cancel")}</Button>
-          {review && !mustRegenerate && changes.length > 0 ? (
+          <Button variant="outline" onClick={close} disabled={tailoring.isSaving}>{t(blocked ? "common.close" : "common.cancel")}</Button>
+          {blocked ? null : review && !mustRegenerate && changes.length > 0 ? (
             <Button onClick={() => void save()} disabled={!canSave || tailoring.isSaving}>
               {tailoring.isSaving && <Loader2 className="h-4 w-4 animate-spin" />}{t("jobs.tailoring.saveCopy")}
             </Button>

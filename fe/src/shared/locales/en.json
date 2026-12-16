@@ -1,4 +1,20 @@
 {
+  "tailorOnboarding": {
+    "resume": "Choose your resume",
+    "job": "Add a job to tailor your resume",
+    "credits": "Importing and tailoring use 2 AI actions, about 14 of your 30 free credits.",
+    "choose": "Choose a saved resume",
+    "docx": "Have a DOCX file? Paste its text here.",
+    "continue": "Continue",
+    "skip": "Skip",
+    "confirm": "Skip setup?",
+    "limit": "Your resume limit is reached. Choose a saved resume.",
+    "jobText": "Job description",
+    "links": "Paste the job text. Cursopus doesn’t open links.",
+    "jobTitle": "Job title",
+    "url": "Job URL (optional)",
+    "createFailed": "Couldn’t create the job. Try again."
+  },
   "cohorts": {
     "title": "Signup cohorts",
     "source": "Source",
@@ -8,6 +24,7 @@
     "totals": "All-time totals by source",
     "signups": "Signups",
     "verified": "Email verified",
+    "activated_24h": "Tailored within 24 hours",
     "activated": "Tailoring completed",
     "paywall": "Paywall viewed",
     "checkout": "Checkout started",

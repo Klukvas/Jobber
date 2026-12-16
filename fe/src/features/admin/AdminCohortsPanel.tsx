@@ -6,8 +6,8 @@ import { adminService, type Cohort } from "@/services/adminService";
 import { useAdminScope } from "@/shared/hooks/useAdminAccess";
 import { adminKeys } from "@/shared/lib/adminCapability";
 
-const columns = ["signups", "verified", "activated", "paywall", "checkout", "paid"] as const;
-const previous = { activated: "signups", paywall: "activated", checkout: "paywall", paid: "checkout" } as const;
+const columns = ["signups", "verified", "activated", "activated_24h", "paywall", "checkout", "paid"] as const;
+const previous = { activated: "signups", activated_24h: "signups", paywall: "activated", checkout: "paywall", paid: "checkout" } as const;
 
 function CohortTable({ rows, weekly }: { rows: Cohort[]; weekly?: boolean }) {
   const { t, i18n } = useTranslation();

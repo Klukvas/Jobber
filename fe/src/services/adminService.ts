@@ -85,6 +85,7 @@ export type Cohort = {
   signups: number;
   verified: number;
   activated: number;
+  activated_24h: number;
   paywall: number;
   checkout: number;
   paid: number;

@@ -13,7 +13,7 @@ export function useAIAvailability(enabled = true) {
     retry: false,
   });
   // A failed probe is unknown, never evidence of known unavailability.
-  return { unavailable: query.data?.available === false, isChecking: query.isLoading, markUnavailable };
+  return { available: query.data?.available === true, unavailable: query.data?.available === false, isChecking: query.isLoading, markUnavailable };
 }
 
 export function isAIUnavailable(error: unknown): boolean {

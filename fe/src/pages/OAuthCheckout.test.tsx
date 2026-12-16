@@ -13,8 +13,7 @@ const billing = vi.hoisted(() => ({ getSubscription: vi.fn(), getCheckoutConfig:
 vi.mock("@/services/subscriptionService", () => ({ subscriptionService: billing }));
 vi.mock("@/shared/lib/features", () => ({ FEATURES: { PAYMENTS: true } }));
 vi.mock("@/shared/lib/analytics", () => ({ trackConversion: vi.fn(), trackBeginCheckout: vi.fn() }));
-vi.mock("@/features/onboarding/useOnboarding", () => ({ useOnboarding: () => ({ shouldShow: false, complete: vi.fn() }) }));
-vi.mock("@/features/onboarding/WelcomeWizard", () => ({ WelcomeWizard: () => null }));
+vi.mock("@/features/onboarding/OnboardingGate", () => ({ OnboardingGate: () => null }));
 vi.mock("@/widgets/Sidebar", () => ({ Sidebar: () => null }));
 vi.mock("@/widgets/Header", () => ({ Header: () => null }));
 vi.mock("@/features/support/SupportButton", () => ({ SupportButton: () => null }));

@@ -14,8 +14,7 @@ import { useAuthStore } from "@/stores/authStore";
 import { Sidebar } from "@/widgets/Sidebar";
 import { useIsSidebarDrawerOpen } from "@/widgets/sidebarDrawer";
 import { Header } from "@/widgets/Header";
-import { useOnboarding } from "@/features/onboarding/useOnboarding";
-import { WelcomeWizard } from "@/features/onboarding/WelcomeWizard";
+import { OnboardingGate } from "@/features/onboarding/OnboardingGate";
 import { useSubscription } from "@/shared/hooks/useSubscription";
 import { SubscriptionSuccessModal } from "@/features/subscription/components/SubscriptionSuccessModal";
 import { SupportButton } from "@/features/support/SupportButton";
@@ -69,7 +68,6 @@ export function AppLayout() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const location = useLocation();
   const isDrawerOpen = useIsSidebarDrawerOpen();
-  const { shouldShow, complete, dismissForSession } = useOnboarding();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const [isCheckoutSuccessReturn] = useState(() => searchParams.get("subscription") === "success");
@@ -265,11 +263,7 @@ export function AppLayout() {
       </div>
 
       <SupportButton />
-      <WelcomeWizard
-        open={shouldShow}
-        onComplete={complete}
-        onDismissForSession={dismissForSession}
-      />
+      <OnboardingGate checkout={checkoutReturn !== null} />
 
       <SubscriptionSuccessModal
         plan={upgradedPlan}

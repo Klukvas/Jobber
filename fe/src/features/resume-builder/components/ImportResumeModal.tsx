@@ -1,11 +1,6 @@
-import { useAIConsentSignal } from "@/shared/hooks/useAIConsentSignal";
-import { isAIActionCancelled } from "@/shared/lib/aiCredits";
-import { useCurrentFormSession } from "@/shared/hooks/useCurrentFormSession";
-import { useQueryClient } from "@tanstack/react-query";
-import { resumeQueryKeys } from "@/shared/lib/resumeQueryKeys";
-import { useAIAvailability, aiErrorKey } from "@/shared/hooks/useAIAvailability";
+import { pdfError, useResumeImport } from "../useResumeImport";
 import { AIAvailabilityNotice } from "@/shared/ui/AIAvailabilityNotice";
-import { useState, useCallback, useRef } from "react";
+import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Upload, FileText, Loader2, X } from "lucide-react";
@@ -16,7 +11,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/ui/Dialog";
-import { resumeBuilderService } from "@/services/resumeBuilderService";
 import {
   showSuccessNotification,
   showErrorNotification,
@@ -31,111 +25,45 @@ function ImportResumeForm({
   onOpenChange,
 }: Omit<ImportResumeModalProps, "open">) {
   const { t } = useTranslation();
-  const { unavailable, isChecking, markUnavailable } = useAIAvailability();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const isCurrentSession = useCurrentFormSession();
-  const getConsentSignal = useAIConsentSignal();
+  const { importResume, isImporting, error, clearError, unavailable, isChecking } = useResumeImport({
+    onImported(id) {
+      showSuccessNotification(t("resumeBuilder.import.success"));
+      onOpenChange(false);
+      resetForm();
+      navigate(`/app/resume-builder/${id}`);
+    },
+    onError: key => showErrorNotification(t(key)),
+  });
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [activeTab, setActiveTab] = useState<"text" | "pdf">("text");
   const [text, setText] = useState("");
   const [title, setTitle] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [isImporting, setIsImporting] = useState(false);
-  const [importError, setImportError] = useState<string | null>(null);
-
-  const resetForm = useCallback(() => {
+  function resetForm() {
     setText("");
     setTitle("");
     setSelectedFile(null);
-    setIsImporting(false);
-    setImportError(null);
-  }, []);
+    clearError();
+  }
 
-  const handleClose = useCallback(() => {
-    if (!isImporting) {
-      resetForm();
-      onOpenChange(false);
+  const handleClose = () => {
+    if (isImporting) return;
+    resetForm();
+    onOpenChange(false);
+  };
+
+  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const invalid = pdfError(file);
+    if (invalid) {
+      showErrorNotification(t(invalid));
+      return;
     }
-  }, [isImporting, resetForm, onOpenChange]);
-
-  const handleImportText = useCallback(async () => {
-    if (!text.trim() || unavailable || isChecking || isImporting) return;
-    setIsImporting(true);
-    setImportError(null);
-    try {
-      const result = await resumeBuilderService.importFromText({
-        text: text.trim(),
-        title: title.trim() || undefined,
-      }, { consentSignal: getConsentSignal() });
-      void queryClient.invalidateQueries({ queryKey: ["subscription"] });
-      void queryClient.invalidateQueries({ queryKey: resumeQueryKeys.builderList() });
-      if (!isCurrentSession()) return;
-      showSuccessNotification(t("resumeBuilder.import.success"));
-      onOpenChange(false);
-      resetForm();
-      navigate(`/app/resume-builder/${result.id}`);
-    } catch (error) {
-      if (isAIActionCancelled(error)) return;
-      if (!isCurrentSession()) return;
-      markUnavailable(error);
-      setImportError(aiErrorKey(error));
-      showErrorNotification(
-        t(aiErrorKey(error)),
-      );
-    } finally {
-      if (isCurrentSession()) setIsImporting(false);
-    }
-  }, [text, title, navigate, onOpenChange, resetForm, t, unavailable, isChecking, isImporting, markUnavailable, queryClient, isCurrentSession, getConsentSignal]);
-
-  const handleImportPDF = useCallback(async () => {
-    if (!selectedFile || unavailable || isChecking || isImporting) return;
-    setIsImporting(true);
-    setImportError(null);
-    try {
-      const result = await resumeBuilderService.importFromPDF(
-        selectedFile,
-        title.trim() || undefined,
-        { consentSignal: getConsentSignal() },
-      );
-      void queryClient.invalidateQueries({ queryKey: ["subscription"] });
-      void queryClient.invalidateQueries({ queryKey: resumeQueryKeys.builderList() });
-      if (!isCurrentSession()) return;
-      showSuccessNotification(t("resumeBuilder.import.success"));
-      onOpenChange(false);
-      resetForm();
-      navigate(`/app/resume-builder/${result.id}`);
-    } catch (error) {
-      if (isAIActionCancelled(error)) return;
-      if (!isCurrentSession()) return;
-      markUnavailable(error);
-      setImportError(aiErrorKey(error));
-      showErrorNotification(
-        t(aiErrorKey(error)),
-      );
-    } finally {
-      if (isCurrentSession()) setIsImporting(false);
-    }
-  }, [selectedFile, title, navigate, onOpenChange, resetForm, t, unavailable, isChecking, isImporting, markUnavailable, queryClient, isCurrentSession, getConsentSignal]);
-
-  const handleFileChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (file) {
-        if (file.size > 5 * 1024 * 1024) {
-          showErrorNotification(t("resumeBuilder.import.fileTooLarge"));
-          return;
-        }
-        if (file.type !== "application/pdf") {
-          showErrorNotification(t("resumeBuilder.import.invalidFileType"));
-          return;
-        }
-        setSelectedFile(file);
-      }
-    },
-    [t],
-  );
+    setSelectedFile(file);
+  }
 
   return (
     <Dialog open onOpenChange={handleClose}>
@@ -263,7 +191,7 @@ function ImportResumeForm({
           </div>
         )}
 
-        {importError && <p role="alert" className="text-sm text-destructive">{t(importError)}</p>}
+        {error && <p role="alert" className="text-sm text-destructive">{t(error.key)}</p>}
 
         {/* Import button */}
         <div className="flex justify-end gap-2">
@@ -275,7 +203,7 @@ function ImportResumeForm({
             {t("common.cancel")}
           </Button>
           <Button
-            onClick={activeTab === "text" ? handleImportText : handleImportPDF}
+            onClick={() => { const input = activeTab === "text" ? text : selectedFile; if (input) void importResume(input, title); }}
             disabled={
               unavailable || isChecking || isImporting ||
               (activeTab === "text" ? !text.trim() : !selectedFile)

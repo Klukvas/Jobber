@@ -594,13 +594,13 @@ describe("Admin audit presentation regressions", () => {
 });
 
 it("shows all-time source totals with conversion percentages and weekly drill-down", async () => {
-  const row = { source: "blog", signups: 20, verified: 16, activated: 10, paywall: 4, checkout: 3, paid: 1 };
+  const row = { source: "blog", signups: 20, verified: 16, activated: 10, activated_24h: 7, paywall: 4, checkout: 3, paid: 1 };
   vi.mocked(adminService.cohorts).mockResolvedValue({
     totals: [row], weekly: [{ ...row, week: "2026-07-06" }],
   });
   setup();
   const totals = await screen.findByRole("table", { name: "All-time totals by source" });
-  for (const cell of ["blog", "20", "16", "10 (50%)", "4 (40%)", "3 (75%)", "1 (33.3%)"]) {
+  for (const cell of ["blog", "20", "16", "10 (50%)", "7 (35%)", "4 (40%)", "3 (75%)", "1 (33.3%)"]) {
     expect(within(totals).getByText(cell)).toBeInTheDocument();
   }
   await userEvent.click(screen.getByText("Weekly breakdown", { selector: "summary" }));
@@ -610,7 +610,7 @@ it("shows all-time source totals with conversion percentages and weekly drill-do
 });
 
 it("keeps the weekly controls mounted while loading an empty range", async () => {
-  const row = { source: "blog", signups: 1, verified: 0, activated: 0, paywall: 0, checkout: 0, paid: 0 };
+  const row = { source: "blog", signups: 1, verified: 0, activated: 0, activated_24h: 0, paywall: 0, checkout: 0, paid: 0 };
   vi.mocked(adminService.cohorts).mockResolvedValueOnce({
     totals: [row], weekly: [{ ...row, week: "2026-07-06" }],
   });

@@ -9,14 +9,15 @@ import (
 )
 
 type Cohort struct {
-	Week      string `json:"week,omitempty"`
-	Source    string `json:"source"`
-	Signups   int64  `json:"signups"`
-	Verified  int64  `json:"verified"`
-	Activated int64  `json:"activated"`
-	Paywall   int64  `json:"paywall"`
-	Checkout  int64  `json:"checkout"`
-	Paid      int64  `json:"paid"`
+	Week         string `json:"week,omitempty"`
+	Source       string `json:"source"`
+	Signups      int64  `json:"signups"`
+	Verified     int64  `json:"verified"`
+	Activated    int64  `json:"activated"`
+	Activated24h int64  `json:"activated_24h"`
+	Paywall      int64  `json:"paywall"`
+	Checkout     int64  `json:"checkout"`
+	Paid         int64  `json:"paid"`
 }
 type Cohorts struct {
 	Totals []Cohort `json:"totals"`
@@ -58,13 +59,15 @@ func (r *Repository) cohortsAt(ctx context.Context, weeks int, include bool, now
  SELECT coalesce(u.signup_source,'unknown') AS source,u.email_verified,
  date_trunc('week',(u.created_at AT TIME ZONE 'UTC') AT TIME ZONE 'Europe/Kyiv') AS week,
  EXISTS(SELECT 1 FROM product_events e WHERE e.user_id=u.id AND name='tailor_completed' AND occurred_at <= $1) AS activated,
+ EXISTS(SELECT 1 FROM product_events e WHERE e.user_id=u.id AND name='tailor_completed' AND occurred_at <= $1
+   AND occurred_at <= (u.created_at AT TIME ZONE 'UTC') + interval '24 hours') AS activated_24h,
  EXISTS(SELECT 1 FROM product_events e WHERE e.user_id=u.id AND name='paywall_viewed' AND occurred_at <= $1) AS paywall,
  EXISTS(SELECT 1 FROM product_events e WHERE e.user_id=u.id AND name='checkout_started' AND occurred_at <= $1) AS checkout,
  EXISTS(SELECT 1 FROM credit_grants g WHERE g.user_id=u.id AND kind='pro' AND mode='live' AND g.created_at <= $1) AS paid
  FROM users u WHERE ($2 OR NOT is_test) AND u.created_at <= ($1::timestamptz AT TIME ZONE 'UTC')
  )
  SELECT coalesce(to_char(week,'YYYY-MM-DD'),''),source,count(*),count(*) FILTER(WHERE email_verified),
- count(*) FILTER(WHERE activated),count(*) FILTER(WHERE paywall),count(*) FILTER(WHERE checkout),count(*) FILTER(WHERE paid)
+ count(*) FILTER(WHERE activated),count(*) FILTER(WHERE activated_24h),count(*) FILTER(WHERE paywall),count(*) FILTER(WHERE checkout),count(*) FILTER(WHERE paid)
  FROM eligible GROUP BY GROUPING SETS ((source),(source,week))
  HAVING grouping(week)=1 OR week >= ($3::timestamptz AT TIME ZONE 'Europe/Kyiv')
  ORDER BY source,week DESC NULLS FIRST`, now, include, start)
@@ -74,7 +77,7 @@ func (r *Repository) cohortsAt(ctx context.Context, weeks int, include bool, now
 	defer rows.Close()
 	for rows.Next() {
 		var c Cohort
-		if err := rows.Scan(&c.Week, &c.Source, &c.Signups, &c.Verified, &c.Activated, &c.Paywall, &c.Checkout, &c.Paid); err != nil {
+		if err := rows.Scan(&c.Week, &c.Source, &c.Signups, &c.Verified, &c.Activated, &c.Activated24h, &c.Paywall, &c.Checkout, &c.Paid); err != nil {
 			return result, err
 		}
 		if c.Week == "" {

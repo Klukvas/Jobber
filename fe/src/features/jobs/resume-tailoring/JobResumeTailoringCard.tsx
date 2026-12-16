@@ -9,6 +9,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/Card";
 import { ResumeTailoringModal } from "./ResumeTailoringModal";
 
 type Props = {
+  autoGenerate?: (builderId: string) => boolean;
+  onReviewReady?: () => void;
+  onBlockedClose?: () => void;
   job: JobDTO;
   uploadedResumes?: readonly ResumeDTO[];
   builderResumes: readonly ResumeBuilderDTO[];
@@ -18,7 +21,7 @@ type Props = {
   isJobSaving: boolean;
 };
 
-export function JobResumeTailoringCard({ job, builderResumes, uploadedResumes = [], isLoading, isError, isJobDirty, isJobSaving }: Props) {
+export function JobResumeTailoringCard({ autoGenerate, onReviewReady, onBlockedClose, job, builderResumes, uploadedResumes = [], isLoading, isError, isJobDirty, isJobSaving }: Props) {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const [open, setOpen] = useState(() => !!params.get("tailoringSource"));
@@ -32,7 +35,7 @@ export function JobResumeTailoringCard({ job, builderResumes, uploadedResumes = 
         {!hasDescription && <p className="text-sm text-muted-foreground">{t("jobs.tailoring.missingDescription")}</p>}
         {(isJobDirty || isJobSaving) && <p className="text-sm text-muted-foreground">{t("jobs.tailoring.saveJobFirst")}</p>}
         <Button variant="outline" disabled={!canOpen} onClick={() => setOpen(true)}><Sparkles className="h-4 w-4" />{t("jobs.tailoring.title")}</Button>
-        {open && canOpen && <ResumeTailoringModal key={`${job.id}:${job.updated_at}`} job={job} builderResumes={builderResumes} uploadedResumes={uploadedResumes} isLoading={isLoading} isError={isError} onClose={() => { setOpen(false); if (params.has("tailoringSource")) { const next = new URLSearchParams(params); next.delete("tailoringSource"); setParams(next, { replace: true }); } }} />}
+        {open && canOpen && <ResumeTailoringModal autoGenerate={autoGenerate} onReviewReady={onReviewReady} onBlockedClose={onBlockedClose} key={`${job.id}:${job.updated_at}`} job={job} builderResumes={builderResumes} uploadedResumes={uploadedResumes} isLoading={isLoading} isError={isError} onClose={() => { setOpen(false); if (params.has("tailoringSource")) { const next = new URLSearchParams(params); next.delete("tailoringSource"); setParams(next, { replace: true }); } }} />}
       </CardContent>
     </Card>
   );
