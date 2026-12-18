@@ -157,17 +157,24 @@ describe("OAuth consent", () => {
     expect(await screen.findByRole("button", { name: "Allow" })).toBeInTheDocument();
     expect(screen.getByTestId("location")).toHaveTextContent(`/oauth/authorize${search}`);
   });
-  it("reuses registration and returns after verification/login without losing the consent URL", async () => {
+  it.each(["login dialog", "consent buttons"])("keeps the exact consent URL through registration from the %s", async (entry) => {
     useAuthStore.setState({ user: null, isAuthenticated: false });
     mount();
-    await userEvent.click(screen.getByRole("button", { name: "Register" }));
+    const login = screen.getByRole("dialog", { name: en.auth.login });
+    if (entry === "consent buttons") {
+      await userEvent.click(within(login).getByRole("button", { name: en.common.close }));
+      expect(await screen.findByRole("button", { name: en.auth.login })).toBeEnabled();
+      expect(screen.getByRole("button", { name: en.auth.register })).toBeEnabled();
+    }
+    await userEvent.click(screen.getByRole("button", { name: en.auth.register }));
+    const register = await screen.findByRole("dialog", { name: en.auth.register });
+    expect(screen.getByTestId("location").textContent).toBe(`/oauth/authorize${search}`);
     await userEvent.type(screen.getByLabelText("Email"), account.email);
     await userEvent.type(screen.getByLabelText("Password"), "password123");
-    await userEvent.type(screen.getByLabelText("Confirm Password"), "password123");
-    await userEvent.click(screen.getByRole("button", { name: "Register" }));
+    await userEvent.click(within(register).getByRole("button", { name: en.auth.register }));
     await userEvent.type(await screen.findByLabelText("Verification code"), "123456");
     await userEvent.click(screen.getByRole("button", { name: "Verify" }));
     expect(await screen.findByRole("button", { name: "Allow" })).toBeInTheDocument();
-    expect(screen.getByTestId("location")).toHaveTextContent(`/oauth/authorize${search}`);
+    expect(screen.getByTestId("location").textContent).toBe(`/oauth/authorize${search}`);
   });
 });

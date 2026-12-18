@@ -133,10 +133,6 @@ describe.each(["en", "ru", "uk"] as const)(
         screen.getByLabelText(i18n.t("auth.password")),
         "validpass1",
       );
-      await user.type(
-        screen.getByLabelText(i18n.t("auth.confirmPassword")),
-        "validpass1",
-      );
       await user.click(
         screen.getByRole("button", { name: i18n.t("auth.register") }),
       );
@@ -145,7 +141,33 @@ describe.each(["en", "ru", "uk"] as const)(
         expect(authApi.register).toHaveBeenCalledOnce(),
       );
       expect(await screen.findByText(TOO_SHORT[language])).toBeInTheDocument();
+      const password = screen.getByLabelText(i18n.t("auth.password"));
+      expect(password).toBeInvalid();
+      expect(password).toHaveFocus();
       expect(screen.queryByText(BACKEND_MESSAGE)).not.toBeInTheDocument();
+    });
+
+    it.each([
+      [500, "UNKNOWN_ERROR", { en, ru, uk }[language].errors.somethingWentWrong],
+      [429, "UNKNOWN_ERROR", { en, ru, uk }[language].auth.rateLimited],
+      [0, "NETWORK_ERROR", { en, ru, uk }[language].auth.networkError],
+    ] as const)("shows a form alert for registration status %i", async (status, code, copy) => {
+      const user = userEvent.setup();
+      authApi.register.mockRejectedValue(
+        new ApiError("Internal server error", code, status),
+      );
+      renderWithQuery(
+        <RegisterModal open onOpenChange={vi.fn()} onSwitchToLogin={vi.fn()} />,
+      );
+
+      await user.type(screen.getByLabelText(i18n.t("auth.email")), "user@test.com");
+      await user.type(screen.getByLabelText(i18n.t("auth.password")), "validpass1");
+      await user.click(screen.getByRole("button", { name: i18n.t("auth.register") }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(copy);
+      expect(screen.getByLabelText(i18n.t("auth.email"))).toBeValid();
+      expect(screen.getByLabelText(i18n.t("auth.password"))).toBeValid();
+      expect(screen.queryByText("Internal server error")).not.toBeInTheDocument();
     });
 
     it("localises USER_ALREADY_EXISTS in the registration form", async () => {
@@ -166,10 +188,6 @@ describe.each(["en", "ru", "uk"] as const)(
         screen.getByLabelText(i18n.t("auth.password")),
         "validpass1",
       );
-      await user.type(
-        screen.getByLabelText(i18n.t("auth.confirmPassword")),
-        "validpass1",
-      );
       await user.click(
         screen.getByRole("button", { name: i18n.t("auth.register") }),
       );
@@ -178,6 +196,7 @@ describe.each(["en", "ru", "uk"] as const)(
       expect(
         await screen.findByText(ALREADY_REGISTERED[language]),
       ).toBeInTheDocument();
+      expect(screen.getByLabelText(i18n.t("auth.email"))).toBeInvalid();
       expect(screen.queryByText(rawMessage)).not.toBeInTheDocument();
     });
   },

@@ -24,6 +24,12 @@ describe("loginReturn", () => {
     "/docs/mcp?ref=pricing",
     "/features/resume-tailoring",
     "/features/resume-tailoring/",
+    "/blog",
+    "/blog/",
+    "/blog?ref=home",
+    "/blog/some-slug",
+    "/blog/some-slug/?ref=home",
+    "/blog/" + "a".repeat(120),
   ])("preserves %s when closing authentication", (destination) => {
     const url = authPathFor("/register", "", destination);
     expect(
@@ -31,7 +37,23 @@ describe("loginReturn", () => {
     ).toBe(destination);
   });
 
+  it("returns only the blog pathname and search", () => {
+    const destination = "/blog/some-slug?ref=home#section";
+    expect(readAuthCloseReturn("?returnTo=" + encodeURIComponent(destination))).toBe("/blog/some-slug?ref=home");
+  });
+
   it.each([
+    "/blog/%2e%2e/app",
+    "/blog/x/../../app",
+    "/blog/%2e%2e/pricing",
+    "/blog/x/../some-slug",
+    "/blog//some-slug",
+    "/blog/some\nslug",
+    "/\\evil",
+    "//evil",
+    "/blog/Uppercase",
+    "/blog/" + "a".repeat(121),
+    "/s/token",
     "/compare/unknown",
     "/guides",
     "/guides/unknown",

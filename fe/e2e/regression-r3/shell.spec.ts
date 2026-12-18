@@ -13,7 +13,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
     await dialog.getByRole("button", { name: "Forgot Password?", exact: true }).click();
     await expect(page).toHaveURL(/forgot-password\?next=%2Fapp%2Fanalytics/);
     await page.getByRole("button", { name: "Back to login", exact: true }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Register", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Create account", exact: true }).click();
     await expect(page).toHaveURL(/register\?next=%2Fapp%2Fanalytics/);
     await page.getByRole("dialog").getByRole("button", { name: "Login", exact: true }).click();
     await expect(page).toHaveURL(/login\?next=%2Fapp%2Fanalytics/);

@@ -277,6 +277,16 @@ func createTestServiceFull(
 	})
 }
 
+type verificationLocaleSender struct {
+	email.NoopSender
+	locale string
+}
+
+func (s *verificationLocaleSender) SendVerificationEmail(_ context.Context, _, _, locale string) error {
+	s.locale = locale
+	return nil
+}
+
 func TestAuthService_Register(t *testing.T) {
 	t.Run("successfully registers a new user and returns message", func(t *testing.T) {
 		mockUserRepo := &MockUserRepository{
@@ -355,33 +365,41 @@ func TestAuthService_Register(t *testing.T) {
 		assert.Equal(t, userModel.ErrUserAlreadyExists, err)
 	})
 
-	t.Run("uses default locale if not provided", func(t *testing.T) {
-		var createdUser *userModel.User
+	for _, tt := range []struct {
+		name, locale, want string
+	}{
+		{"empty locale", "", "en"},
+		{"unsupported locale", "fr", "en"},
+		{"regional locale", "ru-RU", "en"},
+		{"English", "en", "en"},
+		{"Russian", "ru", "ru"},
+		{"Russian with surrounding spaces", " ru ", "ru"},
+		{"legacy Ukrainian", "ua", "uk"},
+		{"mixed case Ukrainian", "Uk", "uk"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			var storedLocale string
+			users := &MockUserRepository{
+				CreateFunc: func(_ context.Context, user *userModel.User) error {
+					storedLocale = user.Locale
+					user.ID = "user-123"
+					return nil
+				},
+			}
+			sender := &verificationLocaleSender{}
+			svc := createTestService(users, &MockRefreshTokenRepository{})
+			svc.emailSender = sender
 
-		mockUserRepo := &MockUserRepository{
-			GetByEmailFunc: func(ctx context.Context, email string) (*userModel.User, error) {
-				return nil, userModel.ErrUserNotFound
-			},
-			CreateFunc: func(ctx context.Context, user *userModel.User) error {
-				createdUser = user
-				user.ID = "user-123"
-				return nil
-			},
-		}
-
-		svc := createTestService(mockUserRepo, &MockRefreshTokenRepository{})
-
-		req := &authModel.RegisterRequest{
-			Email:    "test@example.com",
-			Password: "password123",
-			Locale:   "",
-		}
-
-		_, err := svc.Register(context.Background(), req)
-
-		require.NoError(t, err)
-		assert.Equal(t, "en", createdUser.Locale)
-	})
+			_, err := svc.Register(t.Context(), &authModel.RegisterRequest{
+				Email:    "test@example.com",
+				Password: "password123",
+				Locale:   tt.locale,
+			})
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, storedLocale)
+			assert.Equal(t, tt.want, sender.locale)
+		})
+	}
 }
 
 func TestAuthService_Login(t *testing.T) {
@@ -653,55 +671,85 @@ func TestAuthService_VerifyEmail(t *testing.T) {
 }
 
 func TestAuthService_ResetPassword(t *testing.T) {
-	t.Run("resets password with correct code", func(t *testing.T) {
-		mockUserRepo := &MockUserRepository{
-			GetByEmailFunc: func(ctx context.Context, email string) (*userModel.User, error) {
-				return &userModel.User{ID: "user-123", Email: email}, nil
-			},
-		}
+	updateErr := errors.New("password update failed")
+	cleanupErr := errors.New("verification cleanup failed")
+	for _, tt := range []struct {
+		name       string
+		code       string
+		updateErr  error
+		verifyErr  error
+		cleanupErr error
+		wantErr    error
+	}{
+		{name: "correct code verifies email and clears tokens", code: "654321"},
+		{name: "wrong code leaves account unchanged", code: "000000", wantErr: userModel.ErrInvalidResetToken},
+		{name: "failed password update leaves account unverified", code: "654321", updateErr: updateErr, wantErr: updateErr},
+		{name: "verification failure preserves pending verification code", code: "654321", verifyErr: errors.New("verification failed")},
+		{name: "cleanup errors do not undo a completed reset", code: "654321", cleanupErr: cleanupErr},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			user := &userModel.User{ID: "user-123", Email: "test@example.com"}
+			users := &MockUserRepository{
+				GetByEmailFunc: func(context.Context, string) (*userModel.User, error) {
+					return user, nil
+				},
+				UpdatePasswordHashFunc: func(_ context.Context, userID, hash string) error {
+					assert.Equal(t, user.ID, userID)
+					if tt.updateErr == nil {
+						user.PasswordHash = hash
+					}
+					return tt.updateErr
+				},
+				SetEmailVerifiedFunc: func(_ context.Context, userID string) error {
+					assert.Equal(t, user.ID, userID)
+					assert.NotEmpty(t, user.PasswordHash)
+					user.EmailVerified = tt.verifyErr == nil
+					return tt.verifyErr
+				},
+			}
+			resets := &MockPasswordResetRepository{
+				GetActiveForUserFunc: func(_ context.Context, userID string) (*authModel.PasswordResetToken, error) {
+					return &authModel.PasswordResetToken{ID: "token-1", UserID: userID, Code: "654321"}, nil
+				},
+			}
+			var deletedFor, revokedFor string
+			verification := &MockEmailVerificationRepository{
+				DeleteForUserFunc: func(_ context.Context, userID string) error {
+					assert.NotEmpty(t, user.PasswordHash)
+					deletedFor = userID
+					return tt.cleanupErr
+				},
+			}
+			refresh := &MockRefreshTokenRepository{
+				RevokeAllForUserFunc: func(_ context.Context, userID string) error {
+					revokedFor = userID
+					return nil
+				},
+				CreateFunc: func(context.Context, *authModel.RefreshToken) error {
+					t.Fatal("password reset must not create a session")
+					return nil
+				},
+			}
+			svc := createTestServiceFull(users, refresh, verification, resets)
 
-		passwordResetRepo := &MockPasswordResetRepository{
-			GetActiveForUserFunc: func(ctx context.Context, userID string) (*authModel.PasswordResetToken, error) {
-				return &authModel.PasswordResetToken{
-					ID:        "token-1",
-					UserID:    userID,
-					Code:      "654321",
-					Attempts:  0,
-					ExpiresAt: time.Now().Add(10 * time.Minute),
-				}, nil
-			},
-		}
-
-		svc := createTestServiceFull(mockUserRepo, &MockRefreshTokenRepository{}, &MockEmailVerificationRepository{}, passwordResetRepo)
-
-		err := svc.ResetPassword(context.Background(), "test@example.com", "654321", "newpassword123")
-		assert.NoError(t, err)
-	})
-
-	t.Run("returns error for wrong code", func(t *testing.T) {
-		mockUserRepo := &MockUserRepository{
-			GetByEmailFunc: func(ctx context.Context, email string) (*userModel.User, error) {
-				return &userModel.User{ID: "user-123", Email: email}, nil
-			},
-		}
-
-		passwordResetRepo := &MockPasswordResetRepository{
-			GetActiveForUserFunc: func(ctx context.Context, userID string) (*authModel.PasswordResetToken, error) {
-				return &authModel.PasswordResetToken{
-					ID:        "token-1",
-					UserID:    userID,
-					Code:      "654321",
-					Attempts:  0,
-					ExpiresAt: time.Now().Add(10 * time.Minute),
-				}, nil
-			},
-		}
-
-		svc := createTestServiceFull(mockUserRepo, &MockRefreshTokenRepository{}, &MockEmailVerificationRepository{}, passwordResetRepo)
-
-		err := svc.ResetPassword(context.Background(), "test@example.com", "000000", "newpassword123")
-		assert.Equal(t, userModel.ErrInvalidResetToken, err)
-	})
+			err := svc.ResetPassword(t.Context(), user.Email, tt.code, "newpassword123")
+			require.ErrorIs(t, err, tt.wantErr)
+			if tt.wantErr != nil {
+				assert.Empty(t, user.PasswordHash)
+				assert.False(t, user.EmailVerified)
+				assert.Empty(t, deletedFor)
+				assert.Empty(t, revokedFor)
+				return
+			}
+			assert.Equal(t, tt.verifyErr == nil, user.EmailVerified)
+			if tt.verifyErr != nil {
+				assert.Empty(t, deletedFor)
+			} else {
+				assert.Equal(t, user.ID, deletedFor)
+			}
+			assert.Equal(t, user.ID, revokedFor)
+		})
+	}
 
 	t.Run("returns too many attempts", func(t *testing.T) {
 		mockUserRepo := &MockUserRepository{

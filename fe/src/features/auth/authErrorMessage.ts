@@ -1,30 +1,34 @@
 import type { ApiError } from "@/services/api";
 
-/**
- * The localisation key for an authentication failure.
- *
- * The API answers with a machine-readable `error_code` and an English
- * sentence. The sentence is for logs and for API clients — it is not copy, it
- * is never translated, and it went straight onto the login form: a visitor
- * reading the app in Russian who mistyped a password was told "Invalid email
- * or password" in English. `auth.invalidCredentials` had existed in all three
- * locales the whole time, unused.
- *
- * So the code is what is mapped, and only codes this app has something to say
- * about. Everything else — an unrecognised code, a 500, a request that never
- * left the browser — is one generic localised line: a backend sentence is not
- * copy either way, and a raw code on screen is worse than useless to the
- * person reading it.
- */
+// The API's English message is for logs. Only translation keys reach the form.
 const MESSAGE_KEY_BY_CODE: Readonly<Record<string, string>> = {
   INVALID_CREDENTIALS: "auth.invalidCredentials",
+  INVALID_PASSWORD: "errors.passwordTooShort",
+  PASSWORD_TOO_LONG: "errors.passwordTooLong",
+  USER_ALREADY_EXISTS: "auth.emailAlreadyRegistered",
+  RATE_LIMIT_EXCEEDED: "auth.rateLimited",
+  TOO_MANY_ATTEMPTS: "auth.rateLimited",
+  NETWORK_ERROR: "auth.networkError",
+  TIMEOUT_ERROR: "auth.networkError",
 };
 
-/** What the visitor is told when nothing more specific is known. */
 export const GENERIC_AUTH_ERROR_KEY = "errors.somethingWentWrong";
 
-export function authErrorMessageKey(error: unknown): string {
-  const code = (error as Partial<ApiError> | null)?.code;
-  if (typeof code !== "string") return GENERIC_AUTH_ERROR_KEY;
-  return MESSAGE_KEY_BY_CODE[code] ?? GENERIC_AUTH_ERROR_KEY;
+export function authErrorMessageKey(
+  error: unknown,
+  fallback = GENERIC_AUTH_ERROR_KEY,
+): string {
+  const { code, status } = (error as Partial<ApiError> | null) ?? {};
+  if (status === 429) return "auth.rateLimited";
+  if (typeof code === "string" && Object.hasOwn(MESSAGE_KEY_BY_CODE, code)) {
+    return MESSAGE_KEY_BY_CODE[code];
+  }
+  return fallback;
+}
+
+export function verificationErrorMessageKey(error: ApiError): string {
+  // Exhausting a particular code requires a new code, not just a wait.
+  return error.code === "TOO_MANY_ATTEMPTS"
+    ? "auth.tooManyAttempts"
+    : authErrorMessageKey(error, "auth.invalidCode");
 }

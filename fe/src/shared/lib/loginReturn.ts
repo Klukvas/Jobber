@@ -24,7 +24,13 @@ export function readReturnTo(search: string): string | null {
 export function readAuthCloseReturn(search: string): string {
   const value = new URLSearchParams(search).get(CLOSE_PARAM);
   if (!safePath(value)) return "/";
-  const pathname = new URL(value, "https://cursopus.local").pathname;
+  const { pathname, search: query } = new URL(value, "https://cursopus.local");
+  const rawPath = value.split(/[?#]/, 1)[0];
+  if (/^\/blog(?:\/|$)/.test(rawPath) || /^\/blog(?:\/|$)/.test(pathname)) {
+    return rawPath === pathname && /^\/blog(?:\/[a-z0-9-]{1,120})?\/?$/.test(pathname)
+      ? pathname + query
+      : "/";
+  }
   return pathname === "/" || /^\/(?:compare(?:\/(?:huntr-alternative|teal-alternative))?|guides\/tailor-resume-with-claude|pricing|docs\/mcp|features\/(?:applications|resume-builder|cover-letters|resume-tailoring))\/?$/.test(pathname) ? value : "/";
 }
 

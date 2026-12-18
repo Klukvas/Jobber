@@ -1,14 +1,19 @@
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { LoginModal } from "../LoginModal";
 import { RegisterModal } from "../RegisterModal";
 import { ForgotPasswordModal } from "../ForgotPasswordModal";
 import { AUTH_DIALOG_TITLE_IDS } from "../authDialogTitleIds";
 
+const i18n = vi.hoisted(() => ({ language: "en" }));
+afterEach(() => {
+  i18n.language = "en";
+});
+
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string) => key,
-    i18n: { language: "en" },
+    i18n,
   }),
 }));
 
@@ -134,11 +139,21 @@ describe("LoginModal", () => {
 
 // ---------- RegisterModal ----------
 describe("RegisterModal", () => {
-  it("submits first-touch attribution with the registration", () => {
+  it.each([
+    ["en", "en"],
+    ["ru", "ru"],
+    ["uk", "uk"],
+    ["fr", "en"],
+    ["", "en"],
+  ])("submits locale %s as %s with first-touch attribution", (language, locale) => {
+    i18n.language = language;
     render(<RegisterModal open onOpenChange={vi.fn()} onSwitchToLogin={vi.fn()} />);
     fireEvent.submit(screen.getByRole("button", { name: "auth.register" }).closest("form")!);
     expect(registerMutation).toHaveBeenCalledWith({
-      email: "reader@example.org", password: "examplepassword", attribution: { utm_source: "reddit" },
+      email: "reader@example.org",
+      password: "examplepassword",
+      locale,
+      attribution: { utm_source: "reddit" },
     });
   });
   it("renders when open", () => {
@@ -166,16 +181,13 @@ describe("RegisterModal", () => {
     expect(container.innerHTML).toBe("");
   });
 
-  it("renders form fields", () => {
-    render(
-      <RegisterModal
-        open={true}
-        onOpenChange={vi.fn()}
-        onSwitchToLogin={vi.fn()}
-      />,
+  it("describes the single password field before submission", () => {
+    render(<RegisterModal open onOpenChange={vi.fn()} onSwitchToLogin={vi.fn()} />);
+    expect(screen.getByLabelText("auth.email")).toBeInTheDocument();
+    expect(screen.getByLabelText("auth.password")).toHaveAccessibleDescription(
+      "auth.passwordHint",
     );
-    expect(screen.getByText("auth.email")).toBeInTheDocument();
-    expect(screen.getByText("auth.password")).toBeInTheDocument();
+    expect(screen.queryByLabelText("auth.confirmPassword")).not.toBeInTheDocument();
   });
 });
 

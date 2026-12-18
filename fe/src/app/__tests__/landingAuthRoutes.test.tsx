@@ -1,9 +1,11 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
+import { authService } from "@/services/authService";
+import { ApiError } from "@/services/api";
 import { routes } from "../router";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -24,10 +26,12 @@ describe("auth modal routes", () => {
     useAuthStore.setState({ user: null, isAuthenticated: false });
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   function renderRouter(path: string) {
     const router = createMemoryRouter(routes, { initialEntries: [path] });
-    // The auth modals talk to the API through react-query; nothing in these
-    // tests submits anything, but the hooks still need a client.
     render(
       <QueryClientProvider client={new QueryClient()}>
         <RouterProvider router={router} />
@@ -82,6 +86,25 @@ describe("auth modal routes", () => {
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(document.activeElement).toBe(login);
+  });
+
+  it("switches an existing account to login with only the submitted email", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(authService, "register").mockRejectedValue(
+      new ApiError("Account exists", "USER_ALREADY_EXISTS", 409),
+    );
+    const router = renderRouter("/register?next=%2Fapp%2Fsettings");
+    const register = within(screen.getByRole("dialog"));
+    await user.type(register.getByLabelText("auth.email"), "reader@example.org");
+    await user.type(register.getByLabelText("auth.password"), "examplepassword");
+    await user.click(register.getByRole("button", { name: "auth.register" }));
+    await user.click(await register.findByRole("button", { name: "auth.signInInstead" }));
+
+    const login = within(await screen.findByRole("dialog", { name: "auth.login" }));
+    expect(router.state.location.pathname).toBe("/login");
+    expect(router.state.location.search).toBe("?next=%2Fapp%2Fsettings");
+    expect(login.getByLabelText("auth.email")).toHaveValue("reader@example.org");
+    expect(login.getByLabelText("auth.password")).toHaveValue("");
   });
 
   it("returns focus to the opener from the forgot-password modal", async () => {
