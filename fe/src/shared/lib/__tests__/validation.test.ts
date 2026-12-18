@@ -172,42 +172,16 @@ describe("validation schemas", () => {
   });
 
   describe("registerSchema", () => {
-    it("validates matching passwords", () => {
-      const result = registerSchema.safeParse({
-        email: "user@example.com",
-        password: "password123",
-        confirmPassword: "password123",
-      });
-      expect(result.success).toBe(true);
-    });
-
-    it("rejects mismatched passwords", () => {
-      const result = registerSchema.safeParse({
-        email: "user@example.com",
-        password: "password123",
-        confirmPassword: "differentpass",
-      });
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        const paths = result.error.issues.map((i) => i.path.join("."));
-        expect(paths).toContain("confirmPassword");
-      }
-    });
-
-    it("rejects empty confirmPassword", () => {
-      const result = registerSchema.safeParse({
-        email: "user@example.com",
-        password: "password123",
-        confirmPassword: "",
-      });
-      expect(result.success).toBe(false);
+    it("requires only email and password", () => {
+      const credentials = { email: "user@example.com", password: "password123" };
+      expect(registerSchema.parse(credentials)).toEqual(credentials);
+      expect(Object.keys(registerSchema.shape)).toEqual(["email", "password"]);
     });
 
     it("rejects a four-emoji password the backend would refuse", () => {
       const result = registerSchema.safeParse({
         email: "user@example.com",
         password: "😀😀😀😀",
-        confirmPassword: "😀😀😀😀",
       });
       expect(result.success).toBe(false);
     });
@@ -216,7 +190,6 @@ describe("validation schemas", () => {
       const result = registerSchema.safeParse({
         email: "user@example.com",
         password: "пароль12",
-        confirmPassword: "пароль12",
       });
       expect(result.success).toBe(true);
     });
@@ -225,7 +198,6 @@ describe("validation schemas", () => {
       const result = registerSchema.safeParse({
         email: "bad",
         password: "password123",
-        confirmPassword: "password123",
       });
       expect(result.success).toBe(false);
     });

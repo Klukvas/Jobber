@@ -124,7 +124,11 @@
   },
   "auth": {
     "login": "Login",
-    "register": "Register",
+    "register": "Create account",
+    "passwordHint": "At least 8 characters",
+    "signInInstead": "Sign in instead",
+    "rateLimited": "Too many attempts. Please try again later.",
+    "networkError": "Could not connect. Check your internet connection and try again.",
     "logout": "Logout",
     "email": "Email",
     "password": "Password",
@@ -171,7 +175,7 @@
     "verificationCode": "Verification code",
     "tooManyAttempts": "Too many incorrect attempts. Please request a new code.",
     "resendLimitReached": "Too many resend attempts. Please try again in 24 hours.",
-    "emailAlreadyRegistered": "An account with this email already exists. Try signing in instead."
+    "emailAlreadyRegistered": "An account with this email already exists."
   },
   "nav": {
     "applications": "Applications",

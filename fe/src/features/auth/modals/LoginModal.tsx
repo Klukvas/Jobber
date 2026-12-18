@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useMutation } from "@tanstack/react-query";
@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { loginSchema, type LoginFormData } from "@/shared/lib/validation";
 import { authService } from "@/services/authService";
 import { useAuthStore } from "@/stores/authStore";
-import { useResendCode } from "@/features/auth/hooks/useResendCode";
+import { ResendVerification } from "./ResendVerification";
 import { trackConversion } from "@/shared/lib/analytics";
 import { Button } from "@/shared/ui/Button";
 import { Input } from "@/shared/ui/Input";
@@ -21,8 +21,12 @@ import {
   DialogDescription,
 } from "@/shared/ui/Dialog";
 import { AUTH_DIALOG_TITLE_IDS } from "@/features/auth/modals/authDialogTitleIds";
-import { authErrorMessageKey } from "@/features/auth/authErrorMessage";
-import { ApiError } from "@/services/api";
+import type { ApiError } from "@/services/api";
+import {
+  authErrorMessageKey,
+  verificationErrorMessageKey,
+} from "@/features/auth/authErrorMessage";
+import { takeLoginEmail } from "@/features/auth/loginPrefill";
 import { readReturnTo } from "@/shared/lib/loginReturn";
 import { Loader2, Mail } from "lucide-react";
 
@@ -44,22 +48,27 @@ function ModalContent({
   const navigate = useNavigate();
   const location = useLocation();
   const setAuth = useAuthStore((state) => state.setAuth);
-  const [emailNotVerified, setEmailNotVerified] = useState(false);
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState("");
 
   const {
     register,
     handleSubmit,
-    getValues,
     setError,
+    setValue,
     formState: { errors },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
   });
 
+  useEffect(() => {
+    const email = takeLoginEmail();
+    if (email) setValue("email", email);
+  }, [setValue]);
+
   const loginMutation = useMutation({
     mutationFn: authService.login,
+    gcTime: 0,
     onSuccess: (data) => {
       setAuth(data.user);
       onOpenChange(false);
@@ -67,44 +76,32 @@ function ModalContent({
       else navigate(readReturnTo(location.search) ?? "/app");
     },
     onError: (error: ApiError) => {
-      if (error.code === "EMAIL_NOT_VERIFIED") {
-        setEmailNotVerified(true);
-        return;
-      }
-      // A localisation key, not the API's sentence. The field renders its
-      // message through `t()`, and what the backend sends is English prose
-      // meant for logs — it went on screen untranslated in every language.
+      if (error.code === "EMAIL_NOT_VERIFIED") return;
       setError("password", { message: authErrorMessageKey(error) });
     },
   });
 
-  const resend = useResendCode({
-    mutationFn: () =>
-      authService.resendVerification({ email: getValues("email") }),
-    storageKey: `verify_${getValues("email")}`,
-  });
+  const unverified =
+    loginMutation.error?.code === "EMAIL_NOT_VERIFIED"
+      ? loginMutation.variables
+      : null;
 
   const verifyMutation = useMutation({
     mutationFn: authService.verifyEmail,
     onSuccess: () => {
       trackConversion({ name: "email_verified" });
-      setEmailNotVerified(false);
       setCode("");
       setCodeError("");
-      const { email, password } = getValues();
-      loginMutation.mutate({ email, password });
+      if (unverified) loginMutation.mutate(unverified);
     },
     onError: (error: ApiError) => {
-      if (error.code === "TOO_MANY_ATTEMPTS") {
-        setCodeError(t("auth.tooManyAttempts"));
-      } else {
-        setCodeError(t("auth.invalidCode"));
-      }
+      setCodeError(verificationErrorMessageKey(error));
     },
   });
 
   const onSubmit = (data: LoginFormData) => {
-    setEmailNotVerified(false);
+    setCode("");
+    setCodeError("");
     loginMutation.mutate(data);
   };
 
@@ -112,10 +109,10 @@ function ModalContent({
     e.preventDefault();
     setCodeError("");
     if (code.length !== 6) {
-      setCodeError(t("auth.invalidCode"));
+      setCodeError("auth.invalidCode");
       return;
     }
-    verifyMutation.mutate({ email: getValues("email"), code });
+    if (unverified) verifyMutation.mutate({ email: unverified.email, code });
   };
 
   return (
@@ -130,7 +127,7 @@ function ModalContent({
         <DialogDescription>{t("auth.loginDescription")}</DialogDescription>
       </DialogHeader>
 
-      {emailNotVerified && (
+      {unverified && (
         <div className="rounded-md border border-yellow-300 bg-yellow-50 p-3 dark:border-yellow-700 dark:bg-yellow-950">
           <div className="flex items-start gap-2">
             <Mail className="mt-0.5 h-4 w-4 text-yellow-600 dark:text-yellow-400" />
@@ -157,7 +154,7 @@ function ModalContent({
                 />
                 {codeError && (
                   <p role="alert" className="text-sm text-destructive">
-                    {codeError}
+                    {t(codeError)}
                   </p>
                 )}
                 <Button
@@ -172,37 +169,12 @@ function ModalContent({
                   {t("auth.verifyCode")}
                 </Button>
               </form>
-              {resend.isLimitReached ? (
-                <p className="text-sm text-destructive">
-                  {t("auth.resendLimitReached")}
-                </p>
-              ) : (
-                <>
-                  <Button
-                    variant="link"
-                    size="sm"
-                    className="h-auto p-0 text-yellow-700 dark:text-yellow-300"
-                    onClick={resend.resend}
-                    disabled={resend.isDisabled}
-                  >
-                    {resend.cooldown > 0
-                      ? t("auth.resendCodeCooldown", {
-                          seconds: resend.cooldown,
-                        })
-                      : t("auth.resendCode")}
-                  </Button>
-                  {resend.isSuccess && (
-                    <p className="text-green-600 dark:text-green-400">
-                      {t("auth.codeResent")}
-                    </p>
-                  )}
-                  {resend.resendError && (
-                    <p className="text-sm text-destructive">
-                      {t(resend.resendError)}
-                    </p>
-                  )}
-                </>
-              )}
+              <ResendVerification
+                key={unverified.email}
+                email={unverified.email}
+                initialCooldown={0}
+                inline
+              />
             </div>
           </div>
         </div>
@@ -270,7 +242,7 @@ function ModalContent({
           <Button
             type="submit"
             className="w-full"
-            disabled={loginMutation.isPending}
+            disabled={loginMutation.isPending || verifyMutation.isPending}
           >
             {loginMutation.isPending ? (
               <>
