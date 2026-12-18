@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/netip"
+	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -35,14 +36,21 @@ const redisCallTimeout = 300 * time.Millisecond
 const ipv6ClientPrefixBits = 64
 
 // rateLimitScript atomically increments the counter and sets TTL only on first access.
-// Returns the current count after increment.
+// Returns zero for allowed requests or the seconds until reset, rounded up.
 var rateLimitScript = redis.NewScript(`
 local key = KEYS[1]
 local count = redis.call("INCR", key)
 if count == 1 then
     redis.call("EXPIRE", key, ARGV[1])
 end
-return count
+if count <= tonumber(ARGV[2]) then
+    return 0
+end
+local remaining = redis.call("PTTL", key)
+if remaining < 0 then
+    return math.max(1, tonumber(ARGV[1]))
+end
+return math.max(1, math.ceil(remaining / 1000))
 `)
 
 // RateLimitMiddleware creates a Redis-based rate limiting middleware.
@@ -106,7 +114,7 @@ func rateLimitByKey(rdb *redis.Client, cfg RateLimitConfig, logger *zap.Logger, 
 		defer cancel()
 
 		windowSeconds := int(cfg.Window.Seconds())
-		result, err := rateLimitScript.Run(ctx, bounded, []string{key}, windowSeconds).Int64()
+		retryAfter, err := rateLimitScript.Run(ctx, bounded, []string{key}, windowSeconds, cfg.MaxRequests).Int64()
 		if err != nil {
 			// On Redis error, allow the request (fail open) but log
 			logger.Warn("rate limiter fail-open: redis error",
@@ -117,8 +125,8 @@ func rateLimitByKey(rdb *redis.Client, cfg RateLimitConfig, logger *zap.Logger, 
 			return
 		}
 
-		if result > int64(cfg.MaxRequests) {
-			abortRateLimit(c, cfg)
+		if retryAfter > 0 {
+			abortRateLimit(c, cfg, retryAfter)
 			return
 		}
 
@@ -126,7 +134,8 @@ func rateLimitByKey(rdb *redis.Client, cfg RateLimitConfig, logger *zap.Logger, 
 	}
 }
 
-func abortRateLimit(c *gin.Context, cfg RateLimitConfig) {
+func abortRateLimit(c *gin.Context, cfg RateLimitConfig, retryAfter int64) {
+	c.Header("Retry-After", strconv.FormatInt(retryAfter, 10))
 	if cfg.StandardErrorResponse {
 		RespondWithError(c, http.StatusTooManyRequests, "RATE_LIMIT_EXCEEDED", "Too many requests, please try again later")
 		c.Abort()

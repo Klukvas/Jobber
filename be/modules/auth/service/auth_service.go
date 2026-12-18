@@ -117,9 +117,11 @@ func (s *AuthService) Register(ctx context.Context, req *authModel.RegisterReque
 		return nil, err
 	}
 
-	// Set default locale
-	locale := req.Locale
-	if locale == "" {
+	locale := strings.ToLower(strings.TrimSpace(req.Locale))
+	if locale == "ua" {
+		locale = "uk"
+	}
+	if locale != "en" && locale != "ru" && locale != "uk" {
 		locale = "en"
 	}
 
@@ -366,6 +368,18 @@ func (s *AuthService) ResetPassword(ctx context.Context, emailAddr, code, newPas
 	if err := s.tokenRepo.RevokeAllForUser(ctx, token.UserID); err != nil {
 		s.logger.Error("failed to revoke refresh tokens after password reset", zap.String("user_id", token.UserID), zap.Error(err))
 		sentryPlatform.CaptureError(err, map[string]string{"context": "reset_password_revoke_tokens", "user_id": token.UserID})
+	}
+
+	// The reset code proves inbox ownership. The password has already changed
+	// and the code is spent, so report follow-up failures without asking for a retry.
+	if err := s.userRepo.SetEmailVerified(ctx, token.UserID); err != nil {
+		s.logger.Error("failed to verify email after password reset", zap.String("user_id", token.UserID), zap.Error(err))
+		sentryPlatform.CaptureError(err, map[string]string{"context": "reset_password_verify_email", "user_id": token.UserID})
+		return nil
+	}
+	if err := s.verificationRepo.DeleteForUser(ctx, token.UserID); err != nil {
+		s.logger.Error("failed to delete verification tokens after password reset", zap.String("user_id", token.UserID), zap.Error(err))
+		sentryPlatform.CaptureError(err, map[string]string{"context": "reset_password_delete_verification_tokens", "user_id": token.UserID})
 	}
 
 	return nil
