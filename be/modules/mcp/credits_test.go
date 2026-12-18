@@ -255,9 +255,11 @@ func creditRateLimitRedis(t *testing.T) (*redis.Client, <-chan string) {
 			switch {
 			case args[0] == "hello":
 				reply = "-ERR unknown command 'hello'\r\n"
-			case args[0] == "evalsha" && len(args) == 5:
+			// EVALSHA sha numkeys key windowSeconds maxRequests; the script
+			// replies 0 for an allowed request (else seconds until reset).
+			case args[0] == "evalsha" && len(args) == 6:
 				keys <- args[3]
-				reply = ":1\r\n"
+				reply = ":0\r\n"
 			}
 			if _, err := io.WriteString(serverConn, reply); err != nil {
 				return
