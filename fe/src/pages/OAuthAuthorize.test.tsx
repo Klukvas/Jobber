@@ -171,7 +171,6 @@ describe("OAuth consent", () => {
     expect(screen.getByTestId("location").textContent).toBe(`/oauth/authorize${search}`);
     await userEvent.type(screen.getByLabelText("Email"), account.email);
     await userEvent.type(screen.getByLabelText("Password"), "password123");
-    await userEvent.type(screen.getByLabelText("Confirm Password"), "password123");
     await userEvent.click(within(register).getByRole("button", { name: en.auth.register }));
     await userEvent.type(await screen.findByLabelText("Verification code"), "123456");
     await userEvent.click(screen.getByRole("button", { name: "Verify" }));
