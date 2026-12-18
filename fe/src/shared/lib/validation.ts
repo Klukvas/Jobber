@@ -53,10 +53,16 @@ export const loginSchema = z.object({
 });
 export type LoginFormData = z.infer<typeof loginSchema>;
 
-export const registerSchema = z.object({
-  email: emailSchema,
-  password: passwordSchema,
-});
+export const registerSchema = z
+  .object({
+    email: emailSchema,
+    password: passwordSchema,
+    confirmPassword: z.string().min(1, "errors.required"),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "errors.passwordsDontMatch",
+    path: ["confirmPassword"],
+  });
 export type RegisterFormData = z.infer<typeof registerSchema>;
 
 export const resetPasswordSchema = z

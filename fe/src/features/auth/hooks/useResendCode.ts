@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { authErrorMessageKey } from "../authErrorMessage";
 
 const MAX_RESENDS = 3;
 const COOLDOWN_SECONDS = 60;
@@ -39,8 +38,6 @@ interface UseResendCodeOptions {
   mutationFn: () => Promise<unknown>;
   /** Key for localStorage block (e.g. "verify_user@example.com") */
   storageKey: string;
-  /** Seconds to wait on mount. Use zero when no code was just sent. */
-  initialCooldown?: number;
   /** Max resend attempts before 24h block (default 3) */
   maxResends?: number;
 }
@@ -48,10 +45,9 @@ interface UseResendCodeOptions {
 export function useResendCode({
   mutationFn,
   storageKey,
-  initialCooldown = COOLDOWN_SECONDS,
   maxResends = MAX_RESENDS,
 }: UseResendCodeOptions) {
-  const [cooldown, setCooldown] = useState(initialCooldown);
+  const [cooldown, setCooldown] = useState(COOLDOWN_SECONDS);
   const [resendCount, setResendCount] = useState(0);
   const [resendError, setResendError] = useState("");
   const [blockedUntil, setBlockedUntilState] = useState(() =>
@@ -91,8 +87,8 @@ export function useResendCode({
         setBlockedUntilState(() => Date.now() + BLOCK_DURATION_MS);
       }
     },
-    onError: (error) => {
-      setResendError(authErrorMessageKey(error, "auth.resendFailed"));
+    onError: () => {
+      setResendError("auth.resendFailed");
     },
   });
 

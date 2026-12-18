@@ -4,7 +4,6 @@ import { scrollToSection } from "@/shared/lib/scrollToSection";
 import { useTranslation } from "react-i18next";
 import { FileText } from "lucide-react";
 import { usePageMeta } from "@/shared/lib/usePageMeta";
-import { authPathFor } from "@/shared/lib/loginReturn";
 import { getAllPosts } from "@/features/blog/lib/blogLoader";
 import { BlogHeader } from "@/features/blog/components/BlogHeader";
 import { BlogPostCard } from "@/features/blog/components/BlogPostCard";
@@ -23,7 +22,7 @@ export default function Blog() {
     descriptionKey: "seo.blog.description",
   });
 
-  const { hash, pathname } = useLocation();
+  const { hash } = useLocation();
   useEffect(() => {
     if (hash === "#editorial-policy")
       scrollToSection("editorial-policy", { behavior: "auto" });
@@ -35,8 +34,8 @@ export default function Blog() {
     <div className="flex min-h-screen flex-col">
       <HomeNavbar
         isAuthenticated={isAuthenticated}
-        onLogin={() => navigate(authPathFor("/login", "", pathname))}
-        onRegister={() => navigate(authPathFor("/register", "", pathname))}
+        onLogin={() => navigate("/login")}
+        onRegister={() => navigate("/register")}
         onGoPlatform={() => navigate("/app/jobs")}
       />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-24 pb-16">

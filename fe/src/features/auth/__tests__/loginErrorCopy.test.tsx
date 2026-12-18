@@ -27,6 +27,17 @@ vi.mock("@/stores/authStore", () => ({
     selector({ setAuth: vi.fn() }),
 }));
 
+vi.mock("@/features/auth/hooks/useResendCode", () => ({
+  useResendCode: () => ({
+    resend: vi.fn(),
+    cooldown: 0,
+    isDisabled: false,
+    isSuccess: false,
+    isLimitReached: false,
+    resendError: "",
+  }),
+}));
+
 import { LoginModal } from "@/features/auth/modals/LoginModal";
 
 /** The copy each locale ships for credentials the server refused. */
@@ -127,20 +138,7 @@ describe.each(["en", "ru", "uk"] as const)(
       expect(document.body.textContent).not.toContain("INTERNAL_ERROR");
     });
 
-    it("explains a rate limit even when the response has no error code", async () => {
-      const user = userEvent.setup();
-      authApi.login.mockRejectedValue(new ApiError("Slow down", "UNKNOWN_ERROR", 429));
-      renderLogin();
-
-      await submitLogin(user);
-
-      expect(await screen.findByRole("alert")).toHaveTextContent(
-        { en, ru, uk }[language].auth.rateLimited,
-      );
-      expect(screen.queryByText("Slow down")).not.toBeInTheDocument();
-    });
-
-    it("explains a network failure in the form's language", async () => {
+    it("falls back to the same line when the request never reached the API", async () => {
       const user = userEvent.setup();
       authApi.login.mockRejectedValue(
         new ApiError("Failed to fetch", "NETWORK_ERROR", 0),
@@ -149,39 +147,13 @@ describe.each(["en", "ru", "uk"] as const)(
 
       await submitLogin(user);
 
-      expect(await screen.findByRole("alert")).toHaveTextContent(
-        { en, ru, uk }[language].auth.networkError,
-      );
+      expect(await screen.findByText(GENERIC[language])).toBeInTheDocument();
       expect(screen.queryByText("Failed to fetch")).not.toBeInTheDocument();
     });
   },
 );
 
 describe("an unverified email", () => {
-  it("allows an immediate resend and starts the cooldown after sending", async () => {
-    const user = userEvent.setup();
-    authApi.login.mockRejectedValueOnce(
-      new ApiError("verify your email", "EMAIL_NOT_VERIFIED", 403),
-    );
-    authApi.resendVerification.mockResolvedValueOnce({});
-    renderLogin();
-    await submitLogin(user);
-
-    const resend = await screen.findByRole("button", {
-      name: i18n.t("auth.resendCode"),
-    });
-    expect(resend).toBeEnabled();
-    await user.click(resend);
-    expect(authApi.resendVerification).toHaveBeenCalledWith({
-      email: "user@test.com",
-    });
-    expect(
-      await screen.findByRole("button", {
-        name: i18n.t("auth.resendCodeCooldown", { seconds: 60 }),
-      }),
-    ).toBeDisabled();
-  });
-
   it("still takes its own path rather than the generic message", async () => {
     const user = userEvent.setup();
     authApi.login.mockRejectedValue(

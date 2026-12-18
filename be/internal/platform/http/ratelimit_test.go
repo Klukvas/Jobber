@@ -35,9 +35,8 @@ func TestAbortRateLimit(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			response := httptest.NewRecorder()
 			ctx, _ := gin.CreateTestContext(response)
-			abortRateLimit(ctx, RateLimitConfig{StandardErrorResponse: test.standard}, 42)
+			abortRateLimit(ctx, RateLimitConfig{StandardErrorResponse: test.standard})
 			require.Equal(t, http.StatusTooManyRequests, response.Code)
-			require.Equal(t, "42", response.Header().Get("Retry-After"))
 			require.JSONEq(t, test.body, response.Body.String())
 			require.True(t, ctx.IsAborted())
 		})
@@ -98,34 +97,6 @@ func TestRateLimitMiddleware(t *testing.T) {
 		router.ServeHTTP(w, req)
 
 		assert.Equal(t, http.StatusTooManyRequests, w.Code)
-	})
-
-	t.Run("standard error reports remaining window rounded up", func(t *testing.T) {
-		mr, rdb := setupRateLimitTest(t)
-		router := gin.New()
-		router.Use(RateLimitMiddleware(rdb, RateLimitConfig{
-			MaxRequests:           1,
-			Window:                time.Minute,
-			KeyPrefix:             "auth",
-			StandardErrorResponse: true,
-		}, logger))
-		router.GET("/ping", func(c *gin.Context) { c.Status(http.StatusOK) })
-		send := func() *httptest.ResponseRecorder {
-			w := httptest.NewRecorder()
-			router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/ping", nil))
-			return w
-		}
-
-		first := send()
-		require.Equal(t, http.StatusOK, first.Code)
-		assert.Empty(t, first.Header().Get("Retry-After"))
-		mr.FastForward(12500 * time.Millisecond)
-		blocked := send()
-		require.Equal(t, http.StatusTooManyRequests, blocked.Code)
-		assert.JSONEq(t, `{"error_code":"RATE_LIMIT_EXCEEDED","error_message":"Too many requests, please try again later"}`, blocked.Body.String())
-		assert.Equal(t, "48", blocked.Header().Get("Retry-After"))
-		mr.FastForward(48 * time.Second)
-		assert.Equal(t, http.StatusOK, send().Code)
 	})
 
 	t.Run("different IPs have independent limits", func(t *testing.T) {

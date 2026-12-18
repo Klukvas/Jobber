@@ -591,10 +591,12 @@ func main() {
 		mcpModule.WithAuditWriter(mcpAuditWriter), mcpModule.WithAuditTracing(sentryEnabled))
 	mcpModule.RegisterRoutes(router, mcpServer, mcpModule.NewTokenAuthenticator(apiTokenSvc, oauthSvc), subscriptionSvc, redisClient.Client, logger.Logger, cfg.Server.AllowedOrigins, cfg.Server.PublicBaseURL)
 
-	// Per-IP limits for auth endpoints, with stricter limits for sending and verifying codes.
-	authRateLimiter := httpPlatform.RateLimitMiddleware(redisClient.Client, authRateLimitConfig, logger.Logger)
-	emailRateLimiter := httpPlatform.RateLimitMiddleware(redisClient.Client, emailSendRateLimitConfig, logger.Logger)
-	codeRateLimiter := httpPlatform.RateLimitMiddleware(redisClient.Client, codeVerifyRateLimitConfig, logger.Logger)
+	// Rate limiting for auth endpoints (10 requests per minute per IP)
+	authRateLimiter := httpPlatform.RateLimitMiddleware(redisClient.Client, httpPlatform.RateLimitConfig{
+		MaxRequests: 10,
+		Window:      1 * time.Minute,
+		KeyPrefix:   "auth",
+	}, logger.Logger)
 
 	// Per-user rate limiting for authenticated AI/export endpoints
 	importRateLimiter := httpPlatform.UserRateLimitMiddleware(redisClient.Client, httpPlatform.RateLimitConfig{
@@ -655,6 +657,20 @@ func main() {
 	}, logger.Logger)
 
 	webhookRateLimiter := newBillingWebhookRateLimiter(redisClient.Client, logger.Logger)
+
+	// Stricter rate limiting for email-sending endpoints (3 requests per 15 minutes per IP)
+	emailRateLimiter := httpPlatform.RateLimitMiddleware(redisClient.Client, httpPlatform.RateLimitConfig{
+		MaxRequests: 3,
+		Window:      15 * time.Minute,
+		KeyPrefix:   "email_send",
+	}, logger.Logger)
+
+	// Stricter rate limiting for code verification endpoints (5 requests per 5 minutes per IP)
+	codeRateLimiter := httpPlatform.RateLimitMiddleware(redisClient.Client, httpPlatform.RateLimitConfig{
+		MaxRequests: 5,
+		Window:      5 * time.Minute,
+		KeyPrefix:   "code_verify",
+	}, logger.Logger)
 
 	// API v1 routes
 	v1 := router.Group("/api/v1")
@@ -801,28 +817,6 @@ func main() {
 
 	logger.Info("Server exited")
 }
-
-// Auth routes must use these configs because TestAuthRateLimitsUseStandardErrors checks their StandardErrorResponse flags.
-var (
-	authRateLimitConfig = httpPlatform.RateLimitConfig{
-		MaxRequests:           10,
-		Window:                time.Minute,
-		KeyPrefix:             "auth",
-		StandardErrorResponse: true,
-	}
-	emailSendRateLimitConfig = httpPlatform.RateLimitConfig{
-		MaxRequests:           3,
-		Window:                15 * time.Minute,
-		KeyPrefix:             "email_send",
-		StandardErrorResponse: true,
-	}
-	codeVerifyRateLimitConfig = httpPlatform.RateLimitConfig{
-		MaxRequests:           5,
-		Window:                5 * time.Minute,
-		KeyPrefix:             "code_verify",
-		StandardErrorResponse: true,
-	}
-)
 
 // healthCheckHandler godoc
 // @Summary Health Check

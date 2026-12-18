@@ -17,12 +17,7 @@ export function ConsentAuth({ onAuthenticated }: { onAuthenticated: () => void }
   return (
     <div className="space-y-4">
       <p>{t("oauth.signInDescription")}</p>
-      {modal === null && (
-        <div className="flex gap-2">
-          <Button onClick={() => setModal("login")}>{t("auth.login")}</Button>
-          <Button variant="outline" onClick={() => setModal("register")}>{t("auth.register")}</Button>
-        </div>
-      )}
+      <Button onClick={() => setModal("login")}>{t("auth.login")}</Button>
       <LoginModal open={modal === "login"} onOpenChange={close} onAuthenticated={authenticated}
         onSwitchToRegister={() => setModal("register")} onForgotPassword={() => setModal("forgot")} />
       <RegisterModal open={modal === "register"} onOpenChange={close} onAuthenticated={authenticated}

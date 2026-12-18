@@ -2,11 +2,10 @@ import { BlogByline } from "@/features/blog/components/BlogByline";
 import { RelatedPosts } from "@/features/blog/components/RelatedPosts";
 import { getRelatedPosts } from "@/features/blog/lib/relatedPosts";
 import { useEffect, useRef } from "react";
-import { useParams, Link, useLocation, useNavigate } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Calendar, Tag } from "lucide-react";
 import { usePageMeta } from "@/shared/lib/usePageMeta";
-import { authPathFor } from "@/shared/lib/loginReturn";
 import { useHreflangLinks } from "@/shared/lib/useHreflangLinks";
 import {
   getAllPosts,
@@ -28,7 +27,6 @@ export default function BlogPost() {
   const { slug } = useParams<{ slug: string }>();
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
   const post = slug ? getPostBySlug(slug, i18n.language) : undefined;
@@ -81,8 +79,8 @@ export default function BlogPost() {
     <div className="flex min-h-screen flex-col">
       <HomeNavbar
         isAuthenticated={isAuthenticated}
-        onLogin={() => navigate(authPathFor("/login", "", pathname))}
-        onRegister={() => navigate(authPathFor("/register", "", pathname))}
+        onLogin={() => navigate("/login")}
+        onRegister={() => navigate("/register")}
         onGoPlatform={() => navigate("/app/jobs")}
       />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-24 pb-16">
