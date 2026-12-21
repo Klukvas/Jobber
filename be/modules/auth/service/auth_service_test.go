@@ -10,9 +10,12 @@ import (
 	"github.com/andreypavlenko/jobber/internal/platform/auth"
 	"github.com/andreypavlenko/jobber/internal/platform/email"
 	authModel "github.com/andreypavlenko/jobber/modules/auth/model"
+	funnel "github.com/andreypavlenko/jobber/modules/funnel/model"
+	funnelService "github.com/andreypavlenko/jobber/modules/funnel/service"
 	userModel "github.com/andreypavlenko/jobber/modules/users/model"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
 )
 
 // MockUserRepository implements userPorts.UserRepository
@@ -285,6 +288,182 @@ type verificationLocaleSender struct {
 func (s *verificationLocaleSender) SendVerificationEmail(_ context.Context, _, _, locale string) error {
 	s.locale = locale
 	return nil
+}
+
+type fakeEventRecorder struct {
+	events []funnel.Event
+}
+
+func (r *fakeEventRecorder) Record(_ context.Context, event funnel.Event) {
+	r.events = append(r.events, event)
+}
+
+type failingEventStore struct {
+	attempts []funnel.Event
+}
+
+func (s *failingEventStore) Insert(_ context.Context, event funnel.Event) error {
+	s.attempts = append(s.attempts, event)
+	return errors.New("event store unavailable")
+}
+
+func TestAuthService_SignupEventsAreBestEffort(t *testing.T) {
+	var user *userModel.User
+	var token *authModel.EmailVerificationToken
+	store := &failingEventStore{}
+	svc := NewAuthService(AuthServiceConfig{
+		UserRepo: &MockUserRepository{
+			GetByEmailFunc: func(context.Context, string) (*userModel.User, error) {
+				if user == nil {
+					return nil, userModel.ErrUserNotFound
+				}
+				return user, nil
+			},
+			CreateFunc: func(_ context.Context, u *userModel.User) error {
+				u.ID = "user-123"
+				user = u
+				return nil
+			},
+		},
+		VerificationRepo: &MockEmailVerificationRepository{
+			CreateFunc: func(_ context.Context, v *authModel.EmailVerificationToken) error {
+				token = v
+				return nil
+			},
+			GetActiveForUserFunc: func(context.Context, string) (*authModel.EmailVerificationToken, error) {
+				return token, nil
+			},
+		},
+		EmailSender:   &email.NoopSender{},
+		EventRecorder: funnelService.New(store, zap.NewNop()),
+	})
+	req := &authModel.RegisterRequest{
+		Email:       "test@example.com",
+		Password:    "password123",
+		Locale:      "ua",
+		Attribution: []byte(`{"utm_source":"REDDIT","utm_medium":"Social","utm_campaign":"Launch","landing_path":"/s/private?key=value"}`),
+	}
+
+	resp, err := svc.Register(t.Context(), req)
+	require.NoError(t, err)
+	require.NotNil(t, resp)
+	require.Equal(t, []funnel.Event{{
+		UserID: "user-123", DedupeKey: "user-123",
+		Props: funnel.SignUp{SignupSource: "reddit", Medium: "social", Campaign: "launch", LandingPath: "/s/:token", Locale: "uk"},
+	}}, store.attempts)
+
+	_, err = svc.Register(t.Context(), req)
+	require.ErrorIs(t, err, userModel.ErrUserAlreadyExists)
+	require.Len(t, store.attempts, 1)
+
+	require.NotNil(t, token)
+	require.NoError(t, svc.VerifyEmail(t.Context(), req.Email, token.Code))
+	require.Len(t, store.attempts, 2)
+	assert.Equal(t, funnel.Event{UserID: "user-123", DedupeKey: "user-123", Props: funnel.EmailVerified{}}, store.attempts[1])
+}
+
+func TestAuthService_VerifyEmail_WrongCodeRecordsNoEvent(t *testing.T) {
+	users := &MockUserRepository{
+		GetByEmailFunc: func(_ context.Context, email string) (*userModel.User, error) {
+			return &userModel.User{ID: "user-123", Email: email}, nil
+		},
+	}
+	verification := &MockEmailVerificationRepository{
+		GetActiveForUserFunc: func(_ context.Context, userID string) (*authModel.EmailVerificationToken, error) {
+			return &authModel.EmailVerificationToken{
+				ID: "token-1", UserID: userID, Code: "123456", ExpiresAt: time.Now().Add(10 * time.Minute),
+			}, nil
+		},
+	}
+	svc := createTestServiceFull(users, &MockRefreshTokenRepository{}, verification, &MockPasswordResetRepository{})
+	recorder := &fakeEventRecorder{}
+	svc.eventRecorder = recorder
+
+	err := svc.VerifyEmail(t.Context(), "test@example.com", "999999")
+
+	require.ErrorIs(t, err, userModel.ErrInvalidVerificationToken)
+	assert.Empty(t, recorder.events)
+}
+
+func TestAuthService_ResetPassword_RecordsEmailVerifiedOnce(t *testing.T) {
+	users := &MockUserRepository{
+		GetByEmailFunc: func(_ context.Context, email string) (*userModel.User, error) {
+			return &userModel.User{ID: "user-123", Email: email}, nil
+		},
+	}
+	resets := &MockPasswordResetRepository{
+		GetActiveForUserFunc: func(_ context.Context, userID string) (*authModel.PasswordResetToken, error) {
+			return &authModel.PasswordResetToken{ID: "token-1", UserID: userID, Code: "654321"}, nil
+		},
+	}
+	svc := createTestServiceFull(users, &MockRefreshTokenRepository{}, &MockEmailVerificationRepository{}, resets)
+	recorder := &fakeEventRecorder{}
+	svc.eventRecorder = recorder
+
+	require.NoError(t, svc.ResetPassword(t.Context(), "test@example.com", "654321", "newpassword123"))
+
+	assert.Equal(t, []funnel.Event{{UserID: "user-123", DedupeKey: "user-123", Props: funnel.EmailVerified{}}}, recorder.events)
+}
+
+func newResetPasswordEventTestService(users *MockUserRepository) (*AuthService, *fakeEventRecorder) {
+	resets := &MockPasswordResetRepository{
+		GetActiveForUserFunc: func(_ context.Context, userID string) (*authModel.PasswordResetToken, error) {
+			return &authModel.PasswordResetToken{ID: "token-1", UserID: userID, Code: "654321"}, nil
+		},
+	}
+	svc := createTestServiceFull(users, &MockRefreshTokenRepository{}, &MockEmailVerificationRepository{}, resets)
+	recorder := &fakeEventRecorder{}
+	svc.eventRecorder = recorder
+	return svc, recorder
+}
+
+func TestAuthService_ResetPassword_AlreadyVerifiedRecordsNoEvent(t *testing.T) {
+	svc, recorder := newResetPasswordEventTestService(&MockUserRepository{
+		GetByEmailFunc: func(_ context.Context, email string) (*userModel.User, error) {
+			return &userModel.User{ID: "user-123", Email: email, EmailVerified: true}, nil
+		},
+	})
+
+	require.NoError(t, svc.ResetPassword(t.Context(), "test@example.com", "654321", "newpassword123"))
+
+	assert.Empty(t, recorder.events)
+}
+
+func TestAuthService_ResetPassword_SetEmailVerifiedFailureRecordsNoEvent(t *testing.T) {
+	svc, recorder := newResetPasswordEventTestService(&MockUserRepository{
+		GetByEmailFunc: func(_ context.Context, email string) (*userModel.User, error) {
+			return &userModel.User{ID: "user-123", Email: email}, nil
+		},
+		SetEmailVerifiedFunc: func(context.Context, string) error {
+			return errors.New("db error")
+		},
+	})
+
+	require.NoError(t, svc.ResetPassword(t.Context(), "test@example.com", "654321", "newpassword123"))
+
+	assert.Empty(t, recorder.events)
+}
+
+func TestAuthService_VerifyEmail_AlreadyVerifiedRecordsNoEvent(t *testing.T) {
+	users := &MockUserRepository{
+		GetByEmailFunc: func(_ context.Context, email string) (*userModel.User, error) {
+			return &userModel.User{ID: "user-123", Email: email, EmailVerified: true}, nil
+		},
+	}
+	verification := &MockEmailVerificationRepository{
+		GetActiveForUserFunc: func(_ context.Context, userID string) (*authModel.EmailVerificationToken, error) {
+			return &authModel.EmailVerificationToken{
+				ID: "token-1", UserID: userID, Code: "123456", ExpiresAt: time.Now().Add(10 * time.Minute),
+			}, nil
+		},
+	}
+	svc := createTestServiceFull(users, &MockRefreshTokenRepository{}, verification, &MockPasswordResetRepository{})
+	recorder := &fakeEventRecorder{}
+	svc.eventRecorder = recorder
+
+	require.NoError(t, svc.VerifyEmail(t.Context(), "test@example.com", "123456"))
+
+	assert.Empty(t, recorder.events)
 }
 
 func TestAuthService_Register(t *testing.T) {
@@ -1336,8 +1515,11 @@ func TestAuthService_VerifyEmail_Additional(t *testing.T) {
 		}
 
 		svc := createTestServiceFull(mockUserRepo, &MockRefreshTokenRepository{}, verificationRepo, &MockPasswordResetRepository{})
+		recorder := &fakeEventRecorder{}
+		svc.eventRecorder = recorder
 
 		err := svc.VerifyEmail(context.Background(), "test@example.com", "123456")
+		assert.Empty(t, recorder.events)
 		assert.Error(t, err)
 		assert.Equal(t, "db error", err.Error())
 	})
@@ -1514,6 +1696,8 @@ func TestAuthService_Register_Additional(t *testing.T) {
 		}
 
 		svc := createTestService(mockUserRepo, &MockRefreshTokenRepository{})
+		recorder := &fakeEventRecorder{}
+		svc.eventRecorder = recorder
 
 		req := &authModel.RegisterRequest{
 			Email:    "test@example.com",
@@ -1522,6 +1706,7 @@ func TestAuthService_Register_Additional(t *testing.T) {
 
 		resp, err := svc.Register(context.Background(), req)
 
+		assert.Empty(t, recorder.events)
 		assert.Nil(t, resp)
 		assert.Error(t, err)
 	})
@@ -1543,6 +1728,7 @@ func TestAuthService_Register_Additional(t *testing.T) {
 			},
 		}
 
+		recorder := &fakeEventRecorder{}
 		svc := NewAuthService(AuthServiceConfig{
 			UserRepo:            mockUserRepo,
 			TokenRepo:           &MockRefreshTokenRepository{},
@@ -1553,6 +1739,7 @@ func TestAuthService_Register_Additional(t *testing.T) {
 			AccessExpiry:        15 * time.Minute,
 			RefreshExpiry:       7 * 24 * time.Hour,
 			SubscriptionCreator: mockSubCreator,
+			EventRecorder:       recorder,
 		})
 
 		req := &authModel.RegisterRequest{
@@ -1565,6 +1752,9 @@ func TestAuthService_Register_Additional(t *testing.T) {
 		assert.Nil(t, resp)
 		assert.Error(t, err)
 		assert.Contains(t, err.Error(), "sub error")
+		require.Len(t, recorder.events, 1)
+		assert.Equal(t, "user-123", recorder.events[0].DedupeKey)
+		assert.IsType(t, funnel.SignUp{}, recorder.events[0].Props)
 	})
 
 	t.Run("normalizes email to lowercase and sets name from email prefix", func(t *testing.T) {

@@ -17,6 +17,7 @@ import (
 	sentryPlatform "github.com/andreypavlenko/jobber/internal/platform/sentry"
 	authModel "github.com/andreypavlenko/jobber/modules/auth/model"
 	authPorts "github.com/andreypavlenko/jobber/modules/auth/ports"
+	funnel "github.com/andreypavlenko/jobber/modules/funnel/model"
 	userModel "github.com/andreypavlenko/jobber/modules/users/model"
 	userPorts "github.com/andreypavlenko/jobber/modules/users/ports"
 	"go.uber.org/zap"
@@ -47,6 +48,7 @@ type AuthService struct {
 	refreshExpiry       time.Duration
 	subscriptionCreator SubscriptionCreator
 	stageSeeder         StageSeeder
+	eventRecorder       funnel.Recorder
 	logger              *zap.Logger
 }
 
@@ -62,6 +64,7 @@ type AuthServiceConfig struct {
 	RefreshExpiry       time.Duration
 	SubscriptionCreator SubscriptionCreator
 	StageSeeder         StageSeeder
+	EventRecorder       funnel.Recorder
 	Logger              *zap.Logger
 }
 
@@ -82,6 +85,7 @@ func NewAuthService(cfg AuthServiceConfig) *AuthService {
 		refreshExpiry:       cfg.RefreshExpiry,
 		subscriptionCreator: cfg.SubscriptionCreator,
 		stageSeeder:         cfg.StageSeeder,
+		eventRecorder:       cfg.EventRecorder,
 		logger:              l,
 	}
 }
@@ -133,6 +137,16 @@ func (s *AuthService) Register(ctx context.Context, req *authModel.RegisterReque
 	applyAttribution(user, req.Attribution)
 	if err := s.userRepo.Create(ctx, user); err != nil {
 		return nil, err
+	}
+
+	if s.eventRecorder != nil {
+		s.eventRecorder.Record(ctx, funnel.NewSignUpEvent(user.ID, funnel.SignUp{
+			SignupSource: user.SignupSource,
+			Medium:       user.SignupMedium,
+			Campaign:     user.SignupCampaign,
+			LandingPath:  user.LandingPath,
+			Locale:       user.Locale,
+		}))
 	}
 
 	// Create free subscription for new user
@@ -241,6 +255,10 @@ func (s *AuthService) VerifyEmail(ctx context.Context, emailAddr, code string) e
 	if err := s.verificationRepo.MarkUsed(ctx, token.ID); err != nil {
 		s.logger.Error("failed to mark verification token as used", zap.String("token_id", token.ID), zap.Error(err))
 		sentryPlatform.CaptureError(err, map[string]string{"context": "verify_email_mark_used", "token_id": token.ID})
+	}
+
+	if s.eventRecorder != nil && !user.EmailVerified {
+		s.eventRecorder.Record(ctx, funnel.Event{UserID: user.ID, DedupeKey: user.ID, Props: funnel.EmailVerified{}})
 	}
 
 	return nil
@@ -376,6 +394,9 @@ func (s *AuthService) ResetPassword(ctx context.Context, emailAddr, code, newPas
 		s.logger.Error("failed to verify email after password reset", zap.String("user_id", token.UserID), zap.Error(err))
 		sentryPlatform.CaptureError(err, map[string]string{"context": "reset_password_verify_email", "user_id": token.UserID})
 		return nil
+	}
+	if s.eventRecorder != nil && !user.EmailVerified {
+		s.eventRecorder.Record(ctx, funnel.Event{UserID: token.UserID, DedupeKey: token.UserID, Props: funnel.EmailVerified{}})
 	}
 	if err := s.verificationRepo.DeleteForUser(ctx, token.UserID); err != nil {
 		s.logger.Error("failed to delete verification tokens after password reset", zap.String("user_id", token.UserID), zap.Error(err))

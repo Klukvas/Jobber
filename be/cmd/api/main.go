@@ -364,6 +364,7 @@ func main() {
 		matchScoreCacheRepo,
 	)
 
+	recorder := funnelService.New(funnelRepository.New(pgClient.Pool), logger.Logger)
 	authSvc := authService.NewAuthService(authService.AuthServiceConfig{
 		UserRepo:            userRepository,
 		TokenRepo:           tokenRepository,
@@ -375,6 +376,7 @@ func main() {
 		RefreshExpiry:       cfg.JWT.RefreshExpiry,
 		SubscriptionCreator: subscriptionSvc,
 		StageSeeder:         jobSvc,
+		EventRecorder:       recorder,
 		Logger:              logger.Logger,
 	})
 	companySvc := companyService.NewCompanyService(companyRepository)
@@ -573,7 +575,6 @@ func main() {
 	stopInterviewWorkers := interviewSvc.Start(ctx)
 	defer stopInterviewWorkers()
 	tailoringStore := rbRepo.NewPostgresTailoringProposalStore(resumeBuilderRepository)
-	recorder := funnelService.New(funnelRepository.New(pgClient.Pool), logger.Logger)
 	subscriptionSvc.SetFunnelRecorder(recorder)
 	tailoringSvc := rbService.NewTailoringService(resumeBuilderRepository, resumeBuilderRepository, tailoringAI, tailoringStore, subscriptionSvc)
 	tailoringSvc.SetFunnelRecorder(recorder)
