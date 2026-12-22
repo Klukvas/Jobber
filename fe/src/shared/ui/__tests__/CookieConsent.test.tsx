@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const consentMock = vi.hoisted(() => ({
@@ -17,7 +17,7 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-import { CookieConsent } from "../CookieConsent";
+import { ConsentHost, CookieConsent, HomeConsentSlot } from "../CookieConsent";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -106,7 +106,9 @@ describe("CookieConsent", () => {
   it("mentions payments again once the payments flag is on", () => {
     featuresMock.FEATURES.PAYMENTS = true;
     render(<CookieConsent />);
-    expect(screen.getByText(/cookieConsent\.message(?!No)/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/cookieConsent\.message(?!No)/),
+    ).toBeInTheDocument();
     expect(
       screen.queryByText(/cookieConsent\.messageNoPayments/),
     ).not.toBeInTheDocument();
@@ -261,7 +263,10 @@ describe("CookieConsent", () => {
     it("gives both buttons a 44px minimum on phones", () => {
       render(<CookieConsent />);
 
-      for (const label of ["cookieConsent.essentialOnly", "cookieConsent.acceptAll"]) {
+      for (const label of [
+        "cookieConsent.essentialOnly",
+        "cookieConsent.acceptAll",
+      ]) {
         const button = screen.getByText(label);
         expect(button.className, label).toContain("min-h-11");
       }
@@ -270,8 +275,13 @@ describe("CookieConsent", () => {
     it("keeps the compact density from sm up", () => {
       render(<CookieConsent />);
 
-      for (const label of ["cookieConsent.essentialOnly", "cookieConsent.acceptAll"]) {
-        expect(screen.getByText(label).className, label).toContain("sm:min-h-9");
+      for (const label of [
+        "cookieConsent.essentialOnly",
+        "cookieConsent.acceptAll",
+      ]) {
+        expect(screen.getByText(label).className, label).toContain(
+          "sm:min-h-9",
+        );
       }
     });
 
@@ -284,5 +294,178 @@ describe("CookieConsent", () => {
       expect(button.className).toContain("flex-1");
       expect(button.className).toContain("sm:flex-none");
     });
+  });
+});
+
+describe("CookieConsent placement", () => {
+  it("is fixed by default and publishes the reserved space", () => {
+    render(<CookieConsent />);
+    expect(screen.getByTestId("cookie-consent")).toHaveAttribute(
+      "data-placement",
+      "fixed",
+    );
+    expect(document.body.style.paddingBottom).not.toBe("");
+    expect(
+      document.documentElement.style.getPropertyValue("--app-bottom-inset"),
+    ).not.toBe("");
+  });
+
+  it("keeps 44px buttons in flow placement at every width", () => {
+    const slot = document.createElement("div");
+    document.body.appendChild(slot);
+    render(<CookieConsent placement="flow" portalTarget={slot} />);
+    for (const label of [
+      "cookieConsent.essentialOnly",
+      "cookieConsent.acceptAll",
+    ]) {
+      const className = screen.getByText(label).className;
+      expect(className).toContain("min-h-11");
+      expect(className).not.toContain("sm:min-h-9");
+    }
+    slot.remove();
+  });
+
+  it("stays below the z-50 dialogs while fixed", () => {
+    render(<CookieConsent />);
+    const strip = screen.getByTestId("cookie-consent").parentElement;
+    expect(strip?.className).toContain("z-40");
+    expect(strip?.className).not.toContain("z-50");
+  });
+
+  it("renders in the given slot without reserving fixed space in flow mode", () => {
+    const slot = document.createElement("div");
+    document.body.appendChild(slot);
+    document.body.style.paddingBottom = "7px";
+    render(<CookieConsent placement="flow" portalTarget={slot} />);
+
+    const card = screen.getByTestId("cookie-consent");
+    expect(slot).toContainElement(card);
+    expect(card).toHaveAttribute("data-placement", "flow");
+    expect(card.parentElement?.className).not.toContain("fixed");
+    expect(document.body.style.paddingBottom).toBe("7px");
+    expect(
+      document.documentElement.style.getPropertyValue("--app-bottom-inset"),
+    ).toBe("");
+    slot.remove();
+  });
+
+  it("renders nothing in flow mode while the slot is pending", () => {
+    render(<CookieConsent placement="flow" portalTarget={null} />);
+    expect(screen.queryByRole("region")).not.toBeInTheDocument();
+  });
+
+  it("brings a flow banner into view on the footer reset, even when already visible", () => {
+    const slot = document.createElement("div");
+    document.body.appendChild(slot);
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    render(<CookieConsent placement="flow" portalTarget={slot} />);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    act(() => {
+      window.dispatchEvent(new Event(consentMock.CONSENT_RESET_EVENT));
+    });
+    expect(scrollIntoView).toHaveBeenCalledOnce();
+    expect(screen.getByTestId("cookie-consent")).toHaveFocus();
+    slot.remove();
+  });
+
+  it("does not scroll for a reset that was answered while fixed", () => {
+    const slot = document.createElement("div");
+    document.body.appendChild(slot);
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    const { rerender } = render(<CookieConsent />);
+    act(() => {
+      window.dispatchEvent(new Event(consentMock.CONSENT_RESET_EVENT));
+    });
+    rerender(<CookieConsent placement="flow" portalTarget={slot} />);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    slot.remove();
+  });
+
+  it("restores the previous padding and inset when it leaves fixed placement", () => {
+    document.body.style.paddingBottom = "3px";
+    document.documentElement.style.setProperty("--app-bottom-inset", "5px");
+    const slot = document.createElement("div");
+    document.body.appendChild(slot);
+    const { rerender } = render(<CookieConsent />);
+    expect(document.body.style.paddingBottom).not.toBe("3px");
+
+    rerender(<CookieConsent placement="flow" portalTarget={slot} />);
+    expect(document.body.style.paddingBottom).toBe("3px");
+    expect(
+      document.documentElement.style.getPropertyValue("--app-bottom-inset"),
+    ).toBe("5px");
+    slot.remove();
+  });
+});
+
+describe("ConsentHost", () => {
+  function setPhone(matches: boolean) {
+    window.matchMedia = ((query: string) => ({
+      matches,
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    })) as typeof window.matchMedia;
+  }
+
+  function renderHost(props: { homeSurface: boolean; print?: boolean }) {
+    return render(
+      <ConsentHost homeSurface={props.homeSurface} print={props.print ?? false}>
+        <HomeConsentSlot />
+      </ConsentHost>,
+    );
+  }
+
+  it("places a single banner in the Home slot on a phone", () => {
+    setPhone(true);
+    renderHost({ homeSurface: true });
+    const banners = screen.getAllByTestId("cookie-consent");
+    expect(banners).toHaveLength(1);
+    expect(banners[0]).toHaveAttribute("data-placement", "flow");
+    expect(document.getElementById("home-consent-slot")).toContainElement(
+      banners[0],
+    );
+    expect(document.body.style.paddingBottom).toBe("");
+  });
+
+  it("stays fixed from md up on Home", () => {
+    setPhone(false);
+    renderHost({ homeSurface: true });
+    expect(screen.getByTestId("cookie-consent")).toHaveAttribute(
+      "data-placement",
+      "fixed",
+    );
+  });
+
+  it("stays fixed on phones away from Home", () => {
+    setPhone(true);
+    renderHost({ homeSurface: false });
+    expect(screen.getByTestId("cookie-consent")).toHaveAttribute(
+      "data-placement",
+      "fixed",
+    );
+  });
+
+  it("renders no banner on the print route", () => {
+    setPhone(false);
+    renderHost({ homeSurface: false, print: true });
+    expect(screen.queryByRole("region")).not.toBeInTheDocument();
+  });
+
+  it("keeps the choice semantics: answering applies consent once", async () => {
+    setPhone(true);
+    const user = userEvent.setup();
+    renderHost({ homeSurface: true });
+    await user.click(screen.getByText("cookieConsent.essentialOnly"));
+    expect(consentMock.applyConsent).toHaveBeenCalledOnce();
+    expect(consentMock.applyConsent).toHaveBeenCalledWith("essential");
+    expect(screen.queryByRole("region")).not.toBeInTheDocument();
   });
 });

@@ -1053,209 +1053,128 @@
   },
   "pricingPage": {
     "title": "Cursopus pricing — Free vs Pro",
-    "description": "Compare Cursopus Free and Pro for your job search. Track 25 or 100 jobs and get 30 one-time AI credits or 500 per paid month. Pro includes MCP for $24/month.",
-    "comparison": "Plan comparison",
-    "feature": "Feature",
-    "jobs": "Tracked jobs",
-    "resumes": "Uploaded resumes",
-    "builders": "Resume builders",
-    "letters": "Cover letters",
-    "credits": "AI credits",
-    "unavailable": "Unavailable",
-    "included": "Included",
-    "goToApp": "Go to dashboard",
-    "mcp": "AI assistant connector (MCP)"
+    "description": "Compare Cursopus Free and Pro for your job search. Track {{freeJobs}} or {{proJobs}} jobs and get {{freeCredits}} AI credits once per account or {{proCredits}} per confirmed paid billing period. Pro includes the AI assistant connector for ${{price}}/month."
   },
   "home": {
     "nav": {
       "features": "Features",
       "howItWorks": "How It Works",
       "pricing": "Pricing",
-      "faq": "FAQ"
+      "faq": "FAQ",
+      "main": "Main",
+      "mobile": "Mobile",
+      "home": "Cursopus home",
+      "login": "Log in",
+      "closeMenu": "Close menu"
     },
     "hero": {
-      "badge": "Resume tailoring you review",
-      "titleStart": "Tailor your resume to each job. ",
-      "titleAccent": "You approve every edit_",
-      "subtitle": "Add a job description and pick a resume. AI suggests changes to your summary, experience and skill order, each shown next to your current text. Keep the ones you approve; your original resume stays as it is.",
-      "cta": "Start for free",
-      "ctaSecondary": "See how it works",
+      "subtitle": "For any job, from nursing to retail. Plus one board for all your applications, cover letters and interview prep.",
+      "cta": "Start free",
       "ctaGoPlatform": "Go to Platform",
-      "microcopy": "Free plan · No credit card required",
-      "demo": "Product preview · sample data"
-    },
-    "socialProof": {
-      "label": "Your workspace"
+      "demo": "Product preview · sample data",
+      "title": "Tailor your resume to each job and approve every change yourself",
+      "priceLine": "Free to start, with {{freeCredits}} AI credits, enough for about {{freeRuns}} tailoring runs. <0>{{proLink}}.</0>",
+      "proLink": "Pro is ${{price}}/month",
+      "picture": {
+        "label": "Example of resume tailoring for a Registered Nurse job at St. Anne's Clinic. Each suggested edit is shown next to the current text with Keep and Skip buttons.",
+        "title": "Tailor resume for Registered Nurse",
+        "company": "St. Anne's Clinic",
+        "reviewed": "1 of 2 reviewed",
+        "summary": "Summary",
+        "kept": "Kept",
+        "experience": "Experience, City General Hospital",
+        "now": "Now",
+        "suggested": "Suggested",
+        "summaryBefore": "Registered nurse with six years on a busy medical ward. Cared for patients after surgery and kept families informed.",
+        "summaryAfter": "Registered nurse with six years on a busy medical ward, caring for patients after surgery and keeping families informed.",
+        "experienceBefore": "Looked after ward patients, planned daily care, gave medication and dressed wounds.",
+        "experienceAfter": "Planned daily care for ward patients, including medication rounds and wound care.",
+        "skip": "Skip",
+        "keep": "Keep",
+        "originalNote": "Your original resume stays as it is. The tailored copy is saved with this job."
+      }
     },
     "features": {
-      "label": "Features",
-      "title": "Tailoring first, with your whole search around it",
-      "subtitle": "Keep jobs, resume versions, cover letters and stages in one workspace. Cursopus tracks jobs you find yourself; it is not a job board or recruiting service.",
-      "kanban": {
-        "title": "Kanban Board",
-        "description": "Move saved jobs through your own stages with list and board views."
-      },
-      "aiMatch": {
-        "title": "AI Match Score",
-        "description": "AI compares your resume with a job description and suggests gaps to review. Scores are estimates."
-      },
-      "resume": {
-        "title": "Resume Manager",
-        "description": "Store resume versions and link a different resume to each tracked job."
-      },
-      "jobImport": {
-        "title": "Job Import",
-        "description": "Import job details from supported public pages by URL or Chrome extension. Review the result before saving."
-      },
-      "analyticsCard": {
-        "title": "Analytics Dashboard",
-        "description": "Pipeline stats and conversion metrics. See where you drop off and improve your hit rate."
-      },
-      "calendar": {
-        "title": "Google Calendar",
-        "description": "Google Calendar integration is currently unavailable."
-      },
       "applications": {
-        "title": "Application Tracker",
-        "description": "Track every job application with a Kanban board and never miss a follow-up"
-      },
-      "track": {
-        "title": "Track Progress",
-        "description": "Visualize where each application stands in your job search pipeline with real-time status updates"
-      },
-      "organize": {
-        "title": "Stay Organized",
-        "description": "Keep all your resumes, companies, and job postings in one centralized place"
-      },
-      "analytics": {
-        "title": "Get Insights",
-        "description": "Understand your job search patterns and optimize your strategy with detailed analytics"
-      },
-      "stages": {
-        "title": "Custom Stages",
-        "description": "Define your own application stages and track progress through each step of the hiring process"
+        "title": "Application Tracker"
       },
       "resumeBuilder": {
-        "title": "Resume Builder",
-        "description": "Build and tailor resumes with AI suggestions, editable templates and PDF export."
+        "title": "Resume Builder"
       },
       "coverLetters": {
-        "title": "Cover Letters",
-        "description": "Generate personalized cover letters with AI, tailored to each job description"
-      },
-      "aiAssistants": {
-        "title": "Connect your AI assistant (MCP)",
-        "description": "On Pro and Enterprise, connect Claude Code, Cursor or another MCP client with a personal token. Your assistant can add jobs, update resumes and draft cover letters in your workspace."
+        "title": "Cover Letters"
       },
       "resumeTailoring": {
-        "title": "Resume Tailoring",
-        "description": "For each job, review suggested edits one by one. Compare the current text, the proposed wording and the source lines in your resume. Save the edits you keep as a separate copy linked to the job.",
-        "link": "See how the review works"
+        "title": "Resume Tailoring"
       }
-    },
-    "howItWorks": {
-      "label": "How it works",
-      "title": "From job post to tailored resume",
-      "step1": {
-        "title": "Add a job",
-        "description": "Paste the description, or import it from a supported page or the Chrome extension."
-      },
-      "step2": {
-        "title": "Pick a resume",
-        "description": "Use a resume you built in Cursopus, or upload a PDF and confirm what was recognized."
-      },
-      "step3": {
-        "title": "Review each edit",
-        "description": "Check every suggestion against your experience. Keep the ones you want, skip the rest."
-      },
-      "step4": {
-        "title": "Save and track",
-        "description": "Save the tailored copy linked to the job, export a PDF, and move the job through your stages."
-      }
-    },
-    "ai": {
-      "label": "Powered by Claude AI",
-      "title": "Compare your resume with the role",
-      "description": "Claude AI compares resume content with job requirements and suggests areas to review. Match scores are guidance, not predictions of interviews or hiring decisions. Review every AI suggestion for accuracy.",
-      "cta": "Try AI Match",
-      "scoreTitle": "Match Score",
-      "company": "Example role",
-      "technicalSkills": "Technical Skills",
-      "experienceLevel": "Experience Level",
-      "education": "Education",
-      "industryFit": "Industry Fit",
-      "softSkills": "Soft Skills",
-      "missingKeywords": "Missing keywords",
-      "example": "Illustrative example · not a hiring prediction"
     },
     "pricing": {
-      "label": "Pricing",
       "comingSoon": "Coming soon",
-      "title": "Start free. Go Pro when you're applying every week.",
-      "subtitle": "Free covers your first applications. Pro gives you more credits and room to tailor resumes, draft cover letters and prepare for interviews across an active search.",
+      "title": "Start free and go Pro when you apply every week",
+      "subtitle": "Free is enough to try it on your first applications. Pro is for an active search.",
       "free": "Free",
       "freePeriod": "forever",
       "pro": "Pro",
-      "proPeriod": "per month",
-      "proBadge": "Monthly plan",
-      "freeFeature1": "25 tracked jobs",
-      "freeFeature2": "Kanban pipeline board",
-      "freeFeature3": "1 resume",
-      "freeFeature4": "2 resume builders",
-      "freeFeature5": "AI job parsing uses the shared credit balance",
-      "freeFeature6": "30 AI credits once per account",
-      "freeFeature7": "1 cover letter",
-      "freeCta": "Get started free",
-      "proFeature1": "100 tracked jobs",
-      "proFeature2": "Kanban pipeline board",
-      "proFeature3": "10 resumes",
-      "proFeature4": "10 resume builders",
-      "proFeature5": "AI job parsing uses the shared credit balance",
-      "proFeature6": "500 AI credits per paid billing period",
-      "proFeature7": "10 cover letters in total",
-      "proFeature8": "Connect AI assistants via MCP (Claude Code, Cursor)",
+      "proPeriod": "/ month",
+      "freeCta": "Start free",
       "proCta": "Get Pro",
-      "comparison": "AI use is subject to credit, input-size and safety spending limits. Requests may stop before all credits are used. Unused Pro credits do not roll over. AI costs vary by action; the exact credit cost is shown before you start. Pro renews monthly until cancelled in Settings > Subscription > Manage Subscription or the Creem customer portal. The final price and any taxes are shown at checkout. A full refund is available on request within 14 days of the initial purchase; mandatory consumer rights are unaffected."
+      "comparison": "AI use is subject to credit, input-size and safety spending limits. Requests may stop before all credits are used. Unused Pro credits do not roll over. AI costs vary by action; the exact credit cost is shown before you start. Pro renews monthly until cancelled in Settings > Subscription > Manage Subscription or the Creem customer portal. The final price and any taxes are shown at checkout. A full refund is available on request within 14 days of the initial purchase; mandatory consumer rights are unaffected.",
+      "freeNote": "No credit card needed",
+      "proNote": "Monthly, cancel anytime",
+      "caption": "Free and Pro plans compared",
+      "included": "Included",
+      "unavailable": "Not included",
+      "no": "No",
+      "freeCredits": "{{freeCredits}} once per account (about {{freeRuns}} tailoring runs)",
+      "proCredits": "{{proCredits}} per confirmed paid billing period (about {{proRuns}} tailoring runs)",
+      "copyLimit": "Saved copies count toward your resume limits. Other AI actions use the same credits.",
+      "creditsTitle": "How credits work",
+      "creditsBody": "AI actions share credits. The cost is shown before you start. Examples include tailoring a resume ({{tailoring}} credits), drafting a cover letter ({{coverLetter}}), checking a match ({{match}}), creating an interview plan ({{interviewPlan}}), giving feedback on a practice answer ({{practiceFeedback}}) and AI parsing of a job page ({{jobParsing}}). Unused Pro credits do not roll over.",
+      "rows": {
+        "jobs": "Jobs you can track",
+        "board": "Board, list and your own stages",
+        "resumes": "Uploaded resumes",
+        "builders": "Resumes built from templates",
+        "letters": "Cover letters",
+        "credits": "AI credits",
+        "assistant": "Connect an AI assistant (Claude, ChatGPT)"
+      }
     },
     "faq": {
-      "label": "FAQ",
-      "title": "Frequently asked questions",
-      "subtitle": "Everything you need to know about tracking your job search with Cursopus.",
+      "title": "Questions people ask",
       "items": {
         "free": {
           "q": "Is Cursopus free?",
-          "a": "Yes. Free includes 25 tracked applications, 1 uploaded resume, 2 resume builders, 1 cover letter and 30 shared AI credits once per account. Pro ($24/month) includes 100 applications, 10 resumes, 10 builders, 10 cover letters in total and 500 AI credits per confirmed paid period. Credits do not roll over. AI use is subject to credit, input and safety spending limits; requests may stop before all credits are used. Costs vary by action and are shown before you start. Credits are reserved before processing and charged only for a usable result; failed operations return their reserved credits. New operations need new credits; cached results are free."
+          "a": "Yes. Free includes {{freeJobs}} tracked applications, {{freeResumes}} uploaded resume, {{freeBuilders}} built resumes, {{freeLetters}} cover letter and {{freeCredits}} AI credits once per account. Pro (${{price}}/month) includes {{proJobs}} tracked applications, {{proResumes}} uploaded resumes, {{proBuilders}} built resumes, {{proLetters}} cover letters and {{proCredits}} AI credits per confirmed paid billing period. AI actions share credits. The cost is shown before you start. Unused Pro credits do not roll over."
         },
         "what": {
           "q": "What is Cursopus and who is it for?",
-          "a": "Cursopus is a job-search workspace. Its main tool tailors your resume to a specific job: AI suggests edits and you approve each one. Around it you get a job tracker with custom stages, a resume builder and cover letter drafts. It is not a job board or recruiting service."
-        },
-        "vsCompetitors": {
-          "q": "What does Cursopus focus on?",
-          "a": "Cursopus brings your saved jobs, custom stages, resume versions, AI assistance and search analytics into a personal workspace. Compare the listed plan limits with your needs before choosing a plan."
+          "a": "Cursopus is a job-search workspace for any profession. Its main tool tailors your resume to a specific job: AI suggests edits and you approve each one. Around it you get a job tracker with your own stages, a resume builder, cover letter drafts and interview prep. It is not a job board or recruiting service."
         },
         "aiMatch": {
-          "q": "How does AI resume matching work?",
-          "a": "Cursopus sends relevant resume and job content to Anthropic Claude to compare skills, experience and requirements. Scores and suggested keywords may be inaccurate; they do not predict employer decisions. Only add information that reflects your actual experience."
+          "q": "How does the AI compare my resume with a job?",
+          "a": "Cursopus sends the relevant parts of your resume and the job to Anthropic Claude to compare skills, experience and requirements. Scores and suggested keywords may be inaccurate, and they don't predict what an employer will decide. Only add things that reflect your actual experience."
         },
         "import": {
           "q": "Can I import jobs from LinkedIn or Indeed?",
-          "a": "Import job details from supported public pages using a URL or the Chrome extension. Parsing depends on page access and structure; some pages may need manual entry. AI parsing uses the shared credit balance."
+          "a": "Import details from supported job pages with the <0>Chrome extension</0>. Review them before saving. It depends on how the page is built and whether it can be opened, so some jobs may need to be typed in. If AI parsing is needed, it costs {{jobParsing}} credits from the shared balance."
         },
         "privacy": {
           "q": "Is my job search data private?",
-          "a": "Your saved job search content belongs to your account. Requested AI features send relevant resumes, job details, letters or interview content to Anthropic. Creem processes billing, and configured analytics and error monitoring have their own data processing. See the Privacy Policy for details."
+          "a": "Your saved jobs and documents belong to your account. When you use an AI feature, the relevant resume, job details, letter or interview content is sent to Anthropic. Our payment provider handles billing, and analytics and error monitoring process their own data. See the <0>Privacy Policy</0> for details."
         },
         "install": {
           "q": "Do I need to install anything?",
-          "a": "No. Cursopus runs in your browser. Optional: install the Chrome extension to save jobs from LinkedIn, Indeed, and other boards with one click."
+          "a": "No. Cursopus runs in your browser. The optional <0>Chrome extension</0> lets you import details from supported job pages and review them before saving."
         }
-      }
+      },
+      "support": "Something else on your mind? Write to <0>{{email}}</0>."
     },
     "cta": {
-      "title": "Tailor your next application",
-      "subtitle": "Pick a job, review the suggested edits, and keep the version you approve.",
-      "button": "Create free account"
+      "title": "Add the jobs you're already applying for",
+      "subtitle": "Create a free account, save your first job and tailor your resume for it.",
+      "button": "Start free",
+      "priceLine": "Free to start. <0>{{proLink}}</0> for more jobs, resumes and AI credits."
     },
     "footer": {
       "copyright": "Cursopus. Built with ♥ for engineers.",
@@ -1278,7 +1197,16 @@
       "resourcesTitle": "Resources",
       "github": "GitHub",
       "status": "Status",
-      "featureResumeTailoring": "Resume Tailoring"
+      "featureResumeTailoring": "Resume Tailoring",
+      "about": "A job search tracker with help for resumes, cover letters and interviews.",
+      "product": "Product",
+      "resources": "Resources",
+      "legal": "Legal",
+      "landingCopyright": "© {{year}} Cursopus",
+      "landingApplications": "Application tracker",
+      "landingResumeBuilder": "Resume builder",
+      "landingResumeTailoring": "Resume tailoring",
+      "landingCoverLetters": "Cover letters"
     },
     "showcase": {
       "summaryBefore": "Frontend engineer building product interfaces.",
@@ -1327,6 +1255,150 @@
         "interviewJob": "Contoso"
       },
       "jobTitle": "Staff Engineer — Northwind"
+    },
+    "tour": {
+      "title": "Four tools for your job search, in one place",
+      "subtitle": "Track jobs, tailor your resume, write cover letters and prepare for interviews. Pick one, or watch them in turn.",
+      "label": "Cursopus features",
+      "roleDescription": "carousel",
+      "tabsLabel": "Choose a feature",
+      "pause": "Pause",
+      "play": "Play",
+      "pauseLabel": "Pause slideshow",
+      "playLabel": "Play slideshow",
+      "priceLine": "Free to start, with {{freeCredits}} AI credits. <0>{{proLink}}.</0>",
+      "track": {
+        "tab": "Track jobs",
+        "title": "Keep track of every application",
+        "description": "Save the jobs you apply for and move each one through your own stages.",
+        "point1": "Board or list view, whichever suits you",
+        "point2": "Import details from supported job pages with the Chrome extension. Review them before saving.",
+        "point3": "Notes, a reminder date and the resume you sent",
+        "more": "More about the job tracker"
+      },
+      "tailor": {
+        "tab": "Tailor resume",
+        "title": "Fit your resume to each job before you apply",
+        "description": "A match check shows what the job asks for that your resume doesn't show yet. Then AI suggests edits, and you keep or skip each one.",
+        "point1": "Your original resume stays as it is",
+        "point2": "Tailored copies are saved in Resumes, linked to the job",
+        "point3": "Build from a template and download a PDF, or upload yours",
+        "more": "More about resume tailoring"
+      },
+      "write": {
+        "tab": "Cover letter",
+        "title": "Get a cover letter draft for each job",
+        "description": "AI drafts a letter from the job description and your resume. You edit it in your own words.",
+        "point1": "Saved with the job it was written for",
+        "point2": "Start from a draft, not a blank page",
+        "more": "More about cover letters"
+      },
+      "prepare": {
+        "tab": "Interview prep",
+        "title": "Practice before the interview",
+        "description": "Likely questions for the job, room for your practice answers and AI feedback on each one.",
+        "point1": "Likely questions are AI guesses, not the company's own list",
+        "point2": "Feedback on each practice answer"
+      }
+    },
+    "pictures": {
+      "board": {
+        "label": "Example board with jobs in Saved, Applied, Interview and Offer.",
+        "title": "My job search",
+        "list": "List",
+        "board": "Board",
+        "saved": "Saved",
+        "applied": "Applied",
+        "interview": "Interview",
+        "offer": "Offer",
+        "cook": "Line Cook",
+        "receptionist": "Receptionist",
+        "teller": "Bank Teller",
+        "driver": "Delivery Driver",
+        "sales": "Sales Associate",
+        "nurse": "Registered Nurse",
+        "teacher": "Primary School Teacher",
+        "note": "Note: part time?",
+        "appliedDate": "Applied Dec 14",
+        "reminder": "Reminder Dec 29"
+      },
+      "match": {
+        "label": "Example match check for a Store Manager job at Northside Market: what the job asks for, and which of those your resume already shows.",
+        "title": "Match check",
+        "job": "Store Manager, Northside Market",
+        "example": "Example",
+        "requirement": "The job asks for",
+        "resume": "Your resume",
+        "scheduling": "Staff scheduling",
+        "stock": "Stock control",
+        "budget": "Budget reports",
+        "safety": "Health and safety",
+        "present": "Shows it",
+        "missing": "Not mentioned",
+        "guidance": "Add these only if they're true for you. This is guidance, not a hiring prediction.",
+        "action": "Tailor resume for this job"
+      },
+      "letter": {
+        "label": "Example cover letter draft for a Marketing Coordinator job at Bloom and Co, shown beside the job.",
+        "job": "Marketing Coordinator",
+        "stage": "Stage",
+        "applied": "Applied",
+        "resume": "Resume",
+        "tailored": "Tailored copy",
+        "note": "Note",
+        "noteText": "They mention seasonal campaigns",
+        "title": "Cover letter",
+        "draft": "Draft",
+        "greeting": "Dear Bloom & Co team,",
+        "body": "I'm applying for the Marketing Coordinator role. For three years I have planned the newsletter and social posts for a garden centre and <0>ran in-store sign-up weeks for our mailing list</0>.",
+        "closing": "Seasonal campaigns are the part of the job I enjoy most."
+      },
+      "interview": {
+        "label": "Example interview prep for a Customer Success Lead job at Parcelly: a likely question, a practice answer and AI feedback.",
+        "title": "Interview prep",
+        "job": "Customer Success Lead, Parcelly",
+        "likely": "Likely questions",
+        "question": "Tell us about a customer who was unhappy and how you handled it.",
+        "answerLabel": "Your practice answer",
+        "answer": "A customer's parcel was lost twice. I called them, sent a replacement the same day and checked in a week later.",
+        "feedbackLabel": "Feedback",
+        "feedback": "Good, specific example. Say what changed for the customer afterwards, for example whether they stayed with you."
+      }
+    },
+    "extras": {
+      "title": "Also in Cursopus",
+      "browser": {
+        "title": "Works in your browser",
+        "description": "Nothing to install. The Chrome extension is optional."
+      },
+      "progress": {
+        "title": "Progress by stage",
+        "description": "See how many applications sit at each stage."
+      },
+      "assistant": {
+        "title": "Claude and ChatGPT",
+        "description": "If you use an AI assistant, connect it to your Cursopus account on Pro."
+      }
+    },
+    "limits": {
+      "title": "What the AI doesn't do",
+      "find": {
+        "title": "It doesn't find jobs for you",
+        "description": "You find jobs wherever you like and save them here."
+      },
+      "apply": {
+        "title": "It doesn't apply for you",
+        "description": "You decide where to apply and send it yourself."
+      },
+      "edit": {
+        "title": "It doesn't change your resume without your OK",
+        "description": "Every edit waits for you to keep it or skip it."
+      }
+    },
+    "schema": {
+      "description": "Tailor your resume to each job, review every suggested edit, track applications, draft cover letters and prepare for interviews.",
+      "freeOffer": "{{freeCredits}} AI credits once per account. Resource limits apply.",
+      "proOffer": "Monthly subscription with {{proCredits}} AI credits per confirmed paid billing period. Unused Pro credits do not roll over. Usage and safety limits apply."
     }
   },
   "onboarding": {

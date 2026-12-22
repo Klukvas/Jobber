@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { HomeNavbar } from "../HomeNavbar";
 
 vi.mock("react-i18next", () => ({
@@ -16,12 +16,16 @@ vi.mock("react-router-dom", () => ({
     children,
     to,
     className,
+    onClick,
+    "aria-label": ariaLabel,
   }: {
     children: React.ReactNode;
     to: string;
     className?: string;
+    onClick?: () => void;
+    "aria-label"?: string;
   }) => (
-    <a href={to} className={className}>
+    <a href={to} className={className} onClick={onClick} aria-label={ariaLabel}>
       {children}
     </a>
   ),
@@ -512,5 +516,126 @@ describe("HomeNavbar — anchor scrolling from the mobile menu", () => {
     expect(scrollTo).toHaveBeenCalledWith(
       expect.objectContaining({ top: FAQ_TOP - ROW_HEIGHT }),
     );
+  });
+});
+
+describe("HomeNavbar landing variant", () => {
+  const props = {
+    isAuthenticated: false,
+    onLogin: vi.fn(),
+    onRegister: vi.fn(),
+    onGoPlatform: vi.fn(),
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("links the brand and the three anchors to Home sections", () => {
+    render(<HomeNavbar {...props} variant="landing" />);
+    const nav = screen.getByTestId("landing-nav");
+    expect(screen.getByRole("link", { name: "home.nav.home" })).toHaveAttribute(
+      "href",
+      "/#top",
+    );
+    for (const [label, href] of [
+      ["home.nav.features", "/#how-it-works"],
+      ["home.nav.pricing", "/#pricing"],
+      ["home.nav.faq", "/#faq"],
+    ]) {
+      const link = within(nav).getAllByRole("link", { name: label })[0];
+      expect(link).toHaveAttribute("href", href);
+    }
+  });
+
+  it("has no theme toggle and no features dropdown", () => {
+    render(<HomeNavbar {...props} variant="landing" />);
+    expect(screen.queryByLabelText("settings.switchToLight")).toBeNull();
+    expect(screen.queryByLabelText("settings.switchToDark")).toBeNull();
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("keeps Start free visible outside the mobile menu", () => {
+    render(<HomeNavbar {...props} variant="landing" />);
+    const cta = screen.getByTestId("landing-mobile-cta");
+    expect(cta).toHaveTextContent("home.hero.cta");
+  });
+
+  it("registers from the persistent mobile CTA after focusing the menu trigger", () => {
+    render(<HomeNavbar {...props} variant="landing" />);
+    fireEvent.click(screen.getByTestId("landing-mobile-cta"));
+    expect(props.onRegister).toHaveBeenCalledOnce();
+    expect(screen.getByTestId("landing-menu-toggle")).toHaveFocus();
+  });
+
+  it("opens login from the menu and leaves focus on the trigger", () => {
+    render(<HomeNavbar {...props} variant="landing" />);
+    const toggle = screen.getByTestId("landing-menu-toggle");
+    expect(toggle).toHaveAttribute("aria-controls", "home-mobile-menu");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const menu = document.getElementById("home-mobile-menu")!;
+    fireEvent.click(within(menu).getByText("home.nav.login"));
+    expect(props.onLogin).toHaveBeenCalledOnce();
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveFocus();
+  });
+
+  it("closes the menu on Escape and returns focus to the trigger", () => {
+    render(<HomeNavbar {...props} variant="landing" />);
+    const toggle = screen.getByTestId("landing-menu-toggle");
+    fireEvent.click(toggle);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveFocus();
+  });
+
+  it("collapses the menu when an anchor is chosen", () => {
+    render(<HomeNavbar {...props} variant="landing" />);
+    const toggle = screen.getByTestId("landing-menu-toggle");
+    fireEvent.click(toggle);
+    const menu = document.getElementById("home-mobile-menu")!;
+    fireEvent.click(within(menu).getByText("home.nav.pricing"));
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("collapses an open menu on Start free and on the brand link", () => {
+    render(<HomeNavbar {...props} variant="landing" />);
+    const toggle = screen.getByTestId("landing-menu-toggle");
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByTestId("landing-mobile-cta"));
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole("link", { name: "home.nav.home" }));
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("collapses the menu when keyboard focus leaves the header", () => {
+    render(
+      <>
+        <HomeNavbar {...props} variant="landing" />
+        <button type="button">page content</button>
+      </>,
+    );
+    const toggle = screen.getByTestId("landing-menu-toggle");
+    fireEvent.click(toggle);
+    fireEvent.blur(screen.getByTestId("landing-nav"), {
+      relatedTarget: screen.getByText("page content"),
+    });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("offers Go to Platform and no login when signed in", () => {
+    render(<HomeNavbar {...props} isAuthenticated variant="landing" />);
+    expect(screen.queryByText("home.nav.login")).toBeNull();
+    fireEvent.click(screen.getByTestId("landing-mobile-cta"));
+    expect(props.onGoPlatform).toHaveBeenCalledOnce();
+  });
+
+  it("publishes the header row height as the top inset", () => {
+    render(<HomeNavbar {...props} variant="landing" />);
+    expect(
+      document.documentElement.style.getPropertyValue("--app-top-inset"),
+    ).not.toBe("");
   });
 });

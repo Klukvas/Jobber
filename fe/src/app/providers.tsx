@@ -8,9 +8,13 @@ import { useEffect, useSyncExternalStore } from "react";
 import { useThemeStore } from "@/stores/themeStore";
 import { AuthProvider } from "./providers/AuthProvider";
 import { GlobalErrorBoundary } from "@/shared/ui/GlobalErrorBoundary";
-import { CookieConsent } from "@/shared/ui/CookieConsent";
+import { ConsentHost } from "@/shared/ui/CookieConsent";
+import { isHomeSurface } from "./landingBodyClass";
 import { Toaster } from "sonner";
 import { getQueryClient } from "@/shared/lib/queryClient";
+
+// Written by the Home page (JsonLd, FaqJsonLd) and baked into its prerender.
+const HOME_JSON_LD_IDS = ["jobber-jsonld", "jobber-faq-jsonld"] as const;
 
 export function Providers() {
   // Subscribe outside RouterProvider so print navigation also unmounts overlays
@@ -24,7 +28,21 @@ export function Providers() {
     () => router.state.location.key,
   );
   const isResumePrint = pathname.replace(/\/$/, "") === "/print/resume";
+  const homeSurface = isHomeSurface(pathname);
   const theme = useThemeStore((state) => state.theme);
+
+  // The prerendered Home page is also the SPA fallback, so its structured data
+  // is in the document on every direct load. It describes Home only: drop it
+  // from any other route. Owned here rather than in RootLayout because the
+  // print route is a sibling of it and can be the first thing loaded.
+  useEffect(() => {
+    if (homeSurface) return;
+    for (const id of HOME_JSON_LD_IDS) {
+      document
+        .querySelectorAll(`script#${id}`)
+        .forEach((script) => script.remove());
+    }
+  }, [homeSurface, pathname]);
 
   useEffect(() => {
     const root = window.document.documentElement;
@@ -37,14 +55,15 @@ export function Providers() {
       <I18nextProvider i18n={i18n}>
         <QueryClientProvider client={getQueryClient()}>
           <AuthProvider>
-            <RouterProvider router={router} />
-            {!isResumePrint && (
-              <>
-                <Toaster position="top-right" richColors closeButton />
-                <CookieConsent />
-                <AICreditConfirmation originKey={originKey} />
-              </>
-            )}
+            <ConsentHost homeSurface={homeSurface} print={isResumePrint}>
+              <RouterProvider router={router} />
+              {!isResumePrint && (
+                <>
+                  <Toaster position="top-right" richColors closeButton />
+                  <AICreditConfirmation originKey={originKey} />
+                </>
+              )}
+            </ConsentHost>
           </AuthProvider>
         </QueryClientProvider>
       </I18nextProvider>

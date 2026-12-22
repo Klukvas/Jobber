@@ -1,4 +1,10 @@
-import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import {
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type RefObject,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -18,6 +24,7 @@ import { LanguageSwitcher } from "@/shared/ui/LanguageSwitcher";
 import { useThemeStore } from "@/stores/themeStore";
 import { TOP_INSET_VAR, scrollToSection } from "@/shared/lib/scrollToSection";
 import { TAP_TARGET_ICON } from "@/shared/ui/tapTarget";
+import { LANDING_CTA_CLASS } from "./HeroSection";
 
 interface HomeNavbarProps {
   readonly isAuthenticated: boolean;
@@ -25,6 +32,8 @@ interface HomeNavbarProps {
   readonly onRegister: () => void;
   readonly onGoPlatform: () => void;
   readonly darkHero?: boolean;
+  /** `landing` is the light Home header; every other page keeps `default`. */
+  readonly variant?: "default" | "landing";
 }
 
 /**
@@ -83,7 +92,272 @@ const FEATURE_LINKS = [
   { key: "coverLetters", to: "/features/cover-letters", Icon: Mail },
 ] as const;
 
-export function HomeNavbar({
+/**
+ * Publishes the header row's measured height as the top inset, so anchor
+ * scrolling lands a section below the header and the browser's own scrolling
+ * (native #hash jumps, focus moves) gets the same clearance.
+ *
+ * What is measured is the *row*, not the whole `<nav>`: an expanded mobile
+ * menu is a panel inside the same element, and every navigation that uses the
+ * inset collapses it first, so publishing its open height would align targets
+ * against a header that is already gone by the time the scroll runs.
+ */
+function useTopInset(barRef: RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+
+    const root = document.documentElement;
+    const previous = root.style.getPropertyValue(TOP_INSET_VAR);
+
+    const publishHeight = () => {
+      root.style.setProperty(TOP_INSET_VAR, `${bar.offsetHeight}px`);
+    };
+    publishHeight();
+
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(publishHeight);
+    observer?.observe(bar);
+    window.addEventListener("resize", publishHeight);
+
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", publishHeight);
+      if (previous) {
+        root.style.setProperty(TOP_INSET_VAR, previous);
+      } else {
+        root.style.removeProperty(TOP_INSET_VAR);
+      }
+    };
+  }, [barRef]);
+}
+
+const LANDING_FOCUS =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+
+const LANDING_LINK =
+  `inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-base text-[hsl(var(--landing-ink-secondary))] ` +
+  `transition-colors hover:text-foreground ${LANDING_FOCUS}`;
+
+const LANDING_HEADER_CTA = `${LANDING_CTA_CLASS} min-h-11 px-4 text-[15px] max-[560px]:w-auto`;
+
+const LANDING_ANCHORS = [
+  { id: "how-it-works", labelKey: "home.nav.features" },
+  { id: "pricing", labelKey: "home.nav.pricing" },
+  { id: "faq", labelKey: "home.nav.faq" },
+] as const;
+
+// Inline in the mobile menu: a dropdown would be clipped by the scrolling panel.
+const MOBILE_LANGUAGES = [
+  { code: "en", label: "EN" },
+  { code: "ru", label: "RU" },
+  { code: "uk", label: "UK" },
+] as const;
+
+function LandingNavbar({
+  isAuthenticated,
+  onLogin,
+  onRegister,
+  onGoPlatform,
+}: Omit<HomeNavbarProps, "variant" | "darkHero">) {
+  const { t, i18n } = useTranslation();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const barRef = useRef<HTMLDivElement>(null);
+  const menuToggleRef = useRef<HTMLButtonElement>(null);
+  useTopInset(barRef);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setMenuOpen(false);
+      menuToggleRef.current?.focus({ preventScroll: true });
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [menuOpen]);
+
+  // The dialog these open restores focus to whatever opened it. The menu row
+  // that was clicked is about to unmount (and Safari does not focus a button
+  // on click), so the persistent trigger takes focus first and is what the
+  // dialog remembers.
+  const openFromMenu = (action: () => void) => {
+    menuToggleRef.current?.focus({ preventScroll: true });
+    setMenuOpen(false);
+    action();
+  };
+
+  const openFromMobileCta = (action: () => void) => {
+    menuToggleRef.current?.focus({ preventScroll: true });
+    setMenuOpen(false);
+    action();
+  };
+
+  const ctaLabel = isAuthenticated
+    ? t("home.hero.ctaGoPlatform")
+    : t("home.hero.cta");
+  const primaryAction = isAuthenticated ? onGoPlatform : onRegister;
+
+  return (
+    <>
+      {/* Fixed rather than sticky, with a spacer: focusing a sticky control
+        (the dialog hands focus back to the menu toggle) makes Chrome scroll the
+        page to the control's unstuck position. */}
+      <div aria-hidden="true" className="h-[68px] shrink-0" />
+      <header
+        data-testid="landing-nav"
+        onBlur={(event) => {
+          // Keyboard focus moving past the header would otherwise land on page
+          // content hidden behind the open panel.
+          if (menuOpen && !event.currentTarget.contains(event.relatedTarget)) {
+            setMenuOpen(false);
+          }
+        }}
+        className="fixed inset-x-0 top-0 z-40 border-b border-[hsl(var(--landing-line-soft))] bg-background/95 backdrop-blur"
+      >
+        <div
+          ref={barRef}
+          className="mx-auto flex h-[68px] max-w-[1180px] items-center gap-9 px-6 max-md:gap-2 max-[420px]:px-4"
+        >
+          <Link
+            to="/#top"
+            aria-label={t("home.nav.home")}
+            onClick={() => setMenuOpen(false)}
+            className={`inline-flex min-h-11 min-w-11 shrink-0 items-center gap-2.5 rounded-md text-[19px] font-bold ${LANDING_FOCUS}`}
+          >
+            <LogoMark className="h-[30px] w-[30px] shrink-0" />
+            {/* The wordmark gives way first on the narrowest phones, where a
+                longer Start free label and the 44px toggle need the room. */}
+            <span className="max-[379px]:sr-only">Cursopus</span>
+          </Link>
+
+          <nav aria-label={t("home.nav.main")} className="hidden gap-7 md:flex">
+            {LANDING_ANCHORS.map(({ id, labelKey }) => (
+              <Link key={id} to={`/#${id}`} className={LANDING_LINK}>
+                {t(labelKey)}
+              </Link>
+            ))}
+          </nav>
+
+          <div className="ml-auto hidden items-center gap-4 md:flex">
+            <LanguageSwitcher
+              iconSize="sm"
+              className="[@media(pointer:coarse)]:!h-11 [@media(pointer:coarse)]:!w-11"
+            />
+            {!isAuthenticated && (
+              <button type="button" onClick={onLogin} className={LANDING_LINK}>
+                {t("home.nav.login")}
+              </button>
+            )}
+            <Button className={LANDING_HEADER_CTA} onClick={primaryAction}>
+              {ctaLabel}
+            </Button>
+          </div>
+
+          <Button
+            data-testid="landing-mobile-cta"
+            className={`${LANDING_HEADER_CTA} ml-auto min-w-0 max-[420px]:px-3 max-[420px]:text-sm md:hidden`}
+            onClick={() => openFromMobileCta(primaryAction)}
+          >
+            {ctaLabel}
+          </Button>
+          <Button
+            ref={menuToggleRef}
+            data-testid="landing-menu-toggle"
+            variant="ghost"
+            size="icon"
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-label={
+              menuOpen ? t("home.nav.closeMenu") : t("common.openMenu")
+            }
+            aria-expanded={menuOpen}
+            aria-controls={MOBILE_MENU_ID}
+            className="h-11 w-11 shrink-0 md:hidden"
+          >
+            {menuOpen ? (
+              <X className="h-5 w-5" />
+            ) : (
+              <Menu className="h-5 w-5" />
+            )}
+          </Button>
+        </div>
+
+        {/* Present in both states so the toggle's aria-controls resolves. */}
+        <div
+          id={MOBILE_MENU_ID}
+          hidden={!menuOpen}
+          className="max-h-[calc(100dvh-68px)] overflow-y-auto border-t border-[hsl(var(--landing-line-soft))] bg-background px-6 pb-6 pt-3 md:hidden"
+        >
+          {menuOpen && (
+            <>
+              <nav aria-label={t("home.nav.mobile")}>
+                {LANDING_ANCHORS.map(({ id, labelKey }) => (
+                  <Link
+                    key={id}
+                    to={`/#${id}`}
+                    onClick={() => setMenuOpen(false)}
+                    className={`flex min-h-11 items-center border-b border-[hsl(var(--landing-line-soft))] py-3 text-lg font-medium ${LANDING_FOCUS}`}
+                  >
+                    {t(labelKey)}
+                  </Link>
+                ))}
+                {!isAuthenticated && (
+                  <button
+                    type="button"
+                    onClick={() => openFromMenu(onLogin)}
+                    className={`flex min-h-11 w-full items-center border-b border-[hsl(var(--landing-line-soft))] py-3 text-left text-lg font-medium ${LANDING_FOCUS}`}
+                  >
+                    {t("home.nav.login")}
+                  </button>
+                )}
+              </nav>
+              <div
+                role="group"
+                aria-label={t("common.changeLanguage")}
+                className="mt-4 flex gap-2"
+              >
+                {MOBILE_LANGUAGES.map(({ code, label }) => (
+                  <button
+                    key={code}
+                    type="button"
+                    lang={code}
+                    aria-current={i18n.language === code ? "true" : undefined}
+                    onClick={() => i18n.changeLanguage(code)}
+                    className={`min-h-11 min-w-11 rounded-lg px-4 text-[15px] ${LANDING_FOCUS} ${
+                      i18n.language === code
+                        ? "bg-[hsl(var(--landing-lime-tint))] font-semibold"
+                        : "shadow-[inset_0_0_0_1px_hsl(var(--border))]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </header>
+    </>
+  );
+}
+
+export function HomeNavbar(props: HomeNavbarProps) {
+  if (props.variant === "landing") {
+    return (
+      <LandingNavbar
+        isAuthenticated={props.isAuthenticated}
+        onLogin={props.onLogin}
+        onRegister={props.onRegister}
+        onGoPlatform={props.onGoPlatform}
+      />
+    );
+  }
+  return <DefaultNavbar {...props} />;
+}
+
+function DefaultNavbar({
   isAuthenticated,
   onLogin,
   onRegister,
@@ -118,49 +392,7 @@ export function HomeNavbar({
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // The navbar is fixed, so it hides the top stripe of the viewport the same
-  // way the consent banner hides the bottom one. Publishing its measured height
-  // lets anchor scrolling land a section *below* it instead of under it, and
-  // gives the browser's own scrolling (native #hash jumps, focus moves) the
-  // same clearance through scroll-padding-top. Measured rather than hard-coded:
-  // the row grows when a language wraps onto a second line.
-  //
-  // What is measured is the *row*, not the whole `<nav>`. The expanded mobile
-  // menu is a panel inside the same element, and every navigation that uses
-  // this inset collapses that panel first: publishing the open height meant
-  // `#faq` was aligned against a 300-400px navbar that was already gone by the
-  // time the scroll ran, and the section landed that far down the viewport.
-  // The panel is also irrelevant to the browser's own scroll-padding, which
-  // only ever applies with the menu shut.
-  useEffect(() => {
-    const bar = navBarRef.current;
-    if (!bar) return;
-
-    const root = document.documentElement;
-    const previous = root.style.getPropertyValue(TOP_INSET_VAR);
-
-    const publishHeight = () => {
-      root.style.setProperty(TOP_INSET_VAR, `${bar.offsetHeight}px`);
-    };
-    publishHeight();
-
-    const observer =
-      typeof ResizeObserver === "undefined"
-        ? null
-        : new ResizeObserver(publishHeight);
-    observer?.observe(bar);
-    window.addEventListener("resize", publishHeight);
-
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener("resize", publishHeight);
-      if (previous) {
-        root.style.setProperty(TOP_INSET_VAR, previous);
-      } else {
-        root.style.removeProperty(TOP_INSET_VAR);
-      }
-    };
-  }, []);
+  useTopInset(navBarRef);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {

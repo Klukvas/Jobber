@@ -14,6 +14,16 @@ import { getAuthModalRoute } from "@/features/auth/authModalRoutes";
 export const LANDING_BODY_CLASS = "landing-page";
 
 /**
+ * Whether a path shows the Home page itself: the root and the three auth-modal
+ * routes drawn over it. `/pricing` shares the landing body class but is a
+ * different page, so it is not a Home surface.
+ */
+export function isHomeSurface(pathname: string): boolean {
+  const path = pathname.replace(/\/+$/, "");
+  return path === "" || !!getAuthModalRoute(path);
+}
+
+/**
  * Whether a path is drawn with the landing presentation.
  *
  * The landing page and the three auth-modal routes over it are one page, so
@@ -21,7 +31,7 @@ export const LANDING_BODY_CLASS = "landing-page";
  */
 export function isLandingPath(pathname: string): boolean {
   const path = pathname.replace(/\/+$/, "");
-  return path === "" || path === "/pricing" || !!getAuthModalRoute(path);
+  return isHomeSurface(path) || path === "/pricing";
 }
 
 /**
