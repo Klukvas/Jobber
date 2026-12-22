@@ -1,8 +1,12 @@
 package model
 
 import (
+	"errors"
 	"time"
 )
+
+// ErrInvalidRefreshToken indicates an invalid, expired or revoked refresh token.
+var ErrInvalidRefreshToken = errors.New("invalid refresh token")
 
 // RefreshToken represents a refresh token in the database
 type RefreshToken struct {

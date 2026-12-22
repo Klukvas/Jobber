@@ -57,8 +57,12 @@ func authToken(t *testing.T, userID string) string {
 	return "Bearer " + token
 }
 
-// doRequest performs an HTTP request against the test server.
-func doRequest(t *testing.T, method, path string, body interface{}, token string) *http.Response {
+func withoutOrigin(req *http.Request) {
+	req.Header.Del("Origin")
+}
+
+// doRequest defaults to a trusted web request. Options can override or remove headers.
+func doRequest(t *testing.T, method, path string, body interface{}, token string, options ...func(*http.Request)) *http.Response {
 	t.Helper()
 	var bodyReader io.Reader
 	if body != nil {
@@ -69,9 +73,13 @@ func doRequest(t *testing.T, method, path string, body interface{}, token string
 
 	req, err := http.NewRequest(method, serverURL+path, bodyReader)
 	require.NoError(t, err)
+	req.Header.Set("Origin", webOrigin)
 	req.Header.Set("Content-Type", "application/json")
 	if token != "" {
 		req.Header.Set("Authorization", token)
+	}
+	for _, option := range options {
+		option(req)
 	}
 
 	resp, err := http.DefaultClient.Do(req)

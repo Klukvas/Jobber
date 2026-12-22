@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation } from "@tanstack/react-query";
 import { authService } from "@/services/authService";
@@ -42,6 +42,12 @@ function ModalContent({
   const [newPassword, setNewPassword] = useState("");
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    if (step === "done") {
+      document.getElementById(AUTH_DIALOG_TITLE_IDS.forgotPassword)?.focus();
+    }
+  }, [step]);
+
   const forgotMutation = useMutation({
     mutationFn: authService.forgotPassword,
     onSuccess: () => setStep("code"),
@@ -57,14 +63,16 @@ function ModalContent({
     mutationFn: authService.resetPassword,
     onSuccess: () => setStep("done"),
     onError: (err: ApiError) => {
-      if (err.code === "TOO_MANY_ATTEMPTS") {
-        setError(t("auth.tooManyAttempts"));
+      if (err.status >= 500 && err.status < 600) {
+        setError("common.serverError");
+      } else if (err.code === "TOO_MANY_ATTEMPTS") {
+        setError("auth.tooManyAttempts");
       } else if (err.code === "PASSWORD_TOO_LONG") {
         // The client check below normally catches this first; the mapping is
         // here so a rejected password never reads as a bad code.
-        setError(t("errors.passwordTooLong"));
+        setError("errors.passwordTooLong");
       } else {
-        setError(t("auth.invalidCode"));
+        setError("auth.invalidCode");
       }
     },
   });
@@ -74,7 +82,7 @@ function ModalContent({
     setError("");
 
     if (!email || !/\S+@\S+\.\S+/.test(email)) {
-      setError(t("errors.invalidEmail"));
+      setError("errors.invalidEmail");
       return;
     }
 
@@ -86,21 +94,21 @@ function ModalContent({
     setError("");
 
     if (code.length !== 6) {
-      setError(t("auth.invalidCode"));
+      setError("auth.invalidCode");
       return;
     }
 
     // Code points, like the server: `.length` counts UTF-16 units and reads
     // four emoji as eight characters.
     if (passwordCharLength(newPassword) < MIN_PASSWORD_CHARS) {
-      setError(t("errors.passwordTooShort"));
+      setError("errors.passwordTooShort");
       return;
     }
 
     // bcrypt's limit is in bytes: 40 Cyrillic characters are 80 bytes and
     // would be refused by the server after a pointless round-trip.
     if (passwordByteLength(newPassword) > MAX_PASSWORD_BYTES) {
-      setError(t("errors.passwordTooLong"));
+      setError("errors.passwordTooLong");
       return;
     }
 
@@ -113,7 +121,8 @@ function ModalContent({
         <DialogHeader>
           <DialogTitle
             id={AUTH_DIALOG_TITLE_IDS.forgotPassword}
-            className="text-2xl font-bold"
+            tabIndex={-1}
+            className="w-fit max-w-[calc(100%-4rem)] self-center text-2xl font-bold sm:self-start"
           >
             {t("auth.passwordResetDone")}
           </DialogTitle>
@@ -160,7 +169,7 @@ function ModalContent({
               maxLength={6}
               autoFocus
               className="text-center text-2xl font-mono tracking-[0.3em]"
-              aria-invalid={!!error}
+              aria-invalid={error === "auth.invalidCode"}
             />
           </div>
           <div className="space-y-2">
@@ -174,7 +183,7 @@ function ModalContent({
           </div>
           {error && (
             <p role="alert" className="text-sm text-destructive">
-              {error}
+              {t(error)}
             </p>
           )}
           <Button
@@ -183,7 +192,7 @@ function ModalContent({
             disabled={resetMutation.isPending || code.length !== 6}
           >
             {resetMutation.isPending ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 mr-2 animate-spin motion-reduce:animate-none" />
             ) : null}
             {t("auth.resetPassword")}
           </Button>
@@ -202,7 +211,7 @@ function ModalContent({
                   disabled={resend.isDisabled}
                 >
                   {resend.isPending ? (
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin motion-reduce:animate-none" />
                   ) : null}
                   {resend.cooldown > 0
                     ? t("auth.resendCodeCooldown", {
@@ -265,7 +274,7 @@ function ModalContent({
             />
             {error && (
               <p role="alert" className="text-sm text-destructive">
-                {error}
+                {t(error)}
               </p>
             )}
           </div>
@@ -277,7 +286,7 @@ function ModalContent({
             disabled={forgotMutation.isPending}
           >
             {forgotMutation.isPending ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 mr-2 animate-spin motion-reduce:animate-none" />
             ) : null}
             {t("auth.sendResetCode")}
           </Button>

@@ -337,3 +337,20 @@ func TestPasswordResetEmail_WithoutDeepLink(t *testing.T) {
 		}
 	}
 }
+
+func TestPasswordResetEmail_RevocationNotice(t *testing.T) {
+	for locale, phrases := range map[string][]string{
+		"en": {"all devices within 15 minutes", "revokes your API tokens", "disconnects your MCP clients"},
+		"ru": {"на всех устройствах", "15 минут", "отзовём API-токены", "отключим MCP-клиенты"},
+		"uk": {"на всіх пристроях", "15 хвилин", "відкличемо API-токени", "відключимо MCP-клієнти"},
+	} {
+		t.Run(locale, func(t *testing.T) {
+			html := passwordResetEmail("123456", locale, "").HTML
+			for _, phrase := range phrases {
+				if !strings.Contains(html, phrase) {
+					t.Errorf("missing reset notice %q", phrase)
+				}
+			}
+		})
+	}
+}

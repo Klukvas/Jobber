@@ -62,7 +62,13 @@ it("logout ends local requests before waiting for the server", async () => {
   const { useAuthStore } = await import("@/stores/authStore");
   useAuthStore.getState().setAuth(user("a"));
   const { authService } = await import("../authService");
-  const fetch = vi.fn(async () => response());
+  const fetch = vi.fn(async (request: Request) => {
+    expect(request.url).toBe("http://api.test/api/v1/auth/logout");
+    expect(request.method).toBe("POST");
+    expect(request.headers.get("content-type")).toBe("application/json");
+    expect(await request.clone().text()).toBe("{}");
+    return response();
+  });
   vi.stubGlobal("fetch", fetch);
   const pending = authService.logout();
   expect(useAuthStore.getState().isAuthenticated).toBe(false);

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/andreypavlenko/jobber/internal/platform/auth"
 	"github.com/andreypavlenko/jobber/internal/platform/email"
+	httpPlatform "github.com/andreypavlenko/jobber/internal/platform/http"
 	authModel "github.com/andreypavlenko/jobber/modules/auth/model"
 	"github.com/andreypavlenko/jobber/modules/auth/service"
 	userModel "github.com/andreypavlenko/jobber/modules/users/model"
@@ -88,17 +90,17 @@ func (m *MockUserRepository) UpdatePasswordHash(ctx context.Context, userID, has
 
 // MockRefreshTokenRepository implements authPorts.RefreshTokenRepository
 type MockRefreshTokenRepository struct {
-	CreateFunc           func(ctx context.Context, token *authModel.RefreshToken) error
+	CreateForLoginFunc   func(ctx context.Context, verifiedHash string, token *authModel.RefreshToken) error
 	GetByTokenHashFunc   func(ctx context.Context, tokenHash string) (*authModel.RefreshToken, error)
 	RevokeFunc           func(ctx context.Context, tokenHash string) error
-	RevokeIfValidFunc    func(ctx context.Context, tokenHash string) (bool, error)
+	RotateFunc           func(ctx context.Context, oldHash string, token *authModel.RefreshToken) error
 	RevokeAllForUserFunc func(ctx context.Context, userID string) error
 	DeleteExpiredFunc    func(ctx context.Context) error
 }
 
-func (m *MockRefreshTokenRepository) Create(ctx context.Context, token *authModel.RefreshToken) error {
-	if m.CreateFunc != nil {
-		return m.CreateFunc(ctx, token)
+func (m *MockRefreshTokenRepository) CreateForLogin(ctx context.Context, verifiedHash string, token *authModel.RefreshToken) error {
+	if m.CreateForLoginFunc != nil {
+		return m.CreateForLoginFunc(ctx, verifiedHash, token)
 	}
 	return nil
 }
@@ -117,11 +119,11 @@ func (m *MockRefreshTokenRepository) Revoke(ctx context.Context, tokenHash strin
 	return nil
 }
 
-func (m *MockRefreshTokenRepository) RevokeIfValid(ctx context.Context, tokenHash string) (bool, error) {
-	if m.RevokeIfValidFunc != nil {
-		return m.RevokeIfValidFunc(ctx, tokenHash)
+func (m *MockRefreshTokenRepository) Rotate(ctx context.Context, oldHash string, token *authModel.RefreshToken) error {
+	if m.RotateFunc != nil {
+		return m.RotateFunc(ctx, oldHash, token)
 	}
-	return true, nil
+	return nil
 }
 
 func (m *MockRefreshTokenRepository) RevokeAllForUser(ctx context.Context, userID string) error {
@@ -195,7 +197,7 @@ type MockPasswordResetRepository struct {
 	CreateFunc            func(ctx context.Context, token *authModel.PasswordResetToken) error
 	GetActiveForUserFunc  func(ctx context.Context, userID string) (*authModel.PasswordResetToken, error)
 	IncrementAttemptsFunc func(ctx context.Context, id string, maxAttempts int) (int, error)
-	MarkUsedFunc          func(ctx context.Context, id string) error
+	CompleteResetFunc     func(ctx context.Context, userID, tokenID, code, hash string) error
 	DeleteForUserFunc     func(ctx context.Context, userID string) error
 	DeleteExpiredFunc     func(ctx context.Context) error
 }
@@ -221,9 +223,9 @@ func (m *MockPasswordResetRepository) IncrementAttempts(ctx context.Context, id 
 	return 1, nil
 }
 
-func (m *MockPasswordResetRepository) MarkUsed(ctx context.Context, id string) error {
-	if m.MarkUsedFunc != nil {
-		return m.MarkUsedFunc(ctx, id)
+func (m *MockPasswordResetRepository) CompleteReset(ctx context.Context, userID, tokenID, code, hash string) error {
+	if m.CompleteResetFunc != nil {
+		return m.CompleteResetFunc(ctx, userID, tokenID, code, hash)
 	}
 	return nil
 }
@@ -386,7 +388,7 @@ func TestAuthHandler_Login(t *testing.T) {
 		}
 
 		mockTokenRepo := &MockRefreshTokenRepository{
-			CreateFunc: func(ctx context.Context, token *authModel.RefreshToken) error {
+			CreateForLoginFunc: func(ctx context.Context, hash string, token *authModel.RefreshToken) error {
 				return nil
 			},
 		}
@@ -740,9 +742,6 @@ func TestAuthHandler_ResetPassword(t *testing.T) {
 			GetByEmailFunc: func(ctx context.Context, email string) (*userModel.User, error) {
 				return user, nil
 			},
-			UpdatePasswordHashFunc: func(ctx context.Context, userID, hash string) error {
-				return nil
-			},
 		}
 		resetRepo := &MockPasswordResetRepository{
 			GetActiveForUserFunc: func(ctx context.Context, userID string) (*authModel.PasswordResetToken, error) {
@@ -755,7 +754,7 @@ func TestAuthHandler_ResetPassword(t *testing.T) {
 			IncrementAttemptsFunc: func(ctx context.Context, id string, maxAttempts int) (int, error) {
 				return 1, nil
 			},
-			MarkUsedFunc: func(ctx context.Context, id string) error {
+			CompleteResetFunc: func(ctx context.Context, userID, tokenID, code, hash string) error {
 				return nil
 			},
 		}
@@ -870,42 +869,113 @@ func TestAuthHandler_ResetPassword(t *testing.T) {
 		assert.Equal(t, http.StatusTooManyRequests, w.Code)
 	})
 
-	t.Run("returns 500 for internal error", func(t *testing.T) {
-		// User not found -> ErrInvalidResetToken -> but password too short -> ErrInvalidPassword -> 400
-		// We need a path that results in CodeInternalError. Short password returns ErrInvalidPassword.
-		// Let's trigger CodeInternalError by making service return a generic error.
-		mockUserRepo := &MockUserRepository{
-			GetByEmailFunc: func(ctx context.Context, email string) (*userModel.User, error) {
-				return nil, userModel.ErrUserNotFound
+	t.Run("returns 500 without issuing cookies when reset rolls back", func(t *testing.T) {
+		users := &MockUserRepository{GetByEmailFunc: func(context.Context, string) (*userModel.User, error) {
+			return &userModel.User{ID: "user-123"}, nil
+		}}
+		resets := &MockPasswordResetRepository{
+			GetActiveForUserFunc: func(context.Context, string) (*authModel.PasswordResetToken, error) {
+				return &authModel.PasswordResetToken{ID: "token-1", UserID: "user-123", Code: "654321"}, nil
+			},
+			CompleteResetFunc: func(context.Context, string, string, string, string) error {
+				return errors.New("revocation failed")
 			},
 		}
-
-		svc := service.NewAuthService(service.AuthServiceConfig{
-			UserRepo:          mockUserRepo,
-			TokenRepo:         &MockRefreshTokenRepository{},
-			VerificationRepo:  &MockEmailVerificationRepository{},
-			PasswordResetRepo: &MockPasswordResetRepository{},
-			EmailSender:       &email.NoopSender{},
-			JWTManager:        createTestJWTManager(),
-			AccessExpiry:      15 * time.Minute,
-			RefreshExpiry:     7 * 24 * time.Hour,
-		})
+		svc := service.NewAuthService(service.AuthServiceConfig{UserRepo: users, PasswordResetRepo: resets})
 		handler := NewAuthHandler(svc, auth.NewCookieConfig("test"), 15*time.Minute, 168*time.Hour)
-
 		router := setupTestRouter()
 		router.POST("/auth/reset-password", handler.ResetPassword)
-
-		// Valid payload but user not found, service returns ErrInvalidResetToken
 		body := `{"email":"test@example.com","code":"654321","password":"newpassword123"}`
-		req, _ := http.NewRequest(http.MethodPost, "/auth/reset-password", bytes.NewBufferString(body))
+		req := httptest.NewRequest(http.MethodPost, "/auth/reset-password", bytes.NewBufferString(body))
 		req.Header.Set("Content-Type", "application/json")
 		w := httptest.NewRecorder()
 		router.ServeHTTP(w, req)
 
-		// ErrInvalidResetToken maps to CodeInvalidResetToken, which is neither CodeInternalError nor CodeTooManyAttempts
-		// so it falls through to the default statusCode = http.StatusBadRequest
-		assert.Equal(t, http.StatusBadRequest, w.Code)
+		assert.Equal(t, http.StatusInternalServerError, w.Code)
+		assert.Contains(t, w.Body.String(), "INTERNAL_ERROR")
+		assert.NotContains(t, w.Body.String(), "revocation failed")
+		assert.Empty(t, w.Header().Values("Set-Cookie"))
 	})
+}
+
+func TestAuthHandler_LoginPasswordErrors(t *testing.T) {
+	hash, err := auth.HashPassword("correct-password")
+	require.NoError(t, err)
+	for _, tt := range []struct {
+		name, hash    string
+		status        int
+		code, message string
+	}{
+		{"wrong password", hash, http.StatusUnauthorized, "INVALID_CREDENTIALS", "Invalid email or password"},
+		{"malformed hash", "malformed", http.StatusInternalServerError, "INTERNAL_ERROR", "Internal server error"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			users := &MockUserRepository{GetByEmailFunc: func(context.Context, string) (*userModel.User, error) {
+				return &userModel.User{PasswordHash: tt.hash, EmailVerified: true}, nil
+			}}
+			svc := createTestAuthService(users, &MockRefreshTokenRepository{})
+			handler := NewAuthHandler(svc, auth.NewCookieConfig("test"), 15*time.Minute, 168*time.Hour)
+			router := setupTestRouter()
+			router.POST("/auth/login", handler.Login)
+
+			body := `{"email":"test@example.com","password":"wrong-password"}`
+			req := httptest.NewRequest(http.MethodPost, "/auth/login", bytes.NewBufferString(body))
+			req.Header.Set("Content-Type", "application/json")
+			w := httptest.NewRecorder()
+			router.ServeHTTP(w, req)
+
+			require.Equal(t, tt.status, w.Code)
+			var response httpPlatform.ErrorResponse
+			require.NoError(t, json.Unmarshal(w.Body.Bytes(), &response))
+			assert.Equal(t, httpPlatform.ErrorResponse{ErrorCode: tt.code, ErrorMessage: tt.message}, response)
+			assert.Empty(t, w.Header().Values("Set-Cookie"))
+		})
+	}
+}
+
+func TestAuthHandler_SessionPersistenceErrors(t *testing.T) {
+	hash, err := auth.HashPassword("password123")
+	require.NoError(t, err)
+	users := &MockUserRepository{GetByEmailFunc: func(context.Context, string) (*userModel.User, error) {
+		return &userModel.User{ID: "user-123", PasswordHash: hash, EmailVerified: true}, nil
+	}}
+	refresh, err := createTestJWTManager().GenerateRefreshToken("user-123")
+	require.NoError(t, err)
+	loginBody := `{"email":"test@example.com","password":"password123"}`
+	refreshBody := `{"refresh_token":"` + refresh + `"}`
+	for _, tt := range []struct {
+		name, path, body string
+		repoErr          error
+		status           int
+		code, message    string
+	}{
+		{"stale password", "/auth/login", loginBody, userModel.ErrInvalidCredentials, http.StatusUnauthorized, "INVALID_CREDENTIALS", "Invalid email or password"},
+		{"login insert failed", "/auth/login", loginBody, errors.New("insert failed"), http.StatusInternalServerError, "INTERNAL_ERROR", "Internal server error"},
+		{"revoked refresh", "/auth/refresh", refreshBody, authModel.ErrInvalidRefreshToken, http.StatusUnauthorized, "UNAUTHORIZED", "Invalid or expired refresh token"},
+		{"rotation commit failed", "/auth/refresh", refreshBody, errors.New("commit failed"), http.StatusInternalServerError, "INTERNAL_ERROR", "Internal server error"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			persist := func(context.Context, string, *authModel.RefreshToken) error {
+				return fmt.Errorf("session persistence: %w", tt.repoErr)
+			}
+			svc := createTestAuthService(users, &MockRefreshTokenRepository{CreateForLoginFunc: persist, RotateFunc: persist})
+			handler := NewAuthHandler(svc, auth.NewCookieConfig("test"), 15*time.Minute, 168*time.Hour)
+			router := setupTestRouter()
+			router.POST("/auth/login", handler.Login)
+			router.POST("/auth/refresh", handler.Refresh)
+
+			req := httptest.NewRequest(http.MethodPost, tt.path, bytes.NewBufferString(tt.body))
+			req.Header.Set("Content-Type", "application/json")
+			w := httptest.NewRecorder()
+			router.ServeHTTP(w, req)
+
+			require.Equal(t, tt.status, w.Code)
+			var response httpPlatform.ErrorResponse
+			require.NoError(t, json.Unmarshal(w.Body.Bytes(), &response))
+			assert.Equal(t, httpPlatform.ErrorResponse{ErrorCode: tt.code, ErrorMessage: tt.message}, response)
+			assert.Empty(t, w.Header().Values("Set-Cookie"))
+		})
+	}
 }
 
 func TestAuthHandler_Refresh(t *testing.T) {
@@ -914,10 +984,7 @@ func TestAuthHandler_Refresh(t *testing.T) {
 		refreshToken, _ := jwtManager.GenerateRefreshToken("user-123")
 
 		mockTokenRepo := &MockRefreshTokenRepository{
-			RevokeIfValidFunc: func(ctx context.Context, hash string) (bool, error) {
-				return true, nil
-			},
-			CreateFunc: func(ctx context.Context, token *authModel.RefreshToken) error {
+			RotateFunc: func(ctx context.Context, hash string, token *authModel.RefreshToken) error {
 				return nil
 			},
 		}
@@ -1036,6 +1103,7 @@ func TestAuthHandler_RegisterRoutes(t *testing.T) {
 	jwtManager := createTestJWTManager()
 	authMiddleware := auth.AuthMiddleware(jwtManager)
 	handler.RegisterRoutes(v1, AuthRouteConfig{
+		AllowedOrigins: testOrigin,
 		AuthMiddleware: authMiddleware,
 	})
 
@@ -1056,12 +1124,16 @@ func TestAuthHandler_RegisterRoutes(t *testing.T) {
 	for _, route := range routes {
 		t.Run(route.path, func(t *testing.T) {
 			req, _ := http.NewRequest(route.method, route.path, bytes.NewBufferString("{}"))
+			req.Header.Set("Origin", testOrigin)
 			req.Header.Set("Content-Type", "application/json")
 			w := httptest.NewRecorder()
 			router.ServeHTTP(w, req)
 
-			// We expect either success or a handled error (not 404)
-			assert.NotEqual(t, http.StatusNotFound, w.Code, "Route %s %s should be registered", route.method, route.path)
+			if route.path == "/api/v1/auth/logout" {
+				assert.Equal(t, http.StatusUnauthorized, w.Code)
+			} else {
+				assert.Equal(t, http.StatusBadRequest, w.Code)
+			}
 		})
 	}
 }
@@ -1076,13 +1148,14 @@ func TestAuthHandler_RegisterRoutes_WithAllRateLimiters(t *testing.T) {
 	v1 := router.Group("/api/v1")
 	jwtManager := createTestJWTManager()
 	handler.RegisterRoutes(v1, AuthRouteConfig{
+		AllowedOrigins:   testOrigin,
 		AuthMiddleware:   auth.AuthMiddleware(jwtManager),
 		RateLimiter:      noopMiddleware,
 		EmailRateLimiter: noopMiddleware,
 		CodeRateLimiter:  noopMiddleware,
 	})
 
-	// Verify all routes are registered with rate limiters (not 404)
+	// Trusted requests should reach binding after the rate limiters.
 	routes := []string{
 		"/api/v1/auth/register",
 		"/api/v1/auth/login",
@@ -1096,17 +1169,16 @@ func TestAuthHandler_RegisterRoutes_WithAllRateLimiters(t *testing.T) {
 	for _, path := range routes {
 		t.Run(path, func(t *testing.T) {
 			req, _ := http.NewRequest(http.MethodPost, path, bytes.NewBufferString("{}"))
+			req.Header.Set("Origin", testOrigin)
 			req.Header.Set("Content-Type", "application/json")
 			w := httptest.NewRecorder()
 			router.ServeHTTP(w, req)
-			assert.NotEqual(t, http.StatusNotFound, w.Code)
+			assert.Equal(t, http.StatusBadRequest, w.Code)
 		})
 	}
 }
 
 func TestAuthHandler_Login_InternalServerError(t *testing.T) {
-	// Test the branch where login error is not CodeInvalidCredentials and not CodeEmailNotVerified
-	// This triggers statusCode = http.StatusInternalServerError
 	mockUserRepo := &MockUserRepository{
 		GetByEmailFunc: func(ctx context.Context, email string) (*userModel.User, error) {
 			return nil, errors.New("database connection failed")
@@ -1125,6 +1197,6 @@ func TestAuthHandler_Login_InternalServerError(t *testing.T) {
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 
-	// GetByEmail returns a generic error, which maps to CodeInternalError -> StatusInternalServerError
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
+	assert.NotContains(t, w.Body.String(), "database connection failed")
 }

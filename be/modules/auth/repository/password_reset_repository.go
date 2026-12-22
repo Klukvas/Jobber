@@ -85,13 +85,6 @@ func (r *PasswordResetRepository) IncrementAttempts(ctx context.Context, id stri
 	return newAttempts, nil
 }
 
-// MarkUsed marks a password reset token as used.
-func (r *PasswordResetRepository) MarkUsed(ctx context.Context, id string) error {
-	query := `UPDATE password_reset_tokens SET used_at = $2 WHERE id = $1`
-	_, err := r.pool.Exec(ctx, query, id, time.Now().UTC())
-	return err
-}
-
 // DeleteForUser removes all unused password reset tokens for a user.
 func (r *PasswordResetRepository) DeleteForUser(ctx context.Context, userID string) error {
 	query := `DELETE FROM password_reset_tokens WHERE user_id = $1 AND used_at IS NULL`

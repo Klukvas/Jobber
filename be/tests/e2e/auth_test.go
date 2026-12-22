@@ -162,15 +162,15 @@ func TestIntegrationLogout(t *testing.T) {
 	tokens := body["tokens"].(map[string]interface{})
 	accessToken := "Bearer " + tokens["access_token"].(string)
 
-	resp := doRequest(t, http.MethodPost, "/api/v1/auth/logout", nil, accessToken)
+	resp := doRequest(t, http.MethodPost, "/api/v1/auth/logout", struct{}{}, accessToken)
 	assertStatus(t, resp, http.StatusOK)
 	resp.Body.Close()
 }
 
 func TestIntegrationLogoutWithoutAuth(t *testing.T) {
-	resp := doRequest(t, http.MethodPost, "/api/v1/auth/logout", nil, "")
-	assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
-	resp.Body.Close()
+	resp := doRequest(t, http.MethodPost, "/api/v1/auth/logout", struct{}{}, "")
+	assertStatus(t, resp, http.StatusUnauthorized)
+	assertErrorCode(t, resp, "UNAUTHORIZED")
 }
 
 func TestIntegrationProtectedEndpointWithoutAuth(t *testing.T) {

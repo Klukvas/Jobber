@@ -11,6 +11,7 @@ import (
 // *pgxpool.Pool and pgxmock.PgxPoolIface satisfy it, enabling unit tests with
 // a mock DB.
 type PgxDB interface {
+	Begin(ctx context.Context) (pgx.Tx, error)
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/andreypavlenko/jobber/modules/auth/model"
+	userModel "github.com/andreypavlenko/jobber/modules/users/model"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
@@ -20,8 +21,36 @@ func NewRefreshTokenRepository(pool PgxDB) *RefreshTokenRepository {
 	return &RefreshTokenRepository{pool: pool}
 }
 
-// Create creates a new refresh token
-func (r *RefreshTokenRepository) Create(ctx context.Context, token *model.RefreshToken) error {
+// CreateForLogin checks that a concurrent reset hasn't replaced the verified hash.
+func (r *RefreshTokenRepository) CreateForLogin(ctx context.Context, verifiedHash string, token *model.RefreshToken) error {
+	return withLockedUser(ctx, r.pool, token.UserID, func(tx pgx.Tx, currentHash string) error {
+		if currentHash != verifiedHash {
+			return userModel.ErrInvalidCredentials
+		}
+		return insertRefreshToken(ctx, tx, token)
+	})
+}
+
+// Rotate consumes the old token only if the replacement can be persisted.
+func (r *RefreshTokenRepository) Rotate(ctx context.Context, oldHash string, token *model.RefreshToken) error {
+	return withLockedUser(ctx, r.pool, token.UserID, func(tx pgx.Tx, _ string) error {
+		tag, err := tx.Exec(ctx, `UPDATE refresh_tokens SET revoked_at = clock_timestamp()
+			WHERE user_id = $1 AND token_hash = $2 AND revoked_at IS NULL AND expires_at > clock_timestamp()`,
+			token.UserID, oldHash)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return model.ErrInvalidRefreshToken
+		}
+		if tag.RowsAffected() != 1 {
+			return errors.New("multiple refresh tokens matched rotation")
+		}
+		return insertRefreshToken(ctx, tx, token)
+	})
+}
+
+func insertRefreshToken(ctx context.Context, tx pgx.Tx, token *model.RefreshToken) error {
 	query := `
 		INSERT INTO refresh_tokens (id, user_id, token_hash, expires_at, created_at)
 		VALUES ($1, $2, $3, $4, $5)
@@ -29,7 +58,7 @@ func (r *RefreshTokenRepository) Create(ctx context.Context, token *model.Refres
 
 	token.ID = uuid.New().String()
 
-	_, err := r.pool.Exec(ctx, query,
+	tag, err := tx.Exec(ctx, query,
 		token.ID,
 		token.UserID,
 		token.TokenHash,
@@ -37,7 +66,13 @@ func (r *RefreshTokenRepository) Create(ctx context.Context, token *model.Refres
 		token.CreatedAt,
 	)
 
-	return err
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() != 1 {
+		return errors.New("refresh token was not stored")
+	}
+	return nil
 }
 
 // GetByTokenHash retrieves a refresh token by its hash
@@ -78,23 +113,6 @@ func (r *RefreshTokenRepository) Revoke(ctx context.Context, tokenHash string) e
 
 	_, err := r.pool.Exec(ctx, query, tokenHash, time.Now().UTC())
 	return err
-}
-
-// RevokeIfValid atomically revokes a token only if it hasn't been revoked yet.
-// Returns true if this call performed the revocation, false if already revoked/expired.
-func (r *RefreshTokenRepository) RevokeIfValid(ctx context.Context, tokenHash string) (bool, error) {
-	query := `
-		UPDATE refresh_tokens
-		SET revoked_at = $2
-		WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > $2
-	`
-
-	now := time.Now().UTC()
-	result, err := r.pool.Exec(ctx, query, tokenHash, now)
-	if err != nil {
-		return false, err
-	}
-	return result.RowsAffected() > 0, nil
 }
 
 // RevokeAllForUser revokes all refresh tokens for a user

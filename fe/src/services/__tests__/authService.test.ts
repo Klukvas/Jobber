@@ -122,12 +122,12 @@ describe("authService", () => {
   });
 
   describe("logout", () => {
-    it("calls POST auth/logout without data", async () => {
+    it("calls POST auth/logout with an empty JSON object", async () => {
       mockApiClient.post.mockResolvedValue(undefined);
 
       await authService.logout();
 
-      expect(mockApiClient.post).toHaveBeenCalledWith("auth/logout");
+      expect(mockApiClient.post).toHaveBeenCalledWith("auth/logout", {});
     });
 
     it("calls POST exactly once", async () => {

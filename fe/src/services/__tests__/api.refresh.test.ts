@@ -113,6 +113,9 @@ describe("apiClient 401 refresh-and-retry", () => {
     const [first, refresh, retry] = requests;
     expect(first.method).toBe("PATCH");
     expect(refresh.url).toBe(`${BASE}/auth/refresh`);
+    expect(refresh.method).toBe("POST");
+    expect(refresh.headers.get("content-type")).toBe("application/json");
+    expect(bodies[1]).toBe("{}");
     expect(retry.method).toBe("PATCH");
     expect(retry.url).toBe(first.url);
     expect(bodies[2]).toBe(JSON.stringify({ title: "renamed" }));
