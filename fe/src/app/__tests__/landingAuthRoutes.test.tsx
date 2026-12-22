@@ -1,5 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -7,7 +13,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { authService } from "@/services/authService";
 import { ApiError } from "@/services/api";
 import { routes } from "../router";
+import { scrollToSection } from "@/shared/lib/scrollToSection";
 import { useAuthStore } from "@/stores/authStore";
+
+vi.mock("@/shared/lib/scrollToSection", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/shared/lib/scrollToSection")>()),
+  scrollToSection: vi.fn(),
+}));
 
 /**
  * `/login`, `/register` and `/forgot-password` are the landing page with a
@@ -42,28 +54,28 @@ describe("auth modal routes", () => {
 
   function renderLanding() {
     renderRouter("/");
-    // The landing navbar. Everything else is queried inside it, so the mobile
-    // copies of the same controls cannot be picked up by accident.
-    return within(screen.getByRole("navigation", { name: "" }));
+    // The landing header. Everything else is queried inside it, so controls
+    // elsewhere on the page cannot be picked up by accident.
+    return within(screen.getByTestId("landing-nav"));
   }
 
   it("keeps the landing page mounted while a modal route is open", async () => {
     const user = userEvent.setup();
     const navbar = renderLanding();
-    const landing = screen.getByRole("navigation", { name: "" });
+    const landing = screen.getByTestId("landing-nav");
 
-    await user.click(navbar.getByRole("button", { name: "auth.login" }));
+    await user.click(navbar.getByRole("button", { name: "home.nav.login" }));
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     // The same node, not an equal one: a rebuilt page loses scroll position,
     // the forced-dark body class and — the reason this matters — the opener.
-    expect(screen.getByRole("navigation", { name: "" })).toBe(landing);
+    expect(screen.getByTestId("landing-nav")).toBe(landing);
   });
 
   it("returns focus to the opener when Escape closes the modal", async () => {
     const user = userEvent.setup();
     const navbar = renderLanding();
-    const login = navbar.getByRole("button", { name: "auth.login" });
+    const login = navbar.getByRole("button", { name: "home.nav.login" });
 
     await user.click(login);
     await user.keyboard("{Escape}");
@@ -75,13 +87,15 @@ describe("auth modal routes", () => {
   it("returns focus to the opener after switching between auth modals", async () => {
     const user = userEvent.setup();
     const navbar = renderLanding();
-    const login = navbar.getByRole("button", { name: "auth.login" });
+    const login = navbar.getByRole("button", { name: "home.nav.login" });
 
     await user.click(login);
     // The "no account yet?" control inside the login modal, which navigates to
     // /register and takes its own opener down with it.
     const dialog = screen.getByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "auth.register" }));
+    await user.click(
+      within(dialog).getByRole("button", { name: "auth.register" }),
+    );
     await user.keyboard("{Escape}");
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -95,22 +109,34 @@ describe("auth modal routes", () => {
     );
     const router = renderRouter("/register?next=%2Fapp%2Fsettings");
     const register = within(screen.getByRole("dialog"));
-    await user.type(register.getByLabelText("auth.email"), "reader@example.org");
-    await user.type(register.getByLabelText("auth.password"), "examplepassword");
+    await user.type(
+      register.getByLabelText("auth.email"),
+      "reader@example.org",
+    );
+    await user.type(
+      register.getByLabelText("auth.password"),
+      "examplepassword",
+    );
     await user.click(register.getByRole("button", { name: "auth.register" }));
-    await user.click(await register.findByRole("button", { name: "auth.signInInstead" }));
+    await user.click(
+      await register.findByRole("button", { name: "auth.signInInstead" }),
+    );
 
-    const login = within(await screen.findByRole("dialog", { name: "auth.login" }));
+    const login = within(
+      await screen.findByRole("dialog", { name: "auth.login" }),
+    );
     expect(router.state.location.pathname).toBe("/login");
     expect(router.state.location.search).toBe("?next=%2Fapp%2Fsettings");
-    expect(login.getByLabelText("auth.email")).toHaveValue("reader@example.org");
+    expect(login.getByLabelText("auth.email")).toHaveValue(
+      "reader@example.org",
+    );
     expect(login.getByLabelText("auth.password")).toHaveValue("");
   });
 
   it("returns focus to the opener from the forgot-password modal", async () => {
     const user = userEvent.setup();
     const navbar = renderLanding();
-    const login = navbar.getByRole("button", { name: "auth.login" });
+    const login = navbar.getByRole("button", { name: "home.nav.login" });
 
     await user.click(login);
     await user.click(
@@ -121,6 +147,103 @@ describe("auth modal routes", () => {
     await user.keyboard("{Escape}");
 
     expect(document.activeElement).toBe(login);
+  });
+
+  it("returns focus to the menu trigger when a mobile-menu login is dismissed", async () => {
+    const user = userEvent.setup();
+    const navbar = renderLanding();
+    const toggle = navbar.getByTestId("landing-menu-toggle");
+
+    await user.click(toggle);
+    await user.click(
+      within(document.getElementById("home-mobile-menu")!).getByRole("button", {
+        name: "home.nav.login",
+      }),
+    );
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(toggle);
+  });
+
+  it("returns focus to the trigger from the persistent mobile Start free", async () => {
+    const user = userEvent.setup();
+    const navbar = renderLanding();
+
+    await user.click(navbar.getByTestId("landing-mobile-cta"));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(
+      navbar.getByTestId("landing-menu-toggle"),
+    );
+  });
+
+  it("keeps the auth dialogs outside the light Home wrapper", async () => {
+    const user = userEvent.setup();
+    const navbar = renderLanding();
+    await user.click(navbar.getByRole("button", { name: "home.nav.login" }));
+
+    expect(screen.getByTestId("landing-home")).not.toContainElement(
+      screen.getByRole("dialog"),
+    );
+  });
+
+  it("keeps focus on the menu trigger through login → register and login → forgot password from the mobile menu", async () => {
+    const user = userEvent.setup();
+    for (const [switchLabel, path] of [
+      ["auth.register", "/register"],
+      ["auth.forgotPassword", "/forgot-password"],
+    ]) {
+      const router = renderRouter("/");
+      const toggle = screen.getByTestId("landing-menu-toggle");
+      await user.click(toggle);
+      await user.click(
+        within(document.getElementById("home-mobile-menu")!).getByRole(
+          "button",
+          { name: "home.nav.login" },
+        ),
+      );
+      await user.click(
+        within(screen.getByRole("dialog")).getByRole("button", {
+          name: switchLabel,
+        }),
+      );
+      expect(router.state.location.pathname).toBe(path);
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(document.activeElement).toBe(toggle);
+      cleanup();
+    }
+  });
+
+  it("scrolls to the same anchor on every click and from another route", async () => {
+    const user = userEvent.setup();
+    vi.mocked(scrollToSection).mockClear();
+    const navbar = renderLanding();
+    const pricing = navbar.getAllByRole("link", {
+      name: "home.nav.pricing",
+    })[0];
+
+    await user.click(pricing);
+    await waitFor(() => expect(scrollToSection).toHaveBeenCalledTimes(1));
+    await user.click(pricing);
+    await waitFor(() => expect(scrollToSection).toHaveBeenCalledTimes(2));
+    expect(scrollToSection).toHaveBeenLastCalledWith("pricing", {
+      behavior: "smooth",
+    });
+  });
+
+  it("scrolls to the hash on a direct load", async () => {
+    vi.mocked(scrollToSection).mockClear();
+    renderRouter("/#faq");
+    await waitFor(() =>
+      expect(scrollToSection).toHaveBeenCalledWith("faq", {
+        behavior: "smooth",
+      }),
+    );
   });
 
   it("sends a signed-in visitor away from an auth route", async () => {

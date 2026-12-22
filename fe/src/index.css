@@ -139,6 +139,51 @@
   -webkit-font-smoothing: antialiased;
 }
 
+/* ── Home page light palette (variant H) ───────────────────
+   Scoped to the Home wrapper, so /pricing, the other public pages and the app
+   keep their own theme. It re-declares every token it relies on, which keeps
+   it correct when <html> carries `.dark`. Auth dialogs render outside it. */
+.landing-light {
+  color-scheme: light;
+  --background: 0 0% 99%;
+  --foreground: 222 30% 12%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 30% 12%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 30% 12%;
+  --muted: 220 20% 97%;
+  --muted-foreground: 220 9% 42%;
+  --border: 220 14% 89%;
+  --primary: 83 78% 44%;
+  --primary-foreground: 222 40% 8%;
+  --primary-ink: 83 65% 24%;
+  --secondary: 220 20% 97%;
+  --secondary-foreground: 222 30% 12%;
+  --accent: 220 20% 94%;
+  --accent-foreground: 222 30% 12%;
+  --input: 215 16% 53%;
+  --ring: 220 80% 48%;
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 100%;
+  --landing-ink-secondary: 220 12% 32%;
+  --landing-line-soft: 220 14% 93%;
+  --landing-lime-tint: 83 70% 94%;
+  --landing-lime-hover: 83 78% 40%;
+  --landing-focus: 220 80% 48%;
+
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family: 'DM Sans', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The page above ends in the footer, so the strip the consent banner reserves
+   below it is painted in the footer's colour rather than the app theme's. */
+body.landing-page:has(.landing-light) {
+  background-color: hsl(220 20% 97%);
+}
+
+
 /* Grid texture */
 .landing-grid {
   background-image:
