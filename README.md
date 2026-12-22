@@ -79,6 +79,9 @@ go mod download
 # Run migrations (automatic on first start)
 # Or manually: make migrate-up
 
+# Trust the local Vite origin for auth requests
+export ALLOWED_ORIGINS=http://localhost:3000
+
 # Start backend server
 make run
 
@@ -102,7 +105,13 @@ npm install
 npm run dev
 ```
 
-Frontend runs at: `http://localhost:5173`
+The frontend runs at `http://localhost:3000`. Set `ALLOWED_ORIGINS=http://localhost:3000` on the backend.
+Using `*` alone causes all auth routes to return 403. For an unpacked Chrome extension,
+append its origin to the list, replacing `<id>` with the ID shown in `chrome://extensions`.
+
+```dotenv
+ALLOWED_ORIGINS=http://localhost:3000,chrome-extension://<id>
+```
 
 ### 🚀 Production Deployment (Hetzner Cloud)
 
@@ -370,7 +379,7 @@ npm run lint      # Run ESLint
 | `JWT_REFRESH_SECRET` | **Yes** | JWT refresh token signing key | — |
 | `JWT_ACCESS_EXPIRY` | No | Access token TTL | `15m` |
 | `JWT_REFRESH_EXPIRY` | No | Refresh token TTL | `168h` |
-| `ALLOWED_ORIGINS` | No | CORS origins (comma-separated, `*` in dev). Production refuses `*` and empty; the site comes first ([ADR-0004](docs/adr/0004-production-mode.md)) | `*` |
+| `ALLOWED_ORIGINS` | Yes for auth | Set `ALLOWED_ORIGINS=http://localhost:3000` for local development. List the site first, then any `chrome-extension://<id>` origins, separated by commas. Production rejects `*` and empty values ([ADR-0004](docs/adr/0004-production-mode.md)) | No trusted auth origins |
 | `LOG_LEVEL` | No | Log level (`debug`, `info`, `warn`, `error`) | `debug` |
 | `LOG_FORMAT` | No | Log format (`json` / `text`) | `json` |
 | `S3_ENDPOINT` | **Yes** | S3-compatible storage endpoint | — |

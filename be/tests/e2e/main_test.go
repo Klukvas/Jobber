@@ -71,6 +71,15 @@ import (
 	"github.com/testcontainers/testcontainers-go/wait"
 )
 
+const (
+	webOrigin      = "https://cursopus.com"
+	storeOrigin    = "chrome-extension://koegfmmcpedfgnjnohcaieecdoflmlab"
+	allowedOrigins = webOrigin + "," + storeOrigin
+	testAuthLimit  = 1000
+	testEmailLimit = 100
+	testCodeLimit  = 200
+)
+
 // Package-level vars shared across all test files.
 var (
 	serverURL  string
@@ -160,6 +169,7 @@ func TestMain(m *testing.M) {
 	router := gin.New()
 	router.Use(gin.Recovery())
 	router.Use(httpPlatform.RequestIDMiddleware())
+	router.Use(httpPlatform.CORSMiddleware(allowedOrigins))
 
 	// Health + ping (inline, same as main.go)
 	pgClient := &postgres.Client{Pool: pool}
@@ -190,12 +200,15 @@ func TestMain(m *testing.M) {
 	)
 	authMiddleware := auth.AuthMiddleware(jwtManager)
 
-	// Rate limiter with high limits
-	authRateLimiter := httpPlatform.RateLimitMiddleware(rdb, httpPlatform.RateLimitConfig{
-		MaxRequests: 1000,
-		Window:      1 * time.Minute,
-		KeyPrefix:   "test_auth",
-	}, zapLogger.Logger)
+	// Keep the production limiter chain with higher limits for shared test traffic.
+	testLimiter := func(prefix string, limit int) gin.HandlerFunc {
+		return httpPlatform.RateLimitMiddleware(rdb, httpPlatform.RateLimitConfig{
+			MaxRequests:           limit,
+			Window:                time.Minute,
+			KeyPrefix:             prefix,
+			StandardErrorResponse: true,
+		}, zapLogger.Logger)
+	}
 
 	// Repositories
 	userRepository := userRepo.NewUserRepository(pool)
@@ -289,8 +302,11 @@ func TestMain(m *testing.M) {
 			c.JSON(200, gin.H{"status": "ok"})
 		})
 		authHdl.RegisterRoutes(v1, authHandler.AuthRouteConfig{
-			AuthMiddleware: authMiddleware,
-			RateLimiter:    authRateLimiter,
+			AllowedOrigins:   allowedOrigins,
+			AuthMiddleware:   authMiddleware,
+			RateLimiter:      testLimiter("test_auth", testAuthLimit),
+			EmailRateLimiter: testLimiter("test_email_send", testEmailLimit),
+			CodeRateLimiter:  testLimiter("test_code_verify", testCodeLimit),
 		})
 		companyHdl.RegisterRoutes(v1, authMiddleware)
 		jobHdl.RegisterRoutes(v1, authMiddleware)

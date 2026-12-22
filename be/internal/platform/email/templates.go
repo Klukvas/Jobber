@@ -216,6 +216,7 @@ func passwordResetEmail(code, locale, resetLink string) emailContent {
 <p style="margin:0 0 8px;font-size:16px;color:#475569;line-height:26px">Нажмите кнопку, чтобы задать новый пароль, или введите этот код в приложении:</p>
 %s
 %s
+<p style="margin:0 0 16px;font-size:14px;color:#475569;line-height:22px">После сброса пароля сеансы на всех устройствах завершатся в течение 15 минут. Мы отзовём API-токены и отключим MCP-клиенты. Создайте новые токены и заново подключите ИИ-ассистентов.</p>
 <p style="margin:0;font-size:14px;color:#94a3b8;line-height:22px">Код действителен 10 минут. Если вы не запрашивали сброс пароля, проигнорируйте это письмо.</p>`,
 				resetButtonHTML(resetLink, "Задать новый пароль"),
 				codeBlockHTML(code),
@@ -229,6 +230,7 @@ func passwordResetEmail(code, locale, resetLink string) emailContent {
 <p style="margin:0 0 8px;font-size:16px;color:#475569;line-height:26px">Натисніть кнопку, щоб задати новий пароль, або введіть цей код у додатку:</p>
 %s
 %s
+<p style="margin:0 0 16px;font-size:14px;color:#475569;line-height:22px">Після скидання пароля сеанси на всіх пристроях завершаться протягом 15 хвилин. Ми відкличемо API-токени й відключимо MCP-клієнти. Створіть нові токени й повторно підключіть ШІ-асистентів.</p>
 <p style="margin:0;font-size:14px;color:#94a3b8;line-height:22px">Код дійсний 10 хвилин. Якщо ви не запитували скидання пароля, проігноруйте цей лист.</p>`,
 				resetButtonHTML(resetLink, "Задати новий пароль"),
 				codeBlockHTML(code),
@@ -242,6 +244,7 @@ func passwordResetEmail(code, locale, resetLink string) emailContent {
 <p style="margin:0 0 8px;font-size:16px;color:#475569;line-height:26px">Use the button to set a new password, or enter this code in the app:</p>
 %s
 %s
+<p style="margin:0 0 16px;font-size:14px;color:#475569;line-height:22px">Resetting your password signs you out on all devices within 15 minutes, revokes your API tokens and disconnects your MCP clients. Create new tokens and reconnect your AI assistants to use them again.</p>
 <p style="margin:0;font-size:14px;color:#94a3b8;line-height:22px">This code expires in 10 minutes. If you didn't request a password reset, please ignore this email.</p>`,
 				resetButtonHTML(resetLink, "Set a new password"),
 				codeBlockHTML(code),

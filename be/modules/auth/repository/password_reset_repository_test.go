@@ -174,20 +174,6 @@ func TestPasswordResetRepository_IncrementAttempts(t *testing.T) {
 	})
 }
 
-func TestPasswordResetRepository_MarkUsed(t *testing.T) {
-	mock, err := pgxmock.NewPool()
-	require.NoError(t, err)
-	defer mock.Close()
-
-	mock.ExpectExec("UPDATE password_reset_tokens SET used_at").
-		WithArgs("tok-1", pgxmock.AnyArg()).
-		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
-
-	repo := NewPasswordResetRepository(mock)
-	require.NoError(t, repo.MarkUsed(context.Background(), "tok-1"))
-	require.NoError(t, mock.ExpectationsWereMet())
-}
-
 func TestPasswordResetRepository_DeleteForUser(t *testing.T) {
 	mock, err := pgxmock.NewPool()
 	require.NoError(t, err)

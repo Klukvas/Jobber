@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
 	"time"
 
@@ -98,17 +99,14 @@ func (h *AuthHandler) Login(c *gin.Context) {
 
 	user, tokens, err := h.authService.Login(c.Request.Context(), &req)
 	if err != nil {
-		errorCode := userModel.GetErrorCode(err)
-		errorMessage := userModel.GetErrorMessage(err)
-
-		statusCode := http.StatusUnauthorized
-		if errorCode == userModel.CodeEmailNotVerified {
-			statusCode = http.StatusForbidden
-		} else if errorCode != userModel.CodeInvalidCredentials {
-			statusCode = http.StatusInternalServerError
+		switch {
+		case errors.Is(err, userModel.ErrInvalidCredentials):
+			httpPlatform.RespondWithError(c, http.StatusUnauthorized, string(userModel.CodeInvalidCredentials), userModel.GetErrorMessage(err))
+		case errors.Is(err, userModel.ErrEmailNotVerified):
+			httpPlatform.RespondWithError(c, http.StatusForbidden, string(userModel.CodeEmailNotVerified), userModel.GetErrorMessage(err))
+		default:
+			httpPlatform.RespondWithError(c, http.StatusInternalServerError, string(userModel.CodeInternalError), "Internal server error")
 		}
-
-		httpPlatform.RespondWithError(c, statusCode, string(errorCode), errorMessage)
 		return
 	}
 
@@ -260,7 +258,11 @@ func (h *AuthHandler) Refresh(c *gin.Context) {
 
 	tokens, err := h.authService.RefreshTokens(c.Request.Context(), refreshToken)
 	if err != nil {
-		httpPlatform.RespondWithError(c, http.StatusUnauthorized, string(userModel.CodeUnauthorized), "Invalid or expired refresh token")
+		if errors.Is(err, authModel.ErrInvalidRefreshToken) {
+			httpPlatform.RespondWithError(c, http.StatusUnauthorized, string(userModel.CodeUnauthorized), "Invalid or expired refresh token")
+		} else {
+			httpPlatform.RespondWithError(c, http.StatusInternalServerError, string(userModel.CodeInternalError), "Internal server error")
+		}
 		return
 	}
 
@@ -298,6 +300,7 @@ func (h *AuthHandler) Logout(c *gin.Context) {
 
 // AuthRouteConfig holds middleware for auth route registration.
 type AuthRouteConfig struct {
+	AllowedOrigins   string
 	AuthMiddleware   gin.HandlerFunc
 	RateLimiter      gin.HandlerFunc
 	EmailRateLimiter gin.HandlerFunc // stricter limiter for email-sending endpoints
@@ -307,6 +310,7 @@ type AuthRouteConfig struct {
 // RegisterRoutes registers auth routes.
 func (h *AuthHandler) RegisterRoutes(router *gin.RouterGroup, cfg AuthRouteConfig) {
 	authGroup := router.Group("/auth")
+	authGroup.Use(trustedMutation(cfg.AllowedOrigins, authGroup.BasePath()))
 
 	withRL := func(handlers ...gin.HandlerFunc) []gin.HandlerFunc {
 		if cfg.RateLimiter != nil {

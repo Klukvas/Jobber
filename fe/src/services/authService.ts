@@ -45,7 +45,7 @@ export const authService = {
     // so a logout from a tab that is behind is still refused.
     adoptSameAccountSession();
     endSession();
-    return apiClient.post<void>("auth/logout");
+    return apiClient.post<void>("auth/logout", {});
   },
 
   async verifyEmail(data: VerifyEmailRequest): Promise<{ message: string }> {

@@ -671,6 +671,7 @@ func main() {
 
 		// Register module routes
 		authHdl.RegisterRoutes(v1, authHandler.AuthRouteConfig{
+			AllowedOrigins:   cfg.Server.AllowedOrigins,
 			AuthMiddleware:   authMiddleware,
 			RateLimiter:      authRateLimiter,
 			EmailRateLimiter: emailRateLimiter,

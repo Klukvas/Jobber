@@ -25,6 +25,14 @@ import { Loader2, CheckCircle2, XCircle } from "lucide-react";
  */
 const RESET_CODE_LENGTH = 6;
 
+function focusSuccessHeading(heading: HTMLHeadingElement | null) {
+  heading?.focus();
+}
+
+function isServerError(error: ApiError) {
+  return error.status >= 500 && error.status < 600;
+}
+
 export default function ResetPassword() {
   const { t } = useTranslation();
   usePageMeta({ noindex: true });
@@ -51,6 +59,7 @@ export default function ResetPassword() {
   const resetMutation = useMutation({
     mutationFn: authService.resetPassword,
     onError: (error: ApiError) => {
+      if (isServerError(error)) return;
       if (error.code === "PASSWORD_TOO_LONG") {
         setErrors({ password: t("errors.passwordTooLong") });
       } else if (error.code === "INVALID_PASSWORD") {
@@ -61,6 +70,7 @@ export default function ResetPassword() {
 
   const isPasswordFieldError = (error: unknown): boolean =>
     error instanceof ApiError &&
+    !isServerError(error) &&
     (error.code === "INVALID_PASSWORD" || error.code === "PASSWORD_TOO_LONG");
 
   if (!hasUsableLink) {
@@ -88,7 +98,13 @@ export default function ResetPassword() {
       <div className="flex min-h-screen items-center justify-center p-4">
         <div className="flex w-full max-w-md flex-col items-center gap-4 text-center">
           <CheckCircle2 className="h-12 w-12 text-green-600" />
-          <h1 className="text-2xl font-bold">{t("auth.passwordResetDone")}</h1>
+          <h1
+            ref={focusSuccessHeading}
+            tabIndex={-1}
+            className="text-2xl font-bold"
+          >
+            {t("auth.passwordResetDone")}
+          </h1>
           <p className="text-muted-foreground">
             {t("auth.passwordResetDoneDescription")}
           </p>
@@ -144,10 +160,11 @@ export default function ResetPassword() {
           !isPasswordFieldError(resetMutation.error) && (
             <div
               role="alert"
-              className="mb-4 rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive"
+              className="mb-4 rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-red-700 dark:text-destructive"
             >
-              {(resetMutation.error as ApiError).message ||
-                t("errors.somethingWentWrong")}
+              {isServerError(resetMutation.error)
+                ? t("common.serverError")
+                : resetMutation.error.message || t("errors.somethingWentWrong")}
             </div>
           )}
 
@@ -208,7 +225,7 @@ export default function ResetPassword() {
             disabled={resetMutation.isPending}
           >
             {resetMutation.isPending ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 mr-2 animate-spin motion-reduce:animate-none" />
             ) : null}
             {t("auth.resetPassword")}
           </Button>

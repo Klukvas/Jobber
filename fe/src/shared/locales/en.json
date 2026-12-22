@@ -165,7 +165,7 @@
     "invalidCode": "Invalid or expired code",
     "invalidResetLink": "Invalid or expired reset link",
     "passwordResetDone": "Password reset!",
-    "passwordResetDoneDescription": "Your password has been updated. You can now log in with your new password.",
+    "passwordResetDoneDescription": "Your password has been updated. You’ll be signed out on all devices within 15 minutes. Create new API tokens and reconnect your AI assistants and other MCP clients.",
     "enterCode": "Enter verification code",
     "verifyCode": "Verify",
     "resendCode": "Resend code",

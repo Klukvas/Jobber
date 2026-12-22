@@ -5,10 +5,12 @@ package e2e
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -34,11 +36,15 @@ type oauthPaid struct{}
 
 func (oauthPaid) RequirePaidPlan(context.Context, string) error { return nil }
 
+var oauthFixtureID atomic.Uint32
+
 type oauthFixture struct {
 	router         *gin.Engine
+	pat            *patService.APITokenService
 	service        *oauth.Service
 	db             *pgxpool.Pool
 	cookie, userID string
+	remoteAddr     string
 }
 
 func newOAuthFixture(t *testing.T) *oauthFixture {
@@ -53,6 +59,11 @@ func newOAuthFixture(t *testing.T) *oauthFixture {
 	jwt := auth.NewJWTManager("oauth-e2e-access", "oauth-e2e-refresh", time.Hour, time.Hour)
 	cookie, err := jwt.GenerateAccessToken(owner)
 	require.NoError(t, err)
+	return oauthFixtureForUser(t, db, jwt, owner, cookie)
+}
+
+func oauthFixtureForUser(t *testing.T, db *pgxpool.Pool, jwt *auth.JWTManager, owner, cookie string) *oauthFixture {
+	t.Helper()
 	service := oauth.NewService(oauth.NewRepository(db), oauthPaid{}, oauthIssuer, nil)
 	router := gin.New()
 	router.Use(oauth.PublicCORS(), oauth.Privacy(), httpPlatform.CORSMiddleware(oauthIssuer), httpPlatform.CanonicalUUIDParams())
@@ -60,12 +71,15 @@ func newOAuthFixture(t *testing.T) *oauthFixture {
 	pat := patService.NewAPITokenService(patRepo.NewAPITokenRepository(db), oauthPaid{}, rdb, nil)
 	mcpModule.RegisterRoutes(router, mcpModule.NewServer(nil, nil, nil, nil), mcpModule.NewTokenAuthenticator(pat, service), oauthPaid{}, rdb, zap.NewNop(), oauthIssuer, oauthIssuer)
 	require.Empty(t, httpPlatform.UnclassifiedPathParams(router.Routes()))
-	return &oauthFixture{router: router, service: service, db: db, cookie: cookie, userID: owner}
+	// Each fixture gets its own /64 so the shared Redis registration limiter
+	// counts requests from this fixture only.
+	remoteAddr := fmt.Sprintf("[2001:db8:%x::1]:12345", oauthFixtureID.Add(1))
+	return &oauthFixture{router: router, service: service, pat: pat, db: db, cookie: cookie, userID: owner, remoteAddr: remoteAddr}
 }
 
 func (f *oauthFixture) request(method, path, body, media, token string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, path, strings.NewReader(body))
-	request.RemoteAddr = "192.0.2.55:12345"
+	request.RemoteAddr = f.remoteAddr
 	request.Header.Set("Content-Type", media)
 	if strings.HasPrefix(path, "/api/v1/") {
 		request.AddCookie(&http.Cookie{Name: auth.AccessTokenCookie, Value: f.cookie})
@@ -89,6 +103,11 @@ func (f *oauthFixture) consent(t *testing.T) (oauth.Client, string) {
 	require.Equal(t, 201, registered.Code, registered.Body.String())
 	var client oauth.Client
 	require.NoError(t, json.Unmarshal(registered.Body.Bytes(), &client))
+	return client, f.authorize(t, client)
+}
+
+func (f *oauthFixture) authorize(t *testing.T, client oauth.Client) string {
+	t.Helper()
 	query := url.Values{"response_type": {"code"}, "client_id": {client.ID}, "redirect_uri": {oauthCallback}, "code_challenge": {oauthChallenge}, "code_challenge_method": {"S256"}, "state": {"e2e-state"}, "scope": {"mcp"}, "resource": {oauthIssuer + "/api/mcp"}}
 	preview := f.request("GET", "/api/v1/oauth/authorize/preview?"+query.Encode(), "", "", "")
 	require.Equal(t, 200, preview.Code, preview.Body.String())
@@ -105,7 +124,7 @@ func (f *oauthFixture) consent(t *testing.T) (oauth.Client, string) {
 	require.NoError(t, err)
 	require.Equal(t, "e2e-state", target.Query().Get("state"))
 	require.Equal(t, oauthIssuer, target.Query().Get("iss"))
-	return client, target.Query().Get("code")
+	return target.Query().Get("code")
 }
 
 func (f *oauthFixture) exchange(t *testing.T, values url.Values) oauth.TokenResponse {

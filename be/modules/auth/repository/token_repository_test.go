@@ -7,13 +7,14 @@ import (
 	"time"
 
 	"github.com/andreypavlenko/jobber/modules/auth/model"
+	userModel "github.com/andreypavlenko/jobber/modules/users/model"
 	"github.com/jackc/pgx/v5"
 	"github.com/pashagolub/pgxmock/v4"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func TestRefreshTokenRepository_Create(t *testing.T) {
+func TestRefreshTokenRepository_CreateForLogin(t *testing.T) {
 	t.Run("creates refresh token and assigns generated id", func(t *testing.T) {
 		mock, err := pgxmock.NewPool()
 		require.NoError(t, err)
@@ -26,12 +27,14 @@ func TestRefreshTokenRepository_Create(t *testing.T) {
 			CreatedAt: time.Now(),
 		}
 
+		expectUserLock(mock, "user-123")
 		mock.ExpectExec("INSERT INTO refresh_tokens").
 			WithArgs(pgxmock.AnyArg(), token.UserID, token.TokenHash, token.ExpiresAt, token.CreatedAt).
 			WillReturnResult(pgxmock.NewResult("INSERT", 1))
 
+		mock.ExpectCommit()
 		repo := NewRefreshTokenRepository(mock)
-		err = repo.Create(context.Background(), token)
+		err = repo.CreateForLogin(t.Context(), "current", token)
 
 		require.NoError(t, err)
 		assert.NotEmpty(t, token.ID, "Create must assign a generated id")
@@ -43,19 +46,35 @@ func TestRefreshTokenRepository_Create(t *testing.T) {
 		require.NoError(t, err)
 		defer mock.Close()
 
+		dbErr := errors.New("insert failed")
+		expectUserLock(mock, "user-123")
 		mock.ExpectExec("INSERT INTO refresh_tokens").
 			WithArgs(pgxmock.AnyArg(), "user-123", "hash", pgxmock.AnyArg(), pgxmock.AnyArg()).
-			WillReturnError(errors.New("boom"))
+			WillReturnError(dbErr)
 
+		mock.ExpectRollback()
 		repo := NewRefreshTokenRepository(mock)
-		err = repo.Create(context.Background(), &model.RefreshToken{
+		err = repo.CreateForLogin(t.Context(), "current", &model.RefreshToken{
 			UserID:    "user-123",
 			TokenHash: "hash",
 			ExpiresAt: time.Now(),
 			CreatedAt: time.Now(),
 		})
 
-		assert.Error(t, err)
+		assert.ErrorIs(t, err, dbErr)
+		assert.NotErrorIs(t, err, userModel.ErrInvalidCredentials)
+		require.NoError(t, mock.ExpectationsWereMet())
+	})
+
+	t.Run("reset changed the password after verification", func(t *testing.T) {
+		mock, err := pgxmock.NewPool()
+		require.NoError(t, err)
+		defer mock.Close()
+		expectUserLock(mock, "user-123")
+		mock.ExpectRollback()
+
+		err = NewRefreshTokenRepository(mock).CreateForLogin(t.Context(), "stale", &model.RefreshToken{UserID: "user-123"})
+		require.ErrorIs(t, err, userModel.ErrInvalidCredentials)
 		require.NoError(t, mock.ExpectationsWereMet())
 	})
 }
@@ -164,57 +183,63 @@ func TestRefreshTokenRepository_Revoke(t *testing.T) {
 	})
 }
 
-func TestRefreshTokenRepository_RevokeIfValid(t *testing.T) {
-	t.Run("returns true when a row was revoked", func(t *testing.T) {
-		mock, err := pgxmock.NewPool()
-		require.NoError(t, err)
-		defer mock.Close()
-
-		mock.ExpectExec("UPDATE refresh_tokens").
-			WithArgs("hash123", pgxmock.AnyArg()).
-			WillReturnResult(pgxmock.NewResult("UPDATE", 1))
-
-		repo := NewRefreshTokenRepository(mock)
-		ok, err := repo.RevokeIfValid(context.Background(), "hash123")
-
-		require.NoError(t, err)
-		assert.True(t, ok)
-		require.NoError(t, mock.ExpectationsWereMet())
-	})
-
-	t.Run("returns false when already revoked or expired", func(t *testing.T) {
-		mock, err := pgxmock.NewPool()
-		require.NoError(t, err)
-		defer mock.Close()
-
-		mock.ExpectExec("UPDATE refresh_tokens").
-			WithArgs("hash123", pgxmock.AnyArg()).
-			WillReturnResult(pgxmock.NewResult("UPDATE", 0))
-
-		repo := NewRefreshTokenRepository(mock)
-		ok, err := repo.RevokeIfValid(context.Background(), "hash123")
-
-		require.NoError(t, err)
-		assert.False(t, ok)
-		require.NoError(t, mock.ExpectationsWereMet())
-	})
-
-	t.Run("propagates db error", func(t *testing.T) {
-		mock, err := pgxmock.NewPool()
-		require.NoError(t, err)
-		defer mock.Close()
-
-		mock.ExpectExec("UPDATE refresh_tokens").
-			WithArgs("hash123", pgxmock.AnyArg()).
-			WillReturnError(errors.New("boom"))
-
-		repo := NewRefreshTokenRepository(mock)
-		ok, err := repo.RevokeIfValid(context.Background(), "hash123")
-
-		assert.Error(t, err)
-		assert.False(t, ok)
-		require.NoError(t, mock.ExpectationsWereMet())
-	})
+func TestRefreshTokenRepository_Rotate(t *testing.T) {
+	dbErr := errors.New("db failure")
+	for _, tt := range []struct {
+		name                 string
+		rows                 int64
+		revokeErr, insertErr error
+	}{
+		{name: "commits rotation", rows: 1},
+		{name: "already revoked or expired"},
+		{name: "multiple matching tokens", rows: 2},
+		{name: "failed revocation", revokeErr: dbErr},
+		{name: "failed insert restores old token", rows: 1, insertErr: dbErr},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			mock, err := pgxmock.NewPool()
+			require.NoError(t, err)
+			defer mock.Close()
+			token := model.NewRefreshToken("user-123", "new", time.Now().Add(time.Hour))
+			expectUserLock(mock, token.UserID)
+			revoke := mock.ExpectExec(`UPDATE refresh_tokens SET revoked_at = .* WHERE user_id = .+ AND token_hash = .+ AND revoked_at IS NULL AND expires_at > clock_timestamp`).
+				WithArgs(token.UserID, "old")
+			if tt.revokeErr != nil {
+				revoke.WillReturnError(tt.revokeErr)
+			} else {
+				revoke.WillReturnResult(pgxmock.NewResult("UPDATE", tt.rows))
+			}
+			if tt.rows == 1 {
+				insert := mock.ExpectExec("INSERT INTO refresh_tokens").
+					WithArgs(pgxmock.AnyArg(), token.UserID, token.TokenHash, token.ExpiresAt, token.CreatedAt)
+				if tt.insertErr != nil {
+					insert.WillReturnError(tt.insertErr)
+				} else {
+					insert.WillReturnResult(pgxmock.NewResult("INSERT", 1))
+				}
+			}
+			success := tt.rows == 1 && tt.insertErr == nil
+			if success {
+				mock.ExpectCommit()
+			} else {
+				mock.ExpectRollback()
+			}
+			err = NewRefreshTokenRepository(mock).Rotate(t.Context(), "old", token)
+			switch {
+			case success:
+				require.NoError(t, err)
+			case tt.insertErr != nil || tt.revokeErr != nil:
+				require.ErrorIs(t, err, dbErr)
+				require.NotErrorIs(t, err, model.ErrInvalidRefreshToken)
+			case tt.rows > 1:
+				require.Error(t, err)
+				require.NotErrorIs(t, err, model.ErrInvalidRefreshToken)
+			default:
+				require.ErrorIs(t, err, model.ErrInvalidRefreshToken)
+			}
+			require.NoError(t, mock.ExpectationsWereMet())
+		})
+	}
 }
 
 func TestRefreshTokenRepository_RevokeAllForUser(t *testing.T) {

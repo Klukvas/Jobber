@@ -314,6 +314,7 @@ class ApiClient {
         signal.throwIfAborted();
         assertSameAccount(generation, account);
         await ky.post(`${API_BASE_URL}/auth/refresh`, {
+          json: {},
           credentials: "include", signal, retry: 0, timeout: REQUEST_TIMEOUT_MS,
         });
       }, signal);

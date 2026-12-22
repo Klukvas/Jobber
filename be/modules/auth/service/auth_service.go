@@ -21,6 +21,7 @@ import (
 	userModel "github.com/andreypavlenko/jobber/modules/users/model"
 	userPorts "github.com/andreypavlenko/jobber/modules/users/ports"
 	"go.uber.org/zap"
+	"golang.org/x/crypto/bcrypt"
 )
 
 const maxCodeAttempts = 5
@@ -190,8 +191,12 @@ func (s *AuthService) Login(ctx context.Context, req *authModel.LoginRequest) (*
 	}
 
 	// Verify password
-	if err := auth.VerifyPassword(req.Password, user.PasswordHash); err != nil {
-		return nil, nil, userModel.ErrInvalidCredentials
+	verifiedHash := user.PasswordHash
+	if err := auth.VerifyPassword(req.Password, verifiedHash); err != nil {
+		if errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
+			return nil, nil, userModel.ErrInvalidCredentials
+		}
+		return nil, nil, fmt.Errorf("verify login password: %w", err)
 	}
 
 	// Check email verification
@@ -200,11 +205,14 @@ func (s *AuthService) Login(ctx context.Context, req *authModel.LoginRequest) (*
 	}
 
 	// Generate tokens
-	tokens, err := s.generateTokens(ctx, user.ID)
+	tokens, refresh, err := s.generateTokens(user.ID)
 	if err != nil {
 		return nil, nil, err
 	}
 
+	if err := s.tokenRepo.CreateForLogin(ctx, verifiedHash, refresh); err != nil {
+		return nil, nil, err
+	}
 	return user.ToDTO(), tokens, nil
 }
 
@@ -334,13 +342,16 @@ func (s *AuthService) ResetPassword(ctx context.Context, emailAddr, code, newPas
 	emailAddr = strings.ToLower(strings.TrimSpace(emailAddr))
 
 	user, err := s.userRepo.GetByEmail(ctx, emailAddr)
-	if err != nil {
+	if errors.Is(err, userModel.ErrUserNotFound) {
 		return userModel.ErrInvalidResetToken
+	}
+	if err != nil {
+		return err
 	}
 
 	token, err := s.passwordResetRepo.GetActiveForUser(ctx, user.ID)
 	if err != nil {
-		return userModel.ErrInvalidResetToken
+		return err
 	}
 
 	// Fast path: already exhausted
@@ -351,11 +362,7 @@ func (s *AuthService) ResetPassword(ctx context.Context, emailAddr, code, newPas
 	// Atomic increment — fails if attempts already >= maxCodeAttempts (race-safe)
 	newAttempts, err := s.passwordResetRepo.IncrementAttempts(ctx, token.ID, maxCodeAttempts)
 	if err != nil {
-		if errors.Is(err, userModel.ErrTooManyAttempts) {
-			return userModel.ErrTooManyAttempts
-		}
-		s.logger.Error("failed to increment reset attempts", zap.String("token_id", token.ID), zap.Error(err))
-		return userModel.ErrInvalidResetToken
+		return err
 	}
 
 	// Constant-time comparison to prevent timing attacks
@@ -372,37 +379,15 @@ func (s *AuthService) ResetPassword(ctx context.Context, emailAddr, code, newPas
 		return err
 	}
 
-	// Mark token as used first — prevents concurrent use of same token
-	if err := s.passwordResetRepo.MarkUsed(ctx, token.ID); err != nil {
+	// Attempts are committed separately so a rolled-back reset still counts.
+	// Existing stateless access JWTs remain valid until expiry (up to 15 minutes).
+	if err := s.passwordResetRepo.CompleteReset(ctx, user.ID, token.ID, code, passwordHash); err != nil {
 		return err
 	}
 
-	// Update password (primary operation)
-	if err := s.userRepo.UpdatePasswordHash(ctx, token.UserID, passwordHash); err != nil {
-		return err
-	}
-
-	// Revoke all refresh tokens for security — non-critical, log on failure
-	if err := s.tokenRepo.RevokeAllForUser(ctx, token.UserID); err != nil {
-		s.logger.Error("failed to revoke refresh tokens after password reset", zap.String("user_id", token.UserID), zap.Error(err))
-		sentryPlatform.CaptureError(err, map[string]string{"context": "reset_password_revoke_tokens", "user_id": token.UserID})
-	}
-
-	// The reset code proves inbox ownership. The password has already changed
-	// and the code is spent, so report follow-up failures without asking for a retry.
-	if err := s.userRepo.SetEmailVerified(ctx, token.UserID); err != nil {
-		s.logger.Error("failed to verify email after password reset", zap.String("user_id", token.UserID), zap.Error(err))
-		sentryPlatform.CaptureError(err, map[string]string{"context": "reset_password_verify_email", "user_id": token.UserID})
-		return nil
-	}
 	if s.eventRecorder != nil && !user.EmailVerified {
-		s.eventRecorder.Record(ctx, funnel.Event{UserID: token.UserID, DedupeKey: token.UserID, Props: funnel.EmailVerified{}})
+		s.eventRecorder.Record(ctx, funnel.Event{UserID: user.ID, DedupeKey: user.ID, Props: funnel.EmailVerified{}})
 	}
-	if err := s.verificationRepo.DeleteForUser(ctx, token.UserID); err != nil {
-		s.logger.Error("failed to delete verification tokens after password reset", zap.String("user_id", token.UserID), zap.Error(err))
-		sentryPlatform.CaptureError(err, map[string]string{"context": "reset_password_delete_verification_tokens", "user_id": token.UserID})
-	}
-
 	return nil
 }
 
@@ -410,23 +395,20 @@ func (s *AuthService) ResetPassword(ctx context.Context, emailAddr, code, newPas
 func (s *AuthService) RefreshTokens(ctx context.Context, refreshTokenString string) (*authModel.AuthTokens, error) {
 	claims, err := s.jwtManager.ValidateRefreshToken(refreshTokenString)
 	if err != nil {
-		return nil, errors.New("invalid refresh token")
+		return nil, authModel.ErrInvalidRefreshToken
 	}
 
-	tokenHash := auth.HashToken(refreshTokenString)
-	revoked, err := s.tokenRepo.RevokeIfValid(ctx, tokenHash)
-	if err != nil {
-		return nil, errors.New("invalid refresh token")
-	}
-	if !revoked {
-		return nil, errors.New("refresh token expired or revoked")
-	}
-
-	tokens, err := s.generateTokens(ctx, claims.UserID)
+	tokens, refresh, err := s.generateTokens(claims.UserID)
 	if err != nil {
 		return nil, err
 	}
-
+	if err := s.tokenRepo.Rotate(ctx, auth.HashToken(refreshTokenString), refresh); err != nil {
+		// The user may have been deleted before the rotation acquired its lock.
+		if errors.Is(err, userModel.ErrInvalidCredentials) {
+			return nil, authModel.ErrInvalidRefreshToken
+		}
+		return nil, err
+	}
 	return tokens, nil
 }
 
@@ -436,28 +418,24 @@ func (s *AuthService) Logout(ctx context.Context, userID string) error {
 }
 
 // generateTokens generates access and refresh tokens
-func (s *AuthService) generateTokens(ctx context.Context, userID string) (*authModel.AuthTokens, error) {
+func (s *AuthService) generateTokens(userID string) (*authModel.AuthTokens, *authModel.RefreshToken, error) {
 	accessToken, err := s.jwtManager.GenerateAccessToken(userID)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	refreshToken, err := s.jwtManager.GenerateRefreshToken(userID)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	tokenHash := auth.HashToken(refreshToken)
 	dbToken := authModel.NewRefreshToken(userID, tokenHash, time.Now().UTC().Add(s.refreshExpiry))
-	if err := s.tokenRepo.Create(ctx, dbToken); err != nil {
-		return nil, err
-	}
-
 	return &authModel.AuthTokens{
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
 		ExpiresIn:    int64(s.accessExpiry.Seconds()),
-	}, nil
+	}, dbToken, nil
 }
 
 func (s *AuthService) sendVerificationEmail(ctx context.Context, userID, emailAddr, locale string) error {
