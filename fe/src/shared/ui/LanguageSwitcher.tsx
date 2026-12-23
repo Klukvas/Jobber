@@ -162,14 +162,10 @@ export function LanguageSwitcher({
                 i18n.changeLanguage(code);
                 close(true);
               }}
-              // 44px per row on phones; the compact 32px pointer density
-              // from `sm` up, matching the trigger above it. A three-item
-              // menu at 44px is 132px tall on a desktop dropdown that has no
-              // reason to be.
               className={cn(
                 "flex min-h-11 w-full items-center rounded-sm px-3 py-2 text-left text-sm hover:bg-accent",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                "sm:min-h-8 sm:py-1.5",
+                "lg:[@media(pointer:fine)]:min-h-8 lg:[@media(pointer:fine)]:py-1.5",
                 i18n.language === code && "bg-accent",
               )}
             >

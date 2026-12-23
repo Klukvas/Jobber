@@ -66,10 +66,14 @@ function firstHeadingTop(section: HTMLElement, sectionTop: number): number {
   // A heading inside a not-yet-revealed `.landing-reveal` is drawn ~18px lower
   // than where it settles; measuring it as-is would park it that far under the
   // navbar once the animation ends.
+  // The heading's own `scroll-margin-top` is the breathing room it keeps
+  // below the navbar when the scroll is limited by it.
+  const margin = Number.parseFloat(getComputedStyle(heading).scrollMarginTop);
   const top =
     heading.getBoundingClientRect().top +
     window.scrollY -
-    revealTranslateY(heading);
+    revealTranslateY(heading) -
+    (Number.isFinite(margin) ? margin : 0);
   return Number.isFinite(top) ? Math.max(top, sectionTop) : sectionTop;
 }
 

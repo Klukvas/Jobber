@@ -7,6 +7,8 @@
 // So a class the landing page had set was shipped to every route in the app,
 // where nothing knew to take it off.
 
+import { JSDOM } from "jsdom";
+
 /**
  * Classes the running app owns on `<body>`, and must therefore never inherit
  * from the document it was served in.
@@ -17,35 +19,42 @@
  */
 export const RUNTIME_BODY_CLASSES = Object.freeze(["landing-page"]);
 
-/** The opening `<body>` tag and its attributes. */
-const BODY_TAG = /<body\b([^>]*)>/i;
+// Edit only the parsed attribute's source range so quoting and unrelated markup survive.
+function cleanAttribute(html, location, clean) {
+  if (!location) return html;
+  const { startOffset, endOffset } = location;
+  const attribute = html.slice(startOffset, endOffset);
+  const match = attribute.match(/^([^=]+=\s*)(["']?)(.*?)\2$/s);
+  if (!match) return html;
+  const [, prefix, quote, value] = match;
+  const kept = clean(value);
+  if (kept === value) return html;
+  const before = html.slice(0, startOffset);
+  const after = html.slice(endOffset);
+  return kept ? `${before}${prefix}${quote}${kept}${quote}${after}` : before.trimEnd() + after;
+}
 
-/** A `class="…"` (or `class='…'`) attribute, with the space in front of it. */
-const CLASS_ATTRIBUTE = /(\s)class\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
+// Navbar and consent measurements belong to the capturing viewport only.
+function stripRootInsets(style) {
+  const kept = style.replace(/(^|;)\s*--app-(?:top|bottom)-inset\s*:[^;]*(?=;|$)/g, "");
+  return kept === style ? style : kept.replace(/^\s*;\s*/, "").trim();
+}
 
-/**
- * The same HTML with every runtime-owned class removed from `<body>`.
- *
- * Only the opening body tag is touched, and only the classes named above:
- * everything the build itself puts on the document is left exactly as it was.
- */
+function stripBodyClasses(value) {
+  const classes = value.split(/\s+/);
+  const kept = classes.filter((name) => !RUNTIME_BODY_CLASSES.includes(name));
+  return kept.length === classes.length ? value : kept.filter(Boolean).join(" ");
+}
+
 export function stripRuntimeBodyClasses(html) {
-  return html.replace(BODY_TAG, (_tag, attributes) => {
-    const cleaned = attributes.replace(
-      CLASS_ATTRIBUTE,
-      (attribute, space, doubleQuoted, singleQuoted) => {
-        const value = doubleQuoted ?? singleQuoted ?? "";
-        const kept = value
-          .split(/\s+/)
-          .filter(Boolean)
-          .filter((name) => !RUNTIME_BODY_CLASSES.includes(name));
-
-        if (kept.length === 0) return "";
-        const quote = doubleQuoted === undefined ? "'" : '"';
-        return `${space}class=${quote}${kept.join(" ")}${quote}`;
-      },
-    );
-
-    return `<body${cleaned}>`;
-  });
+  // Comments, scripts and inline CSS can contain literal <body> tags.
+  const dom = new JSDOM(html, { includeNodeLocations: true });
+  try {
+    const { body, documentElement } = dom.window.document;
+    // Work backwards so the original root offsets remain valid.
+    const cleaned = cleanAttribute(html, dom.nodeLocation(body)?.attrs?.class, stripBodyClasses);
+    return cleanAttribute(cleaned, dom.nodeLocation(documentElement)?.attrs?.style, stripRootInsets);
+  } finally {
+    dom.window.close();
+  }
 }

@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 // E2E verification of the four features added in this branch:
-//  1. Landing feature cards use SVG icons (not emoji)
+//  1. Landing feature tour has four persistent panels
 //  2. Company/title search on the applications list
 //  3. Tags on the job detail (create + attach)
 //  4. Reminders on the job detail (create)
@@ -22,21 +22,14 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("landing: feature cards render SVG icons, not emoji", async ({ page }) => {
+test("landing: four feature panels stay mounted", async ({ page }) => {
   await page.goto("/");
-
-  const features = page.locator("#features");
-  await features.scrollIntoViewIfNeeded();
-  await expect(features).toBeVisible();
-
-  // Every feature card icon is now an inline <svg> (lucide).
-  const svgCount = await features.locator("svg").count();
-  expect(svgCount).toBeGreaterThanOrEqual(6);
-
-  // The old emoji glyphs must be gone.
-  for (const emoji of ["🗂", "🤖", "📄", "🔗", "📊", "🗓"]) {
-    await expect(features).not.toContainText(emoji);
-  }
+  const tour = page.locator("#how-it-works");
+  await expect(tour.getByRole("tab")).toHaveCount(4);
+  await expect(tour.locator('[role="tabpanel"] [data-testid="feature-copy"]')).toHaveCount(4);
+  await tour.locator("#tab-tailor").click();
+  await expect(tour.locator("#slide-tailor")).toBeVisible();
+  await expect(tour.locator("#slide-track")).toBeAttached();
 
   await page.screenshot({
     path: `${SHOTS}/01-landing-features.png`,

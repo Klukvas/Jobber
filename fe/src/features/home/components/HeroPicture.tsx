@@ -10,14 +10,14 @@ interface EditSidesProps {
 function EditSides({ before, after }: EditSidesProps) {
   const { t } = useTranslation();
   return (
-    <div className="grid gap-2.5 min-[521px]:grid-cols-2">
-      <div className="rounded-[10px] bg-muted px-[11px] py-[9px] text-[hsl(var(--landing-ink-secondary))]">
+    <div className="grid gap-2.5 max-[520px]:gap-1.5 min-[521px]:grid-cols-2">
+      <div className="rounded-[10px] bg-muted px-[11px] py-[9px] text-[hsl(var(--landing-ink-secondary))] max-[520px]:py-1.5">
         <small className={`${SIDE_LABEL} text-muted-foreground`}>
           {t("home.hero.picture.now")}
         </small>
         {before}
       </div>
-      <div className="rounded-[10px] bg-[hsl(var(--landing-lime-tint))] px-[11px] py-[9px] text-foreground">
+      <div className="rounded-[10px] bg-[hsl(var(--landing-lime-tint))] px-[11px] py-[9px] text-foreground max-[520px]:py-1.5">
         <small className={`${SIDE_LABEL} text-primary-ink`}>
           {t("home.hero.picture.suggested")}
         </small>
@@ -60,11 +60,11 @@ export function HeroPicture() {
     <figure
       data-testid="hero-picture"
       aria-label={t("home.hero.picture.label")}
-      className="m-0 min-w-0 overflow-hidden rounded-[14px] border bg-card text-sm leading-[1.45] shadow-[0_1px_2px_hsl(220_30%_20%/.06),0_14px_40px_-14px_hsl(220_30%_20%/.2)]"
+      className="m-0 min-w-0 overflow-hidden rounded-[14px] border bg-card text-sm leading-[1.45] max-[520px]:text-[13px] max-[520px]:leading-[1.35] shadow-[0_1px_2px_hsl(220_30%_20%/.06),0_14px_40px_-14px_hsl(220_30%_20%/.2)]"
     >
       <div
         aria-hidden="true"
-        className="flex items-center gap-3 border-b border-[hsl(var(--landing-line-soft))] px-[18px] py-3.5 max-[520px]:px-3.5"
+        className="flex items-center gap-3 border-b border-[hsl(var(--landing-line-soft))] px-[18px] py-3.5 max-[520px]:px-3 max-[520px]:py-2"
       >
         <div className="min-w-0">
           <div className="text-[15px] font-semibold">
@@ -93,7 +93,7 @@ export function HeroPicture() {
             after={t("home.hero.picture.summaryAfter")}
           />
         </div>
-        <div className="px-[18px] py-3.5 max-[520px]:px-3.5">
+        <div className="px-[18px] py-3.5 max-[520px]:px-3 max-[520px]:py-2">
           <div className="mb-[9px] flex items-center gap-2.5">
             <span className="font-semibold">
               {t("home.hero.picture.experience")}
@@ -103,7 +103,7 @@ export function HeroPicture() {
             before={t("home.hero.picture.experienceBefore")}
             after={t("home.hero.picture.experienceAfter")}
           />
-          <div className="mt-2.5 flex justify-end gap-2">
+          <div className="mt-2.5 flex justify-end gap-2 max-[520px]:mt-2">
             <FakeButton>{t("home.hero.picture.skip")}</FakeButton>
             <FakeButton primary>{t("home.hero.picture.keep")}</FakeButton>
           </div>

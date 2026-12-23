@@ -73,10 +73,10 @@ export function FaqSection(): React.JSX.Element {
     <section
       id="faq"
       aria-labelledby="faq-title"
-      className="px-6 py-20 [overflow-wrap:anywhere] md:py-24"
+      className="py-20 [overflow-wrap:break-word] md:py-24"
     >
       <FaqJsonLd items={items} />
-      <div className="mx-auto grid max-w-[1180px] gap-8 md:grid-cols-[0.8fr_1.2fr] md:gap-16">
+      <div className="mx-auto grid max-w-[1180px] gap-8 px-6 md:grid-cols-[0.8fr_1.2fr] md:gap-16">
         <div>
           <h2
             id="faq-title"

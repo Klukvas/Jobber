@@ -378,6 +378,7 @@ function SlidePanel({
       aria-labelledby={`tab-${id}`}
       aria-hidden={!isActive}
       inert={!isActive}
+      tabIndex={isActive ? 0 : -1}
       className={`fs-panel${isActive ? " fs-active" : ""}`}
       data-testid={`feature-panel-${id}`}
     >

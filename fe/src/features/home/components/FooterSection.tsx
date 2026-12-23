@@ -58,7 +58,7 @@ function DefaultFooter() {
           <a
             href={CHROME_WEB_STORE_URL}
             target="_blank"
-            rel="noopener"
+            rel="noopener noreferrer"
             className={FOOTER_LINK}
           >
             {t("home.footer.chromeExtension")}
@@ -125,12 +125,14 @@ function DefaultFooter() {
   );
 }
 
+const [SUPPORT_EMAIL_LOCAL, SUPPORT_EMAIL_DOMAIN] = SUPPORT_EMAIL.split("@");
+
 // 44px until `lg`: a touch device at 640-767px still taps these with a finger.
 const LANDING_FOOTER_LINK = cn(
   "inline-flex min-h-11 min-w-11 items-center lg:min-h-0 lg:min-w-0",
   // Touch screens of any width keep the full target.
   "[@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11",
-  "max-w-full justify-start rounded-sm [overflow-wrap:anywhere] text-[hsl(var(--landing-ink-secondary))] hover:text-foreground hover:underline",
+  "max-w-full justify-start rounded-sm text-[15px] [overflow-wrap:break-word] max-sm:[hyphens:auto] sm:text-base text-[hsl(var(--landing-ink-secondary))] hover:text-foreground hover:underline",
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-muted",
 );
 
@@ -234,7 +236,7 @@ function LandingFooter() {
                 <a
                   href={CHROME_WEB_STORE_URL}
                   target="_blank"
-                  rel="noopener"
+                  rel="noopener noreferrer"
                   className={LANDING_FOOTER_LINK}
                 >
                   {t("home.footer.chromeExtension")}
@@ -254,8 +256,10 @@ function LandingFooter() {
                 </Link>
               </li>
               <li>
-                <a href={SUPPORT_MAILTO} className={LANDING_FOOTER_LINK}>
-                  {SUPPORT_EMAIL}
+                <a href={SUPPORT_MAILTO} className={cn(LANDING_FOOTER_LINK, "[overflow-wrap:anywhere] max-sm:[hyphens:manual]")}>
+                  {SUPPORT_EMAIL_LOCAL}
+                  @<wbr />
+                  {SUPPORT_EMAIL_DOMAIN}
                 </a>
               </li>
             </FooterGroup>

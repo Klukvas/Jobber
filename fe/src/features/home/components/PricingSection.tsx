@@ -1,173 +1,186 @@
 import { useTranslation } from "react-i18next";
-import { Button } from "@/shared/ui/Button";
+import { Link } from "react-router-dom";
+import { cn } from "@/shared/lib/utils";
 import { FEATURES } from "@/shared/lib/features";
-import { Reveal } from "./Reveal";
+import { Button } from "@/shared/ui/Button";
+import { AI_ACTION_COSTS, PUBLIC_PLANS, type PublicPlanId } from "../lib/publicPlans";
 
 interface PricingSectionProps {
   readonly isAuthenticated: boolean;
   readonly onRegister: () => void;
   readonly onGoPlatform: () => void;
-  /** Where a signed-in visitor goes from the paid CTA: the dashboard sells nothing. */
   readonly onChoosePlan: () => void;
 }
 
-/**
- * Free-plan bullets. `included: false` marks a limitation — it must not read
- * as a feature, so it carries a cross and muted text instead of the same green
- * check every included line uses.
- */
-const FREE_FEATURES = [
-  { key: "freeFeature1", included: true },
-  { key: "freeFeature2", included: true },
-  { key: "freeFeature3", included: true },
-  { key: "freeFeature4", included: true },
-  { key: "freeFeature5", included: true },
-  { key: "freeFeature6", included: true },
-  { key: "freeFeature7", included: true },
-] as const;
+const rows = ["jobs", "board", "resumes", "builders", "letters", "credits", "assistant"] as const;
+const plans = ["free", "pro"] as const;
+const proColumn = "bg-primary/10 [.landing-light_&]:bg-[hsl(var(--landing-lime-tint))]";
 
-const PRO_FEATURES = [
-  "proFeature1",
-  "proFeature2",
-  "proFeature3",
-  "proFeature4",
-  "proFeature5",
-  "proFeature6",
-  "proFeature7",
-  "proFeature8",
-] as const;
+function PlanHeader({
+  plan,
+  onClick,
+}: {
+  readonly plan: PublicPlanId;
+  readonly onClick?: () => void;
+}) {
+  const { t } = useTranslation();
+  const isPro = plan === "pro";
+  return (
+    <th
+      scope="col"
+      className={cn(
+        "w-[31%] align-top md:w-[29%]",
+        isPro && proColumn,
+        isPro && "shadow-[inset_0_3px_0_hsl(var(--primary))]",
+      )}
+    >
+      <div className="text-lg font-bold md:text-xl">{t(`home.pricing.${plan}`)}</div>
+      <div className="mt-1 text-[28px] font-bold tabular-nums tracking-tight md:text-[40px]">
+        ${PUBLIC_PLANS[plan].priceUsd}{" "}
+        <small className="block text-[13px] font-medium tracking-normal text-muted-foreground md:inline md:text-base">
+          {t(`home.pricing.${plan}Period`)}
+        </small>
+      </div>
+      <div className="mt-1 text-[13px] font-normal text-muted-foreground md:text-[15px]">
+        {t(`home.pricing.${plan}Note`)}
+      </div>
+      <Button
+        data-testid={`pricing-${plan}-cta`}
+        variant={isPro ? "default" : "outline"}
+        className="mt-4 h-auto min-h-11 w-full whitespace-normal rounded-lg px-0.5 text-xs font-semibold max-md:[hyphens:manual] md:px-5 md:text-base disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 max-sm:h-auto md:w-auto"
+        onClick={onClick}
+        disabled={!onClick}
+      >
+        {t(onClick ? `home.pricing.${plan}Cta` : "home.pricing.comingSoon")}
+      </Button>
+    </th>
+  );
+}
 
-/**
- * The plan CTAs are the point of the section, and the Button default is 40px —
- * just under the 44px a thumb needs. Raised on phones only, so pointer-driven
- * layouts keep their density.
- */
-const PLAN_CTA_HEIGHT = "h-11 sm:h-10";
+function PlanValue({
+  plan,
+  row,
+}: {
+  readonly plan: PublicPlanId;
+  readonly row: (typeof rows)[number];
+}) {
+  const { t } = useTranslation();
+  const value = PUBLIC_PLANS[plan][row];
+  if (row === "credits") {
+    const { free, pro } = PUBLIC_PLANS;
+    return plan === "free"
+      ? t("home.pricing.freeCredits", {
+          freeCredits: free.credits,
+          freeRuns: free.approxTailoringRuns,
+        })
+      : t("home.pricing.proCredits", { proCredits: pro.credits, proRuns: pro.approxTailoringRuns });
+  }
+  if (typeof value === "number") return value;
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className={value ? "text-primary-ink" : "font-normal text-muted-foreground"}
+      >
+        {value ? "✓" : t("home.pricing.no")}
+      </span>
+      <span className="sr-only">
+        {t(value ? "home.pricing.included" : "home.pricing.unavailable")}
+      </span>
+    </>
+  );
+}
 
-export function PricingSection({
+function ComparisonTable({
   isAuthenticated,
   onRegister,
   onGoPlatform,
   onChoosePlan,
 }: PricingSectionProps) {
   const { t } = useTranslation();
-  const handleCta = isAuthenticated ? onGoPlatform : onRegister;
-  const handleProCta = isAuthenticated ? onChoosePlan : onRegister;
-  // Paid tiers cannot be bought while payments are off — say so instead of
-  // sending visitors to a plain sign-up under a "Choose Pro" label.
-  const paymentsOn = FEATURES.PAYMENTS;
-
+  const proAction = isAuthenticated ? onChoosePlan : onRegister;
   return (
-    <section id="pricing" className="px-6 py-24 text-center">
-      <div className="mx-auto max-w-[1080px]">
-        <Reveal>
-          <div className="mb-3.5 font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-lime-400">
-            {t("home.pricing.label")}
-          </div>
-          <h2 className="mb-4 text-[clamp(28px,4vw,44px)] font-extrabold leading-[1.1] tracking-[-0.035em] text-slate-100">
-            {t("home.pricing.title")}
-          </h2>
-          <p className="mx-auto max-w-[480px] text-[17px] leading-relaxed text-slate-400">
-            {t("home.pricing.subtitle")}
-          </p>
-        </Reveal>
-
-        <div className="mx-auto mt-14 grid max-w-[760px] gap-5 sm:grid-cols-2">
-          {/* Free */}
-          <Reveal className="h-full">
-            <div className="h-full rounded-2xl border border-white/[0.07] bg-card p-8 text-left">
-              <div className="mb-3 font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-lime-400">
-                {t("home.pricing.free")}
-              </div>
-              <div className="mb-1 text-[40px] font-extrabold tracking-[-0.04em] text-slate-100">
-                $0
-              </div>
-              <div className="mb-6 text-[13px] text-slate-500">
-                {t("home.pricing.freePeriod")}
-              </div>
-              <hr className="mb-5 border-white/[0.07]" />
-              <div className="space-y-2.5">
-                {FREE_FEATURES.map(({ key, included }) => (
-                  <div
-                    key={key}
-                    className={`flex items-start gap-2.5 text-[13px] ${
-                      included ? "text-slate-400" : "text-slate-500"
-                    }`}
+    <table
+      data-testid="pricing-table"
+      className={cn(
+        "mt-10 w-full table-fixed overflow-hidden rounded-[18px] bg-card text-left shadow-sm ring-1 ring-border md:mt-12",
+        "text-sm [overflow-wrap:break-word] max-md:[hyphens:auto] md:text-base [&_td]:font-semibold [&_th]:font-medium",
+        "[&_tr>*]:px-1.5 [&_tr>*]:py-3 md:[&_tr>*]:px-7 md:[&_tr>*]:py-4",
+      )}
+    >
+      <caption className="sr-only">{t("home.pricing.caption")}</caption>
+      <thead>
+        <tr className="border-b">
+          <td />
+          <PlanHeader plan="free" onClick={isAuthenticated ? onGoPlatform : onRegister} />
+          <PlanHeader plan="pro" onClick={FEATURES.PAYMENTS ? proAction : undefined} />
+        </tr>
+      </thead>
+      <tbody className="divide-y [&_td]:tabular-nums">
+        {rows.map((row) => {
+          const label = t(`home.pricing.rows.${row}`);
+          return (
+            <tr key={row} data-plan-row={row}>
+              <th scope="row">
+                {row === "assistant" ? (
+                  <Link
+                    className="inline-flex min-h-11 max-w-full items-center underline underline-offset-4"
+                    to="/docs/mcp"
                   >
-                    <span
-                      aria-hidden="true"
-                      className={`mt-0.5 shrink-0 text-xs ${
-                        included ? "text-lime-400" : "text-slate-600"
-                      }`}
-                    >
-                      {included ? "✓" : "✗"}
-                    </span>
-                    <span>{t(`home.pricing.${key}`)}</span>
-                  </div>
-                ))}
-              </div>
-              <Button
-                variant="outline"
-                className={`mt-6 w-full justify-center border-white/[0.07] bg-transparent text-slate-300 hover:border-white/[0.14] hover:text-white ${PLAN_CTA_HEIGHT}`}
-                onClick={handleCta}
-              >
-                {t("home.pricing.freeCta")}
-              </Button>
-            </div>
-          </Reveal>
-
-          {/* Pro */}
-          <Reveal delayMs={100} className="h-full">
-            <div className="relative h-full rounded-2xl border border-lime-400/25 bg-card p-8 text-left shadow-[0_0_0_1px_rgba(163,230,53,0.08),0_16px_48px_rgba(0,0,0,0.4)]">
-              <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-full bg-lime-400 px-3 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#0B0F17]">
-                {t("home.pricing.proBadge")}
-              </div>
-              <div className="mb-3 font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-lime-400">
-                {t("home.pricing.pro")}
-              </div>
-              <div className="mb-1 text-[40px] font-extrabold tracking-[-0.04em] text-slate-100">
-                <span className="align-super text-base font-medium text-slate-400">
-                  $
-                </span>
-                24
-              </div>
-              <div className="mb-6 text-[13px] text-slate-500">
-                {t("home.pricing.proPeriod")}
-              </div>
-              <hr className="mb-5 border-white/[0.07]" />
-              <div className="space-y-2.5">
-                {PRO_FEATURES.map((key) => (
-                  <div
-                    key={key}
-                    className="flex items-start gap-2.5 text-[13px] text-slate-400"
-                  >
-                    <span className="mt-0.5 shrink-0 text-xs text-lime-400">
-                      &#10003;
-                    </span>
-                    <span>{t(`home.pricing.${key}`)}</span>
-                  </div>
-                ))}
-              </div>
-              <Button
-                className={`mt-6 w-full justify-center ${PLAN_CTA_HEIGHT}`}
-                onClick={paymentsOn ? handleProCta : undefined}
-                disabled={!paymentsOn}
-              >
-                {paymentsOn ? (
-                  <>{t("home.pricing.proCta")} &rarr;</>
+                    {label}
+                  </Link>
                 ) : (
-                  t("home.pricing.comingSoon")
+                  label
                 )}
-              </Button>
-            </div>
-          </Reveal>
+              </th>
+              {plans.map((plan) => (
+                <td key={plan} className={plan === "pro" ? proColumn : undefined}>
+                  <PlanValue row={row} plan={plan} />
+                </td>
+              ))}
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
 
-
-        </div>
-
-        <p className="mt-5 font-mono text-xs text-slate-500">
+export function PricingSection(props: PricingSectionProps): React.JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <section
+      id="pricing"
+      aria-labelledby="pricing-title"
+      className="mx-auto max-w-[1180px] px-6 py-16 md:py-24"
+    >
+      <h2
+        id="pricing-title"
+        className="max-w-[680px] text-[clamp(28px,3vw,40px)] font-bold leading-tight tracking-tight"
+      >
+        {t("home.pricing.title")}
+      </h2>
+      <p className="mt-3 max-w-[640px] text-lg text-muted-foreground">
+        {t("home.pricing.subtitle")}
+      </p>
+      <ComparisonTable {...props} />
+      <div className="mt-5 max-w-[820px] leading-relaxed text-muted-foreground">
+        <p data-testid="pricing-copy-limit">{t("home.pricing.copyLimit")}</p>
+        <details data-testid="pricing-credits" className="mt-3">
+          <summary className="min-h-11 cursor-pointer py-2 font-semibold text-foreground">
+            {t("home.pricing.creditsTitle")}
+          </summary>
+          <p>{t("home.pricing.creditsBody", AI_ACTION_COSTS)}</p>
+        </details>
+        <p data-testid="pricing-legal" className="mt-4 text-sm leading-relaxed">
           {t("home.pricing.comparison")}
         </p>
+        <Link
+          to="/refund"
+          className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+        >
+          {t("home.footer.refund")}
+        </Link>
       </div>
     </section>
   );

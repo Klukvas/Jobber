@@ -1,25 +1,25 @@
-/* Feature tour on Home (#how-it-works). Self-contained light palette. */
+/* Feature tour on Home (#how-it-works). Aliases the .landing-light tokens. */
 .fs-section {
-  --fs-bg: hsl(0 0% 99%);
-  --fs-white: hsl(0 0% 100%);
-  --fs-soft: hsl(220 20% 97%);
-  --fs-ink: hsl(222 30% 12%);
-  --fs-ink-2: hsl(220 12% 32%);
-  --fs-ink-3: hsl(220 9% 42%);
-  --fs-line: hsl(220 14% 89%);
-  --fs-line-2: hsl(220 14% 93%);
-  --fs-lime: hsl(83 78% 44%);
-  --fs-lime-hover: hsl(83 78% 40%);
-  --fs-lime-tint: hsl(83 70% 94%);
-  --fs-lime-ink: hsl(83 65% 24%);
-  --fs-on-lime: hsl(222 40% 8%);
+  --fs-bg: hsl(var(--background));
+  --fs-white: hsl(var(--card));
+  --fs-soft: hsl(var(--muted));
+  --fs-ink: hsl(var(--foreground));
+  --fs-ink-2: hsl(var(--landing-ink-secondary));
+  --fs-ink-3: hsl(var(--muted-foreground));
+  --fs-line: hsl(var(--border));
+  --fs-line-2: hsl(var(--landing-line-soft));
+  --fs-lime: hsl(var(--primary));
+  --fs-lime-hover: hsl(var(--landing-lime-hover));
+  --fs-lime-tint: hsl(var(--landing-lime-tint));
+  --fs-lime-ink: hsl(var(--primary-ink));
+  --fs-on-lime: hsl(var(--primary-foreground));
   --fs-sky: hsl(205 80% 52%);
   --fs-amber: hsl(38 92% 50%);
   --fs-stone: hsl(220 9% 68%);
   --fs-shadow: 0 1px 2px hsl(220 30% 20% / 0.06),
     0 14px 40px -14px hsl(220 30% 20% / 0.2);
 
-  padding: 44px 0 0;
+  padding: 44px 0 60px;
   color: var(--fs-ink);
   font-size: 18px;
   line-height: 1.6;
@@ -236,6 +236,7 @@
   margin-top: 20px;
   font-weight: 600;
   color: var(--fs-lime-ink);
+  text-decoration: underline;
   text-underline-offset: 3px;
 }
 
@@ -276,6 +277,7 @@
 .fs-price-line a {
   color: var(--fs-ink);
   font-weight: 600;
+  text-decoration: underline;
   text-underline-offset: 3px;
 }
 
@@ -570,6 +572,15 @@
     gap: 22px;
   }
 }
+@media (width < 768px), (pointer: coarse) {
+  .fs-copy a,
+  .fs-price-line a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    vertical-align: middle;
+  }
+}
 @media (max-width: 560px) {
   .fs-slider {
     margin-top: 22px;
@@ -604,7 +615,8 @@
     font-size: 15px;
   }
   .fs-copy a {
-    margin-top: 10px;
+    margin-top: 0;
+    margin-bottom: -10px;
     font-size: 15px;
   }
   .fs-board {
@@ -667,6 +679,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Keep translated labels at the same width when selection changes. */
+  .fs-tab,
+  .fs-tab[aria-selected="true"] {
+    font-weight: 600;
+  }
+  .fs-panel {
+    transform: none;
+  }
   .fs-panel,
   .fs-panel.fs-active,
   .fs-btn {

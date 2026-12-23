@@ -3,9 +3,9 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 
 import Home from "../Home";
-import { CHOOSE_PLAN_PATH } from "@/features/subscription/choosePlanLink";
 
 vi.mock("react-i18next", () => ({
+  Trans: ({ i18nKey }: { i18nKey: string }) => <span>{i18nKey}</span>,
   useTranslation: () => ({
     t: (key: string) => key,
     i18n: { language: "en" },
@@ -13,8 +13,7 @@ vi.mock("react-i18next", () => ({
 }));
 
 vi.mock("@/stores/authStore", () => ({
-  useAuthStore: (selector: (s: unknown) => unknown) =>
-    selector({ isAuthenticated: true }),
+  useAuthStore: (selector: (s: unknown) => unknown) => selector({ isAuthenticated: true }),
 }));
 
 vi.mock("@/shared/lib/features", () => ({ FEATURES: { PAYMENTS: true } }));
@@ -32,18 +31,6 @@ vi.mock("@/features/home/components/HomeNavbar", () => ({
 vi.mock("@/features/home/components/JsonLd", () => ({ JsonLd: () => null }));
 vi.mock("@/features/home/components/HeroSection", () => ({
   HeroSection: () => null,
-}));
-vi.mock("@/features/home/components/SocialProofBar", () => ({
-  SocialProofBar: () => null,
-}));
-vi.mock("@/features/home/components/FeaturesSection", () => ({
-  FeaturesSection: () => null,
-}));
-vi.mock("@/features/home/components/HowItWorksSection", () => ({
-  HowItWorksSection: () => null,
-}));
-vi.mock("@/features/home/components/AiHighlightSection", () => ({
-  AiHighlightSection: () => null,
 }));
 vi.mock("@/features/home/components/FaqSection", () => ({
   FaqSection: () => null,
@@ -69,9 +56,11 @@ describe("Home — pricing for a signed-in visitor", () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByText(/home\.pricing\.proCta/));
+    expect(document.querySelectorAll("#pricing table")).toHaveLength(1);
+    expect(screen.getByTestId("pricing-legal")).toBeVisible();
+    fireEvent.click(screen.getByTestId("pricing-pro-cta"));
 
-    expect(screen.getByTestId("url")).toHaveTextContent(CHOOSE_PLAN_PATH);
+    expect(screen.getByTestId("url")).toHaveTextContent("/app/settings?choosePlan=1");
   });
 
   it("still sends the Free CTA to the dashboard", () => {
@@ -82,7 +71,7 @@ describe("Home — pricing for a signed-in visitor", () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByText("home.pricing.freeCta"));
+    fireEvent.click(screen.getByTestId("pricing-free-cta"));
 
     expect(screen.getByTestId("url")).toHaveTextContent("/app/jobs");
   });
