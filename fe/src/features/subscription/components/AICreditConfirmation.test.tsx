@@ -95,10 +95,12 @@ it("waits for acceptance and shows the authoritative cost and failure policy", a
   expect(
     await screen.findByText("Cost: 9 credits · Available: 30"),
   ).toBeVisible();
-  expect(screen.getByText(/charged only for a usable result/)).toBeVisible();
   expect(
-    screen.getByText(/Retrying an existing interview operation.*3 attempts/),
+    screen.getByText(
+      "AI actions share credits. The cost is shown before you start.",
+    ),
   ).toBeVisible();
+  expect(screen.queryByText(/usable result|return/)).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Use 9 credits" }));
   expect(await request).toMatch(/^[0-9a-f-]{36}$/);
 });
