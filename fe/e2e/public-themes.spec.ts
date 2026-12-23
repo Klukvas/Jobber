@@ -1,6 +1,9 @@
 // Light/dark themes on the public landing scope (Home and the /login route,
 // which renders Home with the auth dialog over it).
 //
+// The first-paint script is /theme-init.js (not inline), so these tests block
+// only the bundle in assets/ and leave it running.
+//
 // Needs no backend, but the first-paint tests read the prerendered snapshot.
 // Run against `vite preview --port 3000` of an `npm run build:prerender` build,
 // with `--no-deps`: the repo `setup` project logs in to a backend, and the
@@ -21,6 +24,10 @@ const DARK_BACKGROUND = "rgb(14, 18, 27)";
 const DARK_CARD = "rgb(27, 32, 44)";
 const LIGHT_CARD = "rgb(255, 255, 255)";
 const MIN_TARGET = 44;
+
+/** Copied from Caddyfile (Content-Security-Policy); update both together. No 'unsafe-inline' for scripts. */
+const PRODUCTION_CSP =
+  "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://nbg1.your-objectstorage.com https://o4511050131505152.ingest.de.sentry.io https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://eu.i.posthog.com; form-action 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
 const payments =
   loadEnv("development", process.cwd(), "VITE_FEATURE_PAYMENTS").VITE_FEATURE_PAYMENTS === "true";
 
@@ -76,6 +83,36 @@ for (const route of ROUTES) {
     });
   });
 }
+
+test("the first-paint theme script runs under the production CSP", async ({ page }) => {
+  await seed(page, { theme: "dark" });
+  const violations: string[] = [];
+  page.on("console", (message) => {
+    if (/Content Security Policy|Content-Security-Policy/i.test(message.text())) {
+      violations.push(message.text());
+    }
+  });
+  await page.exposeFunction("reportViolation", (directive: string) => violations.push(directive));
+  await page.addInitScript(() => {
+    document.addEventListener("securitypolicyviolation", (event) =>
+      (window as unknown as { reportViolation(d: string): void }).reportViolation(
+        event.violatedDirective,
+      ),
+    );
+  });
+  await page.route("**/assets/*.js", (request) => request.abort());
+  await page.route(/\/(?:login)?$/, async (route) => {
+    if (route.request().resourceType() !== "document") return route.continue();
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      headers: { ...response.headers(), "content-security-policy": PRODUCTION_CSP },
+    });
+  });
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  expect(violations).toEqual([]);
+});
 
 test("the auth dialog on top of the page follows the stored theme", async ({ page }) => {
   await seed(page, { theme: "dark" });
