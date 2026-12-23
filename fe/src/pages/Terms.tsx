@@ -31,7 +31,7 @@ export default function Terms() {
       <ContentLanguageNotice contentLanguage="en" />
       <h1 className="mb-8 text-3xl font-bold">Terms of Service</h1>
       <p className="mb-4 text-sm text-muted-foreground">
-        Last updated: October 25, 2026
+        Last updated: December 23, 2026
       </p>
 
       <section className="mb-8">
@@ -130,8 +130,8 @@ export default function Terms() {
           </li>
           <li>
             AI credits are shared across AI features. The credit cost is shown before each AI start.
-            Credits are reserved before processing and charged once AI processing starts, including
-            when a later error occurs. Checks that fail before AI starts return the reservation.
+            Credits are charged only when an AI action produces a usable result. A failed AI action
+            is not charged; credits held for it are released, which may take a few minutes.
             New operations use new credits; retrieving an existing cached result does not.
             Credit, input-size, provider availability and safety spending limits apply, so AI may
             be unavailable even while credits remain.

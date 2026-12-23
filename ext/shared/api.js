@@ -131,7 +131,7 @@ const JobberAPI = (() => {
   const CREDIT_COPY = {
     en: {
       cost: (cost, remaining) => `Cost: ${cost} AI credits. Available: ${remaining}.`,
-      policy: "Credits are reserved before processing and charged once AI starts. Errors after AI starts still use credits; checks before AI starts return them. A new AI operation uses a new credit charge. Repeated delivery of the same submitted request is not charged twice. Retrying an existing interview operation is included in its original credit charge (up to 3 attempts); each attempt remains subject to safety spending limits. Input and safety spending limits may stop AI before all credits are used. Continue?",
+      policy: "AI actions share credits. You are charged only for a usable result; a failed AI action is not charged. Repeated delivery of the same submitted request is not charged twice. Input and safety spending limits may stop AI before all credits are used. Continue?",
       unavailable: "Could not verify AI credits. Try again later.",
       CREDIT_UNAVAILABLE: "Not enough AI credits. Free grants 30 once; Pro grants 500 per confirmed paid period, without rollover.",
       AI_BUDGET_REACHED: "AI is paused by a safety spending limit. Credits may remain. Try later or contact support.",
@@ -139,7 +139,7 @@ const JobberAPI = (() => {
     },
     ru: {
       cost: (cost, remaining) => `Стоимость: ${cost} ИИ-кредитов. Доступно: ${remaining}.`,
-      policy: "Кредиты резервируются до обработки и списываются один раз при запуске ИИ. Ошибка после запуска также расходует кредиты; при остановке до запуска они возвращаются. Новая ИИ-операция оплачивается отдельно. Повторная доставка уже отправленного запроса не оплачивается дважды. Повтор существующей операции подготовки к интервью включён в её исходную стоимость в кредитах (до 3 попыток); каждая попытка ограничена безопасным бюджетом расходов. Лимиты ввода и безопасных расходов могут остановить ИИ до исчерпания кредитов. Продолжить?",
+      policy: "Действия ИИ расходуют общие кредиты. Списание — только за пригодный результат; неудачное действие ИИ не оплачивается. Повторная доставка уже отправленного запроса не оплачивается дважды. Лимиты ввода и безопасных расходов могут остановить ИИ до исчерпания кредитов. Продолжить?",
       unavailable: "Не удалось проверить ИИ-кредиты. Повторите позже.",
       CREDIT_UNAVAILABLE: "Недостаточно ИИ-кредитов. Free: 30 однократно; Pro: 500 на подтверждённый оплаченный период, без переноса.",
       AI_BUDGET_REACHED: "ИИ приостановлен из-за безопасного лимита расходов. Кредиты могут оставаться. Попробуйте позже или обратитесь в поддержку.",
@@ -147,7 +147,7 @@ const JobberAPI = (() => {
     },
     uk: {
       cost: (cost, remaining) => `Вартість: ${cost} ШІ-кредитів. Доступно: ${remaining}.`,
-      policy: "Кредити резервуються до обробки та списуються один раз із запуском ШІ. Помилка після запуску також витрачає кредити; при зупинці до запуску вони повертаються. Нова ШІ-операція оплачується окремо. Повторне доставлення вже надісланого запиту не оплачується двічі. Повтор наявної операції підготовки до інтерв’ю включено до її початкової вартості в кредитах (до 3 спроб); кожна спроба обмежена безпечним бюджетом витрат. Ліміти вводу та безпечних витрат можуть зупинити ШІ до вичерпання кредитів. Продовжити?",
+      policy: "Дії ШІ витрачають спільні кредити. Списання — лише за придатний результат; невдала дія ШІ не оплачується. Повторне доставлення вже надісланого запиту не оплачується двічі. Ліміти вводу та безпечних витрат можуть зупинити ШІ до вичерпання кредитів. Продовжити?",
       unavailable: "Не вдалося перевірити ШІ-кредити. Повторіть пізніше.",
       CREDIT_UNAVAILABLE: "Недостатньо ШІ-кредитів. Free: 30 одноразово; Pro: 500 на підтверджений оплачений період, без перенесення.",
       AI_BUDGET_REACHED: "ШІ призупинено через безпечний ліміт витрат. Кредити можуть залишатися. Спробуйте пізніше або зверніться до підтримки.",

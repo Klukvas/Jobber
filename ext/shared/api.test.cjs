@@ -23,7 +23,7 @@ test('all AI starts quote cost and carry an operation key',async()=>{
   for(const [action,cost] of [['parseJob',2],['getMatchScore',5],['getUploadedAutofillProfile',7]]) {
     const f=fixture();await f.api[action]('synthetic','synthetic');
     assert.equal(f.notices.length,1);assert.match(f.notices[0],new RegExp(`Cost: ${cost} AI credits`));
-    assert.match(f.notices[0],/Errors after AI starts still use credits/);
+    assert.match(f.notices[0],/charged only for a usable result/);assert.doesNotMatch(f.notices[0],/Errors after AI starts/);
     assert.match(f.calls.find(c=>c.options.method==='POST').options.headers['Idempotency-Key'],/^[0-9a-f-]{36}$/);
   }
 });
