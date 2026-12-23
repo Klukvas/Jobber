@@ -50,4 +50,5 @@ COPY nginx/default.conf /etc/nginx/conf.d/default.conf
 
 EXPOSE 80
 
-CMD ["nginx", "-g", "daemon off;"]
+# Graceful quit must finish inside the deploy's 45s stop window; long proxied requests are closed after 30s.
+CMD ["nginx", "-g", "daemon off; worker_shutdown_timeout 30s;"]
