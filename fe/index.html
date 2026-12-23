@@ -2,21 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <script>
-      // Saved theme on <html> before first paint; providers.tsx keeps it in sync afterwards.
-      (function () {
-        var theme = "light";
-        try {
-          var saved = JSON.parse(localStorage.getItem("jobber-theme") || "null");
-          if (saved && saved.state && saved.state.theme === "dark") theme = "dark";
-        } catch (error) {
-          // Storage blocked or corrupt: the default light theme is the intended fallback.
-        }
-        var root = document.documentElement;
-        root.classList.remove("light", "dark");
-        root.classList.add(theme);
-      })();
-    </script>
+    <script src="/theme-init.js?v=e70ea094"></script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

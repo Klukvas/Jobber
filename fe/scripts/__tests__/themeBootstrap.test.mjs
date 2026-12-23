@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,20 +10,13 @@ import {
 } from "../themeBootstrap.mjs";
 import { THEME_STORAGE_KEY } from "../../src/stores/themeStore";
 
-const indexHtml = fs.readFileSync(
-  path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../index.html"),
-  "utf8",
-);
+const feRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const indexHtml = fs.readFileSync(path.join(feRoot, "index.html"), "utf8");
+const themeInit = fs.readFileSync(path.join(feRoot, "public/theme-init.js"), "utf8");
 
-function extractBootstrapScript() {
-  const dom = new JSDOM(indexHtml);
-  const script = dom.window.document.head.querySelector("script:not([src])");
-  expect(script?.textContent).toContain(THEME_BOOTSTRAP_MARKER);
-  return script.textContent;
-}
-
+const TAG = '<script src="/theme-init.js?v=0123abcd"></script>';
 const INLINE = `<script>localStorage.getItem("${THEME_BOOTSTRAP_MARKER}")</script>`;
-const page = ({ head = INLINE, body = "" } = {}) =>
+const page = ({ head = TAG, body = "" } = {}) =>
   `<!doctype html><html class="light"><head><meta charset="UTF-8">${head}</head><body>${body}</body></html>`;
 
 describe("validateThemeBootstrap", () => {
@@ -30,8 +24,13 @@ describe("validateThemeBootstrap", () => {
     expect(() => validateThemeBootstrap(indexHtml, "/")).not.toThrow();
   });
 
-  it("accepts one inline script in the head", () => {
+  it("accepts the script tag in the head", () => {
     expect(() => validateThemeBootstrap(page(), "/pricing")).not.toThrow();
+  });
+
+  it("accepts it before a stylesheet and a module script", () => {
+    const head = `${TAG}<link rel="stylesheet" href="/a.css"><script type="module" src="/a.js"></script>`;
+    expect(() => validateThemeBootstrap(page({ head }), "/x")).not.toThrow();
   });
 
   it("rejects a snapshot without the script", () => {
@@ -41,28 +40,63 @@ describe("validateThemeBootstrap", () => {
   });
 
   it("rejects a duplicated script", () => {
-    expect(() =>
-      validateThemeBootstrap(page({ head: INLINE + INLINE }), "/x"),
-    ).toThrow("[prerender] /x: theme bootstrap duplicated");
+    expect(() => validateThemeBootstrap(page({ head: TAG + TAG }), "/x")).toThrow(
+      "[prerender] /x: theme bootstrap duplicated",
+    );
   });
 
   it("rejects a script that sits in the body", () => {
-    expect(() =>
-      validateThemeBootstrap(page({ head: "", body: INLINE }), "/x"),
-    ).toThrow("[prerender] /x: theme bootstrap not in <head>");
+    expect(() => validateThemeBootstrap(page({ head: "", body: TAG }), "/x")).toThrow(
+      "[prerender] /x: theme bootstrap not in <head>",
+    );
   });
 
-  it("does not count an external script as the bootstrap", () => {
-    const head = `<script src="/theme.js">${THEME_BOOTSTRAP_MARKER}</script>`;
-    expect(() => validateThemeBootstrap(page({ head }), "/x")).toThrow(
-      "theme bootstrap missing",
+  it.each([
+    ["async", '<script async src="/theme-init.js?v=0123abcd"></script>', "must not be async or defer"],
+    ["defer", '<script defer src="/theme-init.js?v=0123abcd"></script>', "must not be async or defer"],
+    ["module", '<script type="module" src="/theme-init.js?v=0123abcd"></script>', "must be a classic script"],
+  ])("rejects a %s script", (_name, head, message) => {
+    expect(() => validateThemeBootstrap(page({ head }), "/x")).toThrow(message);
+  });
+
+  it("rejects an unversioned src", () => {
+    expect(() =>
+      validateThemeBootstrap(page({ head: '<script src="/theme-init.js"></script>' }), "/x"),
+    ).toThrow("has a bad src");
+  });
+
+  it("rejects the inline bootstrap even next to the file", () => {
+    expect(() => validateThemeBootstrap(page({ head: TAG + INLINE }), "/x")).toThrow(
+      "[prerender] /x: theme bootstrap is inline",
     );
+    expect(() => validateThemeBootstrap(page({ head: INLINE }), "/x")).toThrow("is inline");
+  });
+
+  it("rejects a script placed after a stylesheet", () => {
+    const head = `<link rel="stylesheet" href="/a.css">${TAG}`;
+    expect(() => validateThemeBootstrap(page({ head }), "/x")).toThrow("after a stylesheet");
+  });
+
+  it("does not count JSON-LD that mentions the key", () => {
+    const ld = `<script type="application/ld+json">{"x":"${THEME_BOOTSTRAP_MARKER}"}</script>`;
+    expect(() => validateThemeBootstrap(page({ head: TAG + ld }), "/x")).not.toThrow();
   });
 });
 
-describe("the bootstrap script in index.html", () => {
-  const script = extractBootstrapScript();
+describe("theme-init.js cache busting", () => {
+  it("is pinned in index.html by the first 8 hex of its sha256", () => {
+    const expected = crypto.createHash("sha256").update(themeInit).digest("hex").slice(0, 8);
+    const src = new JSDOM(indexHtml).window.document.head
+      .querySelector('script[src^="/theme-init.js"]')
+      ?.getAttribute("src");
+    expect(
+      src,
+      `theme-init.js changed: set index.html to /theme-init.js?v=${expected}`,
+    ).toBe(`/theme-init.js?v=${expected}`);
+  });
+});
 
+describe("public/theme-init.js", () => {
   function run(setup) {
     const dom = new JSDOM('<!doctype html><html class="light"><body></body></html>', {
       runScripts: "outside-only",
@@ -70,7 +104,7 @@ describe("the bootstrap script in index.html", () => {
       url: "https://cursopus.test/",
     });
     setup(dom.window);
-    dom.window.eval(script);
+    dom.window.eval(themeInit);
     const classes = [...dom.window.document.documentElement.classList];
     dom.window.close();
     return classes;
@@ -81,6 +115,7 @@ describe("the bootstrap script in index.html", () => {
 
   it("uses the key the theme store persists under", () => {
     expect(THEME_STORAGE_KEY).toBe(THEME_BOOTSTRAP_MARKER);
+    expect(themeInit).toContain(`"${THEME_BOOTSTRAP_MARKER}"`);
   });
 
   it("applies a stored dark theme and drops light", () => {
@@ -108,13 +143,5 @@ describe("the bootstrap script in index.html", () => {
       });
     });
     expect(classes).toEqual(["light"]);
-  });
-});
-
-describe("validateThemeBootstrap data blocks", () => {
-  it("does not count JSON-LD that mentions the key", () => {
-    const head = `<script type="application/ld+json">{"x":"${THEME_BOOTSTRAP_MARKER}"}</script>`;
-    expect(() => validateThemeBootstrap(page({ head: INLINE + head }), "/x")).not.toThrow();
-    expect(() => validateThemeBootstrap(page({ head }), "/x")).toThrow("missing");
   });
 });
