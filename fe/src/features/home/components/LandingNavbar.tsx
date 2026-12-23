@@ -5,25 +5,33 @@ import { Menu, X } from "lucide-react";
 import { Button } from "@/shared/ui/Button";
 import { LogoMark } from "@/shared/ui/Logo";
 import { LanguageSwitcher } from "@/shared/ui/LanguageSwitcher";
-import { LANDING_CTA_CLASS } from "./HeroSection";
+import { cn } from "@/shared/lib/utils";
+import {
+  LANDING_CHIP_ACTIVE,
+  LANDING_CHIP_IDLE,
+  LANDING_CTA_CLASS,
+  LANDING_FOCUS,
+} from "../lib/publicStyles";
+import { ThemeChoiceGroup, ThemeIconToggle } from "./LandingThemeToggle";
 import { useTopInset } from "./useTopInset";
+
+export type LandingAnchorId = "how-it-works" | "pricing" | "faq";
 
 interface LandingNavbarProps {
   readonly isAuthenticated: boolean;
   readonly onLogin: () => void;
   readonly onRegister: () => void;
   readonly onGoPlatform: () => void;
+  /** Anchor ids that exist on the current page. Others link to "/#id". */
+  readonly inPageAnchors?: readonly LandingAnchorId[];
 }
 
 /** The mobile menu the hamburger opens, named so it can point `aria-controls` at it. */
 const MOBILE_MENU_ID = "home-mobile-menu";
 
-const LANDING_FOCUS =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
-
 const LANDING_LINK =
   `inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-base text-[hsl(var(--landing-ink-secondary))] ` +
-  `transition-colors hover:text-foreground ${LANDING_FOCUS}`;
+  `transition-colors motion-reduce:transition-none hover:text-foreground ${LANDING_FOCUS}`;
 
 const LANDING_HEADER_CTA = `${LANDING_CTA_CLASS} min-h-11 px-4 text-[15px] max-[560px]:w-auto`;
 
@@ -31,7 +39,7 @@ const LANDING_ANCHORS = [
   { id: "how-it-works", labelKey: "home.nav.features" },
   { id: "pricing", labelKey: "home.nav.pricing" },
   { id: "faq", labelKey: "home.nav.faq" },
-] as const;
+] as const satisfies readonly { id: LandingAnchorId; labelKey: string }[];
 
 // Inline in the mobile menu: a dropdown would be clipped by the scrolling panel.
 const MOBILE_LANGUAGES = [
@@ -45,6 +53,7 @@ export function LandingNavbar({
   onLogin,
   onRegister,
   onGoPlatform,
+  inPageAnchors = [],
 }: LandingNavbarProps) {
   const { t, i18n } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -73,6 +82,9 @@ export function LandingNavbar({
     action();
   };
 
+  const anchorTarget = (id: LandingAnchorId) =>
+    inPageAnchors.includes(id) ? { hash: `#${id}` } : `/#${id}`;
+
   const ctaLabel = isAuthenticated
     ? t("home.hero.ctaGoPlatform")
     : t("home.hero.cta");
@@ -97,7 +109,7 @@ export function LandingNavbar({
       >
         <div
           ref={barRef}
-          className="mx-auto flex h-[68px] max-w-[1180px] items-center gap-9 px-6 max-md:gap-2"
+          className="mx-auto flex h-[68px] max-w-[1180px] items-center gap-9 px-6 max-md:gap-2 md:max-lg:gap-4"
         >
           <Link
             to="/#top"
@@ -111,19 +123,20 @@ export function LandingNavbar({
             <span className="max-[379px]:sr-only">Cursopus</span>
           </Link>
 
-          <nav aria-label={t("home.nav.main")} className="hidden gap-7 md:flex">
+          <nav aria-label={t("home.nav.main")} className="hidden gap-7 md:flex md:max-lg:gap-4">
             {LANDING_ANCHORS.map(({ id, labelKey }) => (
-              <Link key={id} to={`/#${id}`} className={LANDING_LINK}>
+              <Link key={id} to={anchorTarget(id)} className={LANDING_LINK}>
                 {t(labelKey)}
               </Link>
             ))}
           </nav>
 
-          <div className="ml-auto hidden items-center gap-4 md:flex">
+          <div className="ml-auto hidden items-center gap-4 md:flex md:max-lg:gap-1.5">
             <LanguageSwitcher
               iconSize="sm"
               className="[@media(pointer:coarse)]:!h-11 [@media(pointer:coarse)]:!w-11"
             />
+            <ThemeIconToggle />
             {!isAuthenticated && (
               <button type="button" onClick={onLogin} className={LANDING_LINK}>
                 {t("home.nav.login")}
@@ -174,7 +187,7 @@ export function LandingNavbar({
                 {LANDING_ANCHORS.map(({ id, labelKey }) => (
                   <Link
                     key={id}
-                    to={`/#${id}`}
+                    to={anchorTarget(id)}
                     onClick={() => setMenuOpen(false)}
                     className={`flex min-h-11 items-center border-b border-[hsl(var(--landing-line-soft))] py-3 text-lg font-medium ${LANDING_FOCUS}`}
                   >
@@ -203,16 +216,19 @@ export function LandingNavbar({
                     lang={code}
                     aria-current={i18n.language === code ? "true" : undefined}
                     onClick={() => i18n.changeLanguage(code)}
-                    className={`min-h-11 min-w-11 rounded-lg px-4 text-[15px] ${LANDING_FOCUS} ${
+                    className={cn(
+                      "min-h-11 min-w-11 rounded-lg px-4 text-[15px]",
+                      LANDING_FOCUS,
                       i18n.language === code
-                        ? "bg-[hsl(var(--landing-lime-tint))] font-semibold"
-                        : "shadow-[inset_0_0_0_1px_hsl(var(--border))]"
-                    }`}
+                        ? LANDING_CHIP_ACTIVE
+                        : LANDING_CHIP_IDLE,
+                    )}
                   >
                     {label}
                   </button>
                 ))}
               </div>
+              <ThemeChoiceGroup className="mt-4" />
             </>
           )}
         </div>

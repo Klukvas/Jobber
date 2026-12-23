@@ -8,6 +8,9 @@ import { getAllPosts, postLanguageTag } from "../../lib/blogLoader";
 vi.mock("@/features/home/components/HomeNavbar", () => ({
   HomeNavbar: () => null,
 }));
+vi.mock("@/features/home/components/LandingNavbar", () => ({
+  LandingNavbar: () => <nav data-testid="home-navbar" />,
+}));
 vi.mock("@/features/home/components/FooterSection", () => ({
   FooterSection: () => null,
 }));

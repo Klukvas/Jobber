@@ -14,7 +14,7 @@ interface PricingSectionProps {
 
 const rows = ["jobs", "board", "resumes", "builders", "letters", "credits", "assistant"] as const;
 const plans = ["free", "pro"] as const;
-const proColumn = "bg-primary/10 [.landing-light_&]:bg-[hsl(var(--landing-lime-tint))]";
+const proColumn = "bg-primary/10 [.landing_&]:bg-[hsl(var(--landing-lime-tint))]";
 
 function PlanHeader({
   plan,

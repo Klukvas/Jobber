@@ -1,4 +1,4 @@
-/* Feature tour on Home (#how-it-works). Aliases the .landing-light tokens. */
+/* Feature tour on Home (#how-it-works). Aliases the .landing tokens. */
 .fs-section {
   --fs-bg: hsl(var(--background));
   --fs-white: hsl(var(--card));
@@ -16,8 +16,7 @@
   --fs-sky: hsl(205 80% 52%);
   --fs-amber: hsl(38 92% 50%);
   --fs-stone: hsl(220 9% 68%);
-  --fs-shadow: 0 1px 2px hsl(220 30% 20% / 0.06),
-    0 14px 40px -14px hsl(220 30% 20% / 0.2);
+  --fs-shadow: var(--landing-shadow);
 
   padding: 44px 0 60px;
   color: var(--fs-ink);
@@ -25,7 +24,7 @@
   line-height: 1.6;
 }
 .fs-section :focus-visible {
-  outline: 3px solid hsl(220 80% 48%);
+  outline: 3px solid hsl(var(--landing-focus));
   outline-offset: 3px;
   border-radius: 6px;
 }
@@ -91,13 +90,13 @@
 }
 .fs-tab:hover {
   color: var(--fs-ink);
-  background: hsl(220 20% 94%);
+  background: hsl(var(--accent));
 }
 .fs-tab[aria-selected="true"] {
   background: var(--fs-white);
   color: var(--fs-ink);
   font-weight: 650;
-  box-shadow: 0 1px 3px hsl(220 30% 20% / 0.14),
+  box-shadow: var(--landing-shadow-sm),
     inset 0 0 0 1px var(--fs-line);
 }
 .fs-tab-progress {
@@ -369,7 +368,7 @@
 .fs-view-toggle .fs-on {
   background: var(--fs-white);
   color: var(--fs-ink);
-  box-shadow: 0 1px 2px hsl(220 30% 20% / 0.12);
+  box-shadow: var(--landing-shadow-sm);
 }
 .fs-board {
   display: grid;

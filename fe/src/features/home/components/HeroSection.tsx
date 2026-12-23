@@ -1,6 +1,7 @@
 import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Button } from "@/shared/ui/Button";
+import { LANDING_CTA_CLASS } from "../lib/publicStyles";
 import { HeroPicture } from "./HeroPicture";
 
 export interface HeroSectionProps {
@@ -12,11 +13,7 @@ export interface HeroSectionProps {
   readonly priceUsd: number;
 }
 
-/** The landing page's primary button: 50px tall, lime, sentence-case label. */
-export const LANDING_CTA_CLASS =
-  "min-h-[50px] rounded-xl px-[26px] text-[17px] font-semibold " +
-  "bg-primary text-primary-foreground hover:bg-[hsl(var(--landing-lime-hover))] " +
-  "max-[560px]:w-full";
+export { LANDING_CTA_CLASS } from "../lib/publicStyles";
 
 export function HeroSection({
   isAuthenticated,

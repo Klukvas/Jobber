@@ -69,9 +69,10 @@ async function checkLayout(page: Page, home: boolean, language: string) {
   await expect(page.locator("html")).toHaveAttribute("lang", language);
   await expect(page.locator("html")).toHaveClass(/dark/);
   if (home) {
-    await expect(page.getByTestId("landing-home")).toHaveCSS("color-scheme", "light");
+    // Home follows the stored theme (seeded dark above): --foreground is 210 30% 95%.
+    await expect(page.getByTestId("landing-home")).toHaveCSS("color-scheme", "dark");
     for (const id of ["pricing-title", "faq-title"]) {
-      await expect(page.locator(`#${id}`)).toHaveCSS("color", "rgb(21, 27, 40)");
+      await expect(page.locator(`#${id}`)).toHaveCSS("color", "rgb(238, 242, 246)");
     }
     await expect(page.getByTestId("hero-price-line")).toContainText("24");
     await checkFaq(page);
@@ -85,7 +86,7 @@ async function checkLayout(page: Page, home: boolean, language: string) {
         for (const item of items) item.setAttribute("open", "");
       });
       await page.getByTestId("landing-menu-toggle").click();
-      const links = page.locator(".landing-light a:visible, #how-it-works a");
+      const links = page.locator(".landing a:visible, #how-it-works a");
       for (const link of await links.all()) {
         // Inactive panels retain their layout while hidden.
         const { width, height } = await link.evaluate((node) => {

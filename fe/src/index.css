@@ -139,12 +139,14 @@
   -webkit-font-smoothing: antialiased;
 }
 
-/* ── Home page light palette (variant H) ───────────────────
-   Scoped to the Home wrapper, so /pricing, the other public pages and the app
-   keep their own theme. It re-declares every token it relies on, which keeps
-   it correct when <html> carries `.dark`. Auth dialogs render outside it. */
-.landing-light,
-body:has(.landing-light) [data-placement="fixed"] {
+/* ── Public pages: light and dark palettes ─────────────────
+   Scoped to the `.landing` wrapper (and the fixed consent card, which renders
+   outside it), so the app keeps its own theme. Each block re-declares every
+   token it relies on, so it is correct whichever class <html> carries. The
+   dark block follows the same <html class="dark"> the app uses. Auth dialogs
+   render outside the wrapper and use the app tokens. */
+.landing,
+body:has(.landing) [data-placement="fixed"] {
   color-scheme: light;
   --background: 0 0% 99%;
   --foreground: 222 30% 12%;
@@ -171,55 +173,102 @@ body:has(.landing-light) [data-placement="fixed"] {
   --landing-lime-tint: 83 70% 94%;
   --landing-lime-hover: 83 78% 40%;
   --landing-focus: 220 80% 48%;
+  --landing-shadow: 0 1px 2px hsl(220 30% 20% / 0.06),
+    0 14px 40px -14px hsl(220 30% 20% / 0.2);
+  --landing-shadow-sm: 0 1px 3px hsl(220 30% 20% / 0.14);
 }
 
-.landing-light {
+.dark .landing,
+.dark body:has(.landing) [data-placement="fixed"] {
+  color-scheme: dark;
+  --background: 222 30% 8%;
+  --foreground: 210 30% 95%;
+  --card: 222 24% 14%;
+  --card-foreground: 210 30% 95%;
+  --popover: 222 24% 14%;
+  --popover-foreground: 210 30% 95%;
+  --muted: 222 26% 11%;
+  --muted-foreground: 218 12% 63%;
+  --border: 222 16% 29%;
+  --primary: 83 78% 55%;
+  --primary-foreground: 222 40% 8%;
+  --primary-ink: 83 78% 55%;
+  --secondary: 222 26% 11%;
+  --secondary-foreground: 210 30% 95%;
+  --accent: 222 22% 19%;
+  --accent-foreground: 210 30% 95%;
+  --input: 215 16% 50%;
+  --ring: 214 95% 67%;
+  --destructive: 0 84% 62%;
+  --destructive-foreground: 222 40% 8%;
+  --landing-ink-secondary: 218 18% 80%;
+  --landing-line-soft: 222 20% 17%;
+  --landing-lime-tint: 83 40% 15%;
+  --landing-lime-hover: 83 78% 62%;
+  --landing-focus: 214 95% 67%;
+  --landing-shadow: 0 1px 2px hsl(0 0% 0% / 0.4),
+    0 14px 40px -14px hsl(0 0% 0% / 0.6);
+  --landing-shadow-sm: 0 1px 3px hsl(0 0% 0% / 0.5);
+}
+
+.landing {
   background-color: hsl(var(--background));
   color: hsl(var(--foreground));
   font-family: 'DM Sans', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
-.landing-light #pricing-title,
-.landing-light #faq-title {
+/* The page above ends in the footer, so the strip the consent banner reserves
+   below it is painted in the footer's colour (--muted) for each theme. Keep
+   these after `body.landing-page`: same specificity, the later rule wins. */
+body:has(.landing) {
+  background-color: hsl(220 20% 97%);
+}
+.dark body:has(.landing) {
+  background-color: hsl(222 26% 11%);
+}
+
+.landing #pricing-title,
+.landing #faq-title {
   color: hsl(var(--foreground));
 }
 
 /* Anchor-scrolled headings sit below the fixed bar with a little air; headings balance
    so a short last line never leaves one orphan word. */
-.landing-light section[id] h2 {
+.landing section[id] h2 {
   scroll-margin-top: 20px;
 }
-.landing-light h2 {
+.landing h2 {
   text-wrap: balance;
 }
 
 @media (width < 768px), (pointer: coarse) {
   /* Inline padding expands each fragment without changing line breaks or line
      height. The fixed consent card lives outside the Home wrapper. */
-  .landing-light p:not(.fs-price-line) a {
+  .landing-home p:not(.fs-price-line) a {
     padding-block: 15px;
   }
 
   /* The consent paragraph sits 12px above its buttons, and the final CTA's
      price line 14px below its button. Trim the padding on the side facing
      them so neighbouring hit areas stay at least 44px tall but never touch. */
-  .landing-light [data-testid="cookie-consent"] p a,
-  body:has(.landing-light) [data-placement="fixed"] p a {
+  .landing-home [data-testid="cookie-consent"] p a,
+  body:has(.landing) [data-placement="fixed"] p a {
     padding-block: 15px 12px;
   }
 
-  .landing-light [data-testid="landing-final-cta"] p a {
+  .landing-home [data-testid="landing-final-cta"] p a {
     padding-block: 12px 15px;
   }
 
-  .landing-light footer a {
+  .landing footer a {
     min-height: 44px;
     min-width: 44px;
   }
 }
 
 @media (width < 1024px), (pointer: coarse) {
+  .landing footer :is(a, button),
   .pricing-page footer :is(a, button) {
     min-height: 44px;
     min-width: 44px;
@@ -229,46 +278,6 @@ body:has(.landing-light) [data-placement="fixed"] {
   body:has(.pricing-page) [data-placement="fixed"] p a {
     padding-block: 15px 12px;
   }
-}
-
-/* The page above ends in the footer, so the strip the consent banner reserves
-   below it is painted in the footer's colour rather than the app theme's. */
-body.landing-page:has(.landing-light) {
-  background-color: hsl(220 20% 97%);
-}
-
-
-/* Hero radial glow — biased to the right, behind the review preview */
-.landing-hero-glow::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(ellipse 55% 60% at 76% 42%, rgba(163,230,53,0.10) 0%, transparent 65%),
-    radial-gradient(ellipse 45% 40% at 8% 0%, rgba(163,230,53,0.05) 0%, transparent 60%);
-  pointer-events: none;
-}
-
-/* AI section glow */
-.landing-ai-glow::before {
-  content: '';
-  position: absolute;
-  top: -40%;
-  right: -10%;
-  width: 400px;
-  height: 400px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(163,230,53,0.06) 0%, transparent 70%);
-  pointer-events: none;
-}
-
-/* Footer CTA glow */
-.landing-cta-glow::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse 60% 80% at 50% 100%, rgba(163,230,53,0.07) 0%, transparent 70%);
-  pointer-events: none;
 }
 
 /* Review mock: suggestions arrive, then the kept one is marked and its wording flashes once. */
