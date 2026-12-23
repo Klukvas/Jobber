@@ -20,6 +20,7 @@ import {
 import { STATIC_ROUTES, NOT_FOUND_RENDER_ROUTE, outPathFor } from "./prerenderRoutes.mjs";
 import { validateLandingSnapshot } from "./landingSnapshot.mjs";
 import { stripRuntimeBodyClasses } from "./shellHtml.mjs";
+import { validateThemeBootstrap } from "./themeBootstrap.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -162,6 +163,7 @@ async function main() {
       await waitForHydration(page, route);
 
       const html = stripRuntimeBodyClasses(await page.content());
+      validateThemeBootstrap(html, route);
       if (route === "/" || route === "/pricing") {
         validateLandingSnapshot(html, route, { paymentsEnabled });
       }

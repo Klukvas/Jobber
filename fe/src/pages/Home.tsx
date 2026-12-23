@@ -84,11 +84,12 @@ export default function Home() {
 
   return (
     <>
-      {/* Light palette scoped to this wrapper, whatever theme <html> carries.
-          The auth modals below stay outside it and use the user's theme. */}
+      {/* The public palette is scoped to this wrapper and follows the theme
+          <html> carries. The auth modals below stay outside it and use the
+          app tokens, which follow the same class. */}
       <div
         data-testid="landing-home"
-        className="landing-light flex min-h-screen flex-col"
+        className="landing landing-home flex min-h-screen flex-col"
       >
         <JsonLd />
         <HomeNavbar
@@ -119,7 +120,7 @@ export default function Home() {
         <FooterSection variant="landing" />
       </div>
 
-      {/* Modals rendered outside landing-light to use the user's theme */}
+      {/* Modals rendered outside the landing wrapper to use the user's theme */}
       <LoginModal
         open={activeModal === "login"}
         onOpenChange={(open) => !open && closeModal()}

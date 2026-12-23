@@ -60,7 +60,7 @@ export function HeroPicture() {
     <figure
       data-testid="hero-picture"
       aria-label={t("home.hero.picture.label")}
-      className="m-0 min-w-0 overflow-hidden rounded-[14px] border bg-card text-sm leading-[1.45] max-[520px]:text-[13px] max-[520px]:leading-[1.35] shadow-[0_1px_2px_hsl(220_30%_20%/.06),0_14px_40px_-14px_hsl(220_30%_20%/.2)]"
+      className="m-0 min-w-0 overflow-hidden rounded-[14px] border bg-card text-sm leading-[1.45] max-[520px]:text-[13px] max-[520px]:leading-[1.35] shadow-[shadow:var(--landing-shadow)]"
     >
       <div
         aria-hidden="true"

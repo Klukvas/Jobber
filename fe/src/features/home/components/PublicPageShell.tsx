@@ -1,0 +1,100 @@
+import { useEffect, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { useLocation, useNavigate } from "react-router-dom";
+import { cn } from "@/shared/lib/utils";
+import { authPathFor } from "@/shared/lib/loginReturn";
+import { scrollToSection } from "@/shared/lib/scrollToSection";
+import { useAuthStore } from "@/stores/authStore";
+import { FooterSection } from "./FooterSection";
+import { LandingNavbar, type LandingAnchorId } from "./LandingNavbar";
+
+interface PublicPageShellProps {
+  readonly children: ReactNode;
+  /** closeReturn passed to authPathFor: where closing the auth modal returns. */
+  readonly returnPath: string;
+  /** search passed to authPathFor (carries ?next=). */
+  readonly authSearch?: string;
+  /** Signed-in navbar CTA destination. */
+  readonly platformPath?: string;
+  readonly testId?: string;
+  readonly mainClassName?: string;
+  /** lang on <main> when the body language differs from the UI. */
+  readonly contentLang?: string;
+  /** Navbar anchors that exist on this page. */
+  readonly inPageAnchors?: readonly LandingAnchorId[];
+}
+
+const HASH_SCROLL_DELAY_MS = 100;
+
+function prefersReducedMotion(): boolean {
+  return (
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
+  );
+}
+
+/**
+ * Scrolls to an in-page anchor the navbar linked to. Keyed on `location.key`
+ * as well as the hash so a second click on the same anchor still scrolls.
+ */
+function useInPageAnchorScroll(anchors: readonly LandingAnchorId[]) {
+  const { hash, key } = useLocation();
+  const declared = anchors.join(" ");
+
+  useEffect(() => {
+    const id = hash.slice(1);
+    if (!declared.split(" ").includes(id)) return;
+    const timer = setTimeout(() => {
+      scrollToSection(id, {
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
+      });
+    }, HASH_SCROLL_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [hash, key, declared]);
+}
+
+/**
+ * The themed public-page frame: `.landing` scope, navbar, content, footer.
+ * The chrome sits in `display: contents` wrappers carrying the UI language,
+ * because pages with foreign-language bodies override `<html lang>`.
+ */
+export function PublicPageShell({
+  children,
+  returnPath,
+  authSearch = "",
+  platformPath = "/app/jobs",
+  testId,
+  mainClassName,
+  contentLang,
+  inPageAnchors = [],
+}: PublicPageShellProps) {
+  const { i18n } = useTranslation();
+  const navigate = useNavigate();
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  useInPageAnchorScroll(inPageAnchors);
+
+  const goToAuth = (path: "/login" | "/register") =>
+    navigate(authPathFor(path, authSearch, returnPath));
+
+  return (
+    <div className="landing flex min-h-screen flex-col" data-testid={testId}>
+      <div className="contents" lang={i18n.language}>
+        <LandingNavbar
+          isAuthenticated={isAuthenticated}
+          onLogin={() => goToAuth("/login")}
+          onRegister={() => goToAuth("/register")}
+          onGoPlatform={() => navigate(platformPath)}
+          inPageAnchors={inPageAnchors}
+        />
+      </div>
+      <main
+        className={cn("flex-1", mainClassName)}
+        lang={contentLang}
+      >
+        {children}
+      </main>
+      <div className="contents" lang={i18n.language}>
+        <FooterSection variant="landing" />
+      </div>
+    </div>
+  );
+}

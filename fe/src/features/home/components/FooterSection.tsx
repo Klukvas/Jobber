@@ -327,7 +327,7 @@ function LandingFooter() {
               year: new Date().getFullYear(),
             })}
           </span>
-          <PoweredByFluxLab className="text-sm text-muted-foreground hover:text-foreground [@media(pointer:coarse)]:min-h-11" />
+          <PoweredByFluxLab className="text-sm text-muted-foreground hover:text-foreground motion-reduce:transition-none dark:rounded-md dark:border dark:bg-card dark:px-2 [@media(pointer:coarse)]:min-h-11" />
         </div>
       </div>
     </footer>

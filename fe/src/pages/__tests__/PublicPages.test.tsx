@@ -77,6 +77,10 @@ vi.mock("@/features/home/components/HomeNavbar", () => ({
   HomeNavbar: () => <nav data-testid="home-navbar" />,
 }));
 
+vi.mock("@/features/home/components/LandingNavbar", () => ({
+  LandingNavbar: () => <nav data-testid="home-navbar" />,
+}));
+
 vi.mock("@/features/home/components/JsonLd", () => ({
   JsonLd: () => null,
 }));
