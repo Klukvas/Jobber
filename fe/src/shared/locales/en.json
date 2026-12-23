@@ -2445,7 +2445,7 @@
     "confirmTitle": "Use AI credits?",
     "cost": "Cost: {{cost}} credits · Available: {{remaining}}",
     "confirm": "Use {{cost}} credits",
-    "chargePolicy": "Credits are reserved before processing and charged only for a usable result. Failed operations return the reserved credits. Retrying an existing interview operation reserves the same cost again and keeps its original limit of 3 attempts. A successful operation is charged once; provider spending limits apply to every attempt.",
+    "chargePolicy": "AI actions share credits. The cost is shown before you start.",
     "balanceUnavailable": "Could not verify the credit cost and balance. Close and try again.",
     "exhausted": "Not enough AI credits for this action. Check your balance in Settings. Free credits are granted once; Pro credits renew only after confirmed payment.",
     "budgetReached": "AI is paused by a safety spending limit. Credits may remain available. Try again later or contact support.",
