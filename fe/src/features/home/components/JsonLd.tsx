@@ -1,51 +1,64 @@
-import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 
+import { PUBLIC_PLANS } from "../lib/publicPlans";
 import {
   CHROME_WEB_STORE_URL,
   MCP_REGISTRY_URL,
   GLAMA_URL,
 } from "@/shared/lib/externalLinks";
-import { serializeJsonLd } from "@/shared/lib/jsonLd";
+import { FEATURES } from "@/shared/lib/features";
+import { usePageJsonLd } from "@/shared/lib/usePageJsonLd";
 
-const SCRIPT_ID = "jobber-jsonld";
 const SITE_URL = "https://cursopus.com";
+const IN_STOCK = "https://schema.org/InStock";
+const OUT_OF_STOCK = "https://schema.org/OutOfStock";
 
-function buildJsonLd() {
-  return serializeJsonLd([
+// Visible copy the feature list is derived from, in display order.
+const FEATURE_LIST_KEYS = [
+  "home.tour.track.title",
+  "home.tour.tailor.title",
+  "home.tour.tailor.point3",
+  "home.tour.write.title",
+  "home.tour.prepare.title",
+  "home.extras.progress.title",
+] as const;
+
+/**
+ * Home's WebApplication, WebSite and Organization graph. Built from the active
+ * language so the prerendered script and a language switch stay in step with
+ * the visible page; the hook replaces the script whenever the graph changes.
+ */
+export function JsonLd(): null {
+  const { t } = useTranslation();
+  const { free, pro } = PUBLIC_PLANS;
+
+  usePageJsonLd("jobber-jsonld", [
     {
       "@context": "https://schema.org",
       "@type": "WebApplication",
       name: "Cursopus",
       url: SITE_URL,
-      description:
-        "AI-powered job application tracker: organize your job search on a Kanban board, build and tailor resumes, and generate tailored cover letters.",
+      description: t("home.schema.description"),
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
       image: `${SITE_URL}/og-image.png`,
-      featureList: [
-        "Resume tailoring for each job, with every edit reviewed by you",
-        "Job application tracking with Kanban board",
-        "Custom application stages",
-        "Resume builder with AI suggestions and PDF export",
-        "AI cover letter generator",
-        "Company and contact management",
-        "Job search analytics",
-      ],
+      featureList: FEATURE_LIST_KEYS.map((key) => t(key)),
       offers: [
         {
           "@type": "Offer",
-          name: "Free",
-          price: "0",
+          name: t("home.pricing.free"),
+          price: String(free.priceUsd),
           priceCurrency: "USD",
-          description: "30 AI credits once per account; resource limits apply.",
+          availability: IN_STOCK,
+          description: t("home.schema.freeOffer", { freeCredits: free.credits }),
         },
         {
           "@type": "Offer",
-          name: "Pro",
-          price: "24",
+          name: t("home.pricing.pro"),
+          price: String(pro.priceUsd),
           priceCurrency: "USD",
-          description:
-            "Monthly subscription with 500 AI credits per confirmed paid period; no rollover; usage and safety limits apply.",
+          availability: FEATURES.PAYMENTS ? IN_STOCK : OUT_OF_STOCK,
+          description: t("home.schema.proOffer", { proCredits: pro.credits }),
         },
       ],
     },
@@ -65,21 +78,6 @@ function buildJsonLd() {
       sameAs: [CHROME_WEB_STORE_URL, MCP_REGISTRY_URL, GLAMA_URL],
     },
   ]);
-}
-
-export function JsonLd() {
-  useEffect(() => {
-    if (document.getElementById(SCRIPT_ID)) return;
-
-    const script = document.createElement("script");
-    script.id = SCRIPT_ID;
-    script.type = "application/ld+json";
-    script.text = buildJsonLd();
-    document.head.appendChild(script);
-    return () => {
-      script.remove();
-    };
-  }, []);
 
   return null;
 }

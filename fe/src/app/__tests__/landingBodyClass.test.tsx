@@ -6,7 +6,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { RootLayout } from "../layouts/RootLayout";
 import { routes as appRoutes } from "../router";
-import { LANDING_BODY_CLASS, isLandingPath } from "../landingBodyClass";
+import {
+  LANDING_BODY_CLASS,
+  isHomeSurface,
+  isLandingPath,
+} from "../landingBodyClass";
 import { useAuthStore } from "@/stores/authStore";
 
 vi.mock("@/shared/lib/gtag", () => ({
@@ -52,17 +56,43 @@ describe("the landing body class", () => {
   });
 
   describe("isLandingPath", () => {
-    it.each(["/", "/login", "/register", "/forgot-password", "/login/", "/pricing", "/pricing/"])(
-      "treats %s as landing presentation",
-      (path) => {
-        expect(isLandingPath(path)).toBe(true);
-      },
-    );
+    it.each([
+      "/",
+      "/login",
+      "/register",
+      "/forgot-password",
+      "/login/",
+      "/pricing",
+      "/pricing/",
+    ])("treats %s as landing presentation", (path) => {
+      expect(isLandingPath(path)).toBe(true);
+    });
 
     it.each(["/app", "/app/jobs", "/blog", "/print/resume", "/nope"])(
       "treats %s as an ordinary route",
       (path) => {
         expect(isLandingPath(path)).toBe(false);
+      },
+    );
+  });
+
+  describe("isHomeSurface", () => {
+    it.each([
+      "/",
+      "/login",
+      "/register",
+      "/forgot-password",
+      "/login/",
+      "/register/",
+    ])("treats %s as the Home page", (path) => {
+      expect(isHomeSurface(path)).toBe(true);
+    });
+
+    // /pricing shares the landing body class but is a different page.
+    it.each(["/pricing", "/pricing/", "/blog", "/app/jobs", "/print/resume"])(
+      "does not treat %s as the Home page",
+      (path) => {
+        expect(isHomeSurface(path)).toBe(false);
       },
     );
   });

@@ -1,171 +1,124 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { PricingSection } from "../PricingSection";
 
 const featuresMock = vi.hoisted(() => ({ FEATURES: { PAYMENTS: false } }));
 vi.mock("@/shared/lib/features", () => featuresMock);
 
+const translate = vi.fn((key: string) => key);
 vi.mock("react-i18next", () => ({
-  useTranslation: () => ({
-    t: (key: string) => key,
-    i18n: { language: "en" },
-  }),
+  useTranslation: () => ({ t: translate, i18n: { language: "en" } }),
 }));
 
+function setup(isAuthenticated = false, payments = false) {
+  featuresMock.FEATURES.PAYMENTS = payments;
+  const actions = { onRegister: vi.fn(), onGoPlatform: vi.fn(), onChoosePlan: vi.fn() };
+  render(
+    <MemoryRouter>
+      <PricingSection isAuthenticated={isAuthenticated} {...actions} />
+    </MemoryRouter>,
+  );
+  return actions;
+}
+
 describe("PricingSection", () => {
-  const defaultProps = {
-    isAuthenticated: false,
-    onRegister: vi.fn(),
-    onGoPlatform: vi.fn(),
-    onChoosePlan: vi.fn(),
-  };
-
-  it("renders section title and subtitle", () => {
-    render(<PricingSection {...defaultProps} />);
-    expect(screen.getByText("home.pricing.title")).toBeInTheDocument();
-    expect(screen.getByText("home.pricing.subtitle")).toBeInTheDocument();
+  it("compares the plans in seven ordered rows with accessible inclusion labels", () => {
+    setup();
+    const section = screen.getByRole("region", { name: "home.pricing.title" });
+    const table = within(section).getByRole("table");
+    expect(table).toHaveAccessibleName("home.pricing.caption");
+    const headers = within(table).getAllByRole("columnheader");
+    expect(headers).toHaveLength(2);
+    expect(headers[0]).toHaveTextContent("$0");
+    expect(headers[1]).toHaveTextContent("$24");
+    for (const header of headers) expect(header).toHaveAttribute("scope", "col");
+    const rows = within(table).getAllByRole("rowheader");
+    expect(
+      rows.map((header) => {
+        expect(header).toHaveAttribute("scope", "row");
+        const row = header.closest("tr");
+        return [
+          row?.dataset.planRow,
+          header.textContent,
+          ...Array.from(row?.querySelectorAll("td") ?? [], (cell) => cell.textContent),
+        ];
+      }),
+    ).toEqual([
+      ["jobs", "home.pricing.rows.jobs", "25", "100"],
+      ["board", "home.pricing.rows.board", "✓home.pricing.included", "✓home.pricing.included"],
+      ["resumes", "home.pricing.rows.resumes", "1", "10"],
+      ["builders", "home.pricing.rows.builders", "2", "10"],
+      ["letters", "home.pricing.rows.letters", "1", "10"],
+      [
+        "credits",
+        "home.pricing.rows.credits",
+        "home.pricing.freeCredits",
+        "home.pricing.proCredits",
+      ],
+      [
+        "assistant",
+        "home.pricing.rows.assistant",
+        "home.pricing.nohome.pricing.unavailable",
+        "✓home.pricing.included",
+      ],
+    ]);
+    expect(within(table).getAllByRole("cell", { name: "home.pricing.included" })).toHaveLength(3);
+    expect(within(table).getByRole("cell", { name: "home.pricing.unavailable" })).toBeVisible();
+    expect(within(table).getByRole("link")).toHaveAttribute("href", "/docs/mcp");
+    expect(translate).toHaveBeenCalledWith("home.pricing.freeCredits", {
+      freeCredits: 30,
+      freeRuns: 4,
+    });
+    expect(translate).toHaveBeenCalledWith("home.pricing.proCredits", {
+      proCredits: 500,
+      proRuns: 70,
+    });
   });
 
-  it("renders only Free and Pro", () => {
-    render(<PricingSection {...defaultProps} />);
-    expect(screen.getByText("home.pricing.free")).toBeInTheDocument();
-    expect(screen.getByText("home.pricing.pro")).toBeInTheDocument();
-    expect(screen.queryByText("home.pricing.enterprise")).not.toBeInTheDocument();
-  });
-
-  it("renders prices", () => {
-    render(<PricingSection {...defaultProps} />);
-    expect(screen.getByText("$0")).toBeInTheDocument();
-    expect(screen.getByText("24")).toBeInTheDocument();
-    expect(screen.queryByText("19")).not.toBeInTheDocument();
-  });
-
-  it("renders pro badge", () => {
-    render(<PricingSection {...defaultProps} />);
-    expect(screen.getByText("home.pricing.proBadge")).toBeInTheDocument();
-  });
-
-  it("renders feature lists for each tier", () => {
-    render(<PricingSection {...defaultProps} />);
-    expect(screen.getByText("home.pricing.freeFeature1")).toBeInTheDocument();
-    expect(screen.getByText("home.pricing.proFeature1")).toBeInTheDocument();
-    expect(screen.getByText("home.pricing.proFeature8")).toBeInTheDocument();
-    expect(screen.queryByText("home.pricing.enterpriseFeature1")).not.toBeInTheDocument();
-  });
-
-  it("calls onRegister when not authenticated and CTA clicked", () => {
-    const onRegister = vi.fn();
-    render(
-      <PricingSection
-        isAuthenticated={false}
-        onRegister={onRegister}
-        onGoPlatform={vi.fn()}
-        onChoosePlan={vi.fn()}
-      />,
+  it("discloses costs separately from the visible saved-copy and legal notes", () => {
+    setup();
+    const details = screen.getByTestId("pricing-credits");
+    expect(details.tagName).toBe("DETAILS");
+    expect(details.querySelector("summary")).toHaveTextContent("home.pricing.creditsTitle");
+    expect(within(details).getByText("home.pricing.creditsBody")).not.toBeVisible();
+    expect(translate).toHaveBeenCalledWith("home.pricing.creditsBody", {
+      tailoring: 7,
+      coverLetter: 5,
+      match: 5,
+      interviewPlan: 8,
+      practiceFeedback: 3,
+      jobParsing: 2,
+    });
+    for (const key of ["copyLimit", "comparison"]) {
+      const note = screen.getByText(`home.pricing.${key}`);
+      expect(note).toBeVisible();
+      expect(note.closest("details")).toBeNull();
+    }
+    expect(screen.getByRole("link", { name: "home.footer.refund" })).toHaveAttribute(
+      "href",
+      "/refund",
     );
-    const freeCta = screen.getByText("home.pricing.freeCta");
-    fireEvent.click(freeCta);
-    expect(onRegister).toHaveBeenCalledOnce();
   });
 
-  it("calls onGoPlatform when authenticated and CTA clicked", () => {
-    const onGoPlatform = vi.fn();
-    render(
-      <PricingSection
-        isAuthenticated={true}
-        onRegister={vi.fn()}
-        onGoPlatform={onGoPlatform}
-        onChoosePlan={vi.fn()}
-      />,
-    );
-    const freeCta = screen.getByText("home.pricing.freeCta");
-    fireEvent.click(freeCta);
-    expect(onGoPlatform).toHaveBeenCalledOnce();
-  });
-
-  it("renders comparison note", () => {
-    render(<PricingSection {...defaultProps} />);
-    expect(screen.getByText("home.pricing.comparison")).toBeInTheDocument();
-  });
-
-  // A limitation dressed in the same green tick as every included feature reads
-  // as a feature. The Free plan has no cover letters at all.
-  it("includes the Free cover letter", () => {
-    render(<PricingSection {...defaultProps} />);
-    const bullet = screen
-      .getByText("home.pricing.freeFeature7")
-      .closest("div") as HTMLElement;
-
-    expect(bullet.textContent).toContain("✓");
-  });
-
-  it("keeps a tick on the Free features that are actually included", () => {
-    render(<PricingSection {...defaultProps} />);
-    const bullet = screen
-      .getByText("home.pricing.freeFeature1")
-      .closest("div") as HTMLElement;
-
-    expect(bullet.textContent).toContain("✓");
-  });
-
-  describe("paid-tier CTAs", () => {
-    it("reads 'coming soon' and is disabled while payments are off", () => {
-      featuresMock.FEATURES.PAYMENTS = false;
-      const onRegister = vi.fn();
-      render(
-        <PricingSection
-          isAuthenticated={false}
-          onRegister={onRegister}
-          onGoPlatform={vi.fn()}
-          onChoosePlan={vi.fn()}
-        />,
-      );
-      const soon = screen.getAllByText("home.pricing.comingSoon");
-      expect(soon).toHaveLength(1);
-      soon.forEach((el) => {
-        expect(el.closest("button")).toBeDisabled();
-        fireEvent.click(el);
-      });
-      expect(onRegister).not.toHaveBeenCalled();
-      expect(screen.queryByText(/home\.pricing\.proCta/)).toBeNull();
-      expect(screen.queryByText("home.pricing.enterpriseCta")).toBeNull();
-    });
-
-    it("shows the plan CTAs when payments are on", () => {
-      featuresMock.FEATURES.PAYMENTS = true;
-      const onRegister = vi.fn();
-      render(
-        <PricingSection
-          isAuthenticated={false}
-          onRegister={onRegister}
-          onGoPlatform={vi.fn()}
-          onChoosePlan={vi.fn()}
-        />,
-      );
-      expect(screen.queryByText("home.pricing.comingSoon")).toBeNull();
-      fireEvent.click(screen.getByText(/home\.pricing\.proCta/));
-      expect(onRegister).toHaveBeenCalledOnce();
-      featuresMock.FEATURES.PAYMENTS = false;
-    });
-
-    // "Choose Pro" used to share the Free CTA's handler, so somebody already
-    // signed in landed on the dashboard, which sells nothing.
-    it("takes a signed-in visitor to the plan choice, not the dashboard", () => {
-      featuresMock.FEATURES.PAYMENTS = true;
-      const onGoPlatform = vi.fn();
-      const onChoosePlan = vi.fn();
-      render(
-        <PricingSection
-          isAuthenticated={true}
-          onRegister={vi.fn()}
-          onGoPlatform={onGoPlatform}
-          onChoosePlan={onChoosePlan}
-        />,
-      );
-      fireEvent.click(screen.getByText(/home\.pricing\.proCta/));
-      expect(onChoosePlan).toHaveBeenCalledOnce();
-      expect(onGoPlatform).not.toHaveBeenCalled();
-      featuresMock.FEATURES.PAYMENTS = false;
-    });
+  it.each([
+    [false, false],
+    [false, true],
+    [true, false],
+    [true, true],
+  ])("routes both actions for signed in=%s and payments=%s", (signedIn, payments) => {
+    const { onRegister, onGoPlatform, onChoosePlan } = setup(signedIn, payments);
+    const pro = screen.getByTestId("pricing-pro-cta");
+    expect(pro).toHaveTextContent(payments ? "home.pricing.proCta" : "home.pricing.comingSoon");
+    if (payments) expect(pro).toBeEnabled();
+    else expect(pro).toBeDisabled();
+    fireEvent.click(pro);
+    expect(onRegister).toHaveBeenCalledTimes(Number(payments && !signedIn));
+    expect(onChoosePlan).toHaveBeenCalledTimes(Number(payments && signedIn));
+    expect(onGoPlatform).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "home.pricing.freeCta" }));
+    expect(onRegister).toHaveBeenCalledTimes(signedIn ? 0 : 1 + Number(payments));
+    expect(onGoPlatform).toHaveBeenCalledTimes(Number(signedIn));
+    expect(onChoosePlan).toHaveBeenCalledTimes(Number(payments && signedIn));
   });
 });

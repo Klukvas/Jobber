@@ -1,3 +1,4 @@
+import { usePageMeta } from "@/shared/lib/usePageMeta";
 import CompareHub from "../CompareHub";
 import { CHECKED_ON, COMPETITORS } from "@/features/compare/competitors";
 import { HUB } from "@/features/compare/hub";
@@ -16,9 +17,14 @@ import FeatureResumeBuilder from "../FeatureResumeBuilder";
 import FeatureResumeTailoring from "../FeatureResumeTailoring";
 import FeatureCoverLetters from "../FeatureCoverLetters";
 
+const flags = vi.hoisted(() => ({ PAYMENTS: false }));
+vi.mock("@/shared/lib/features", () => ({ FEATURES: flags }));
+const translate = vi.fn((key: string) => key);
+
 vi.mock("react-i18next", () => ({
+  Trans: ({ i18nKey }: { i18nKey: string }) => <span>{i18nKey}</span>,
   useTranslation: () => ({
-    t: (key: string) => key,
+    t: translate,
     i18n: { language: "en", getFixedT: () => (key: string) => key },
   }),
 }));
@@ -79,22 +85,6 @@ vi.mock("@/features/home/components/HeroSection", () => ({
   HeroSection: () => <div data-testid="hero-section" />,
 }));
 
-vi.mock("@/features/home/components/SocialProofBar", () => ({
-  SocialProofBar: () => null,
-}));
-
-vi.mock("@/features/home/components/FeaturesSection", () => ({
-  FeaturesSection: () => null,
-}));
-
-vi.mock("@/features/home/components/HowItWorksSection", () => ({
-  HowItWorksSection: () => null,
-}));
-
-vi.mock("@/features/home/components/AiHighlightSection", () => ({
-  AiHighlightSection: () => null,
-}));
-
 vi.mock("@/features/home/components/FooterCtaSection", () => ({
   FooterCtaSection: () => null,
 }));
@@ -130,41 +120,62 @@ describe("Pricing", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "pricingPage.title",
     );
-    const rows = screen.getByRole("table").querySelectorAll("tbody tr");
-    expect(
-      Array.from(rows, (row) =>
-        Array.from(row.children, (cell) => cell.textContent),
-      ),
-    ).toEqual([
-      ["pricingPage.jobs", "25", "100"],
-      ["pricingPage.resumes", "1", "10"],
-      ["pricingPage.builders", "2", "10"],
-      ["pricingPage.letters", "1", "10"],
-      ["pricingPage.credits", "30", "500"],
-      ["pricingPage.mcp", "pricingPage.unavailable", "pricingPage.included"],
-    ]);
-    expect(container).toHaveTextContent("$24");
+    expect(container.querySelectorAll("#pricing table")).toHaveLength(1);
+    expect(container.querySelectorAll("#pricing tbody > tr")).toHaveLength(7);
+    expect(screen.getByTestId("pricing-page")).toHaveClass("dark", "landing-override");
+    expect(screen.getByTestId("pricing-legal")).toBeVisible();
+    expect(screen.getByTestId("pricing-table")).toHaveTextContent("$24");
+    expect(screen.getByText("pricingPage.description")).toBeVisible();
+    expect(translate).toHaveBeenCalledWith("pricingPage.description", {
+      freeJobs: 25, proJobs: 100, freeCredits: 30, proCredits: 500, price: 24,
+    });
+    expect(usePageMeta).toHaveBeenCalledWith({
+      titleKey: "pricingPage.title", description: "pricingPage.description",
+    });
   });
 
   it.each([
     ["", "/register?returnTo=%2Fpricing"],
     ["?ref=home", "/register?returnTo=%2Fpricing%3Fref%3Dhome"],
-  ])(
-    "preserves the pricing signup return path for search %j",
-    (search, href) => {
-      vi.mocked(useLocation).mockReturnValueOnce({
-        pathname: "/pricing",
-        search,
-        hash: "",
-        state: null,
-        key: "default",
-      });
+    ["?next=/app/jobs", "/register?next=%2Fapp%2Fjobs&returnTo=%2Fpricing%3Fnext%3D%2Fapp%2Fjobs"],
+  ])("preserves registration context for %j", (search, destination) => {
+    vi.mocked(useLocation).mockReturnValueOnce({
+      pathname: "/pricing", search, hash: "", state: null, key: "default",
+    });
+    flags.PAYMENTS = true;
+    try {
       render(<Pricing />);
-      expect(
-        screen.getByRole("link", { name: "home.pricing.freeCta" }),
-      ).toHaveAttribute("href", href);
-    },
-  );
+      for (const plan of ["free", "pro"]) {
+        navigate.mockClear();
+        fireEvent.click(screen.getByTestId(`pricing-${plan}-cta`));
+        expect(navigate).toHaveBeenCalledWith(destination);
+      }
+    } finally {
+      flags.PAYMENTS = false;
+    }
+  });
+
+  it.each([true, false])("routes signed-in buttons with payments=%s", (payments) => {
+    auth.isAuthenticated = true;
+    flags.PAYMENTS = payments;
+    try {
+      render(<Pricing />);
+      navigate.mockClear();
+      fireEvent.click(screen.getByTestId("pricing-free-cta"));
+      expect(navigate).toHaveBeenCalledWith("/app/jobs");
+      navigate.mockClear();
+      const pro = screen.getByTestId("pricing-pro-cta");
+      fireEvent.click(pro);
+      if (payments) expect(navigate).toHaveBeenCalledWith("/app/settings?choosePlan=1");
+      else {
+        expect(pro).toBeDisabled();
+        expect(navigate).not.toHaveBeenCalled();
+      }
+    } finally {
+      auth.isAuthenticated = false;
+      flags.PAYMENTS = false;
+    }
+  });
 });
 
 describe("Home", () => {

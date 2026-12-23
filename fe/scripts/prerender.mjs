@@ -8,7 +8,7 @@
 // Requires Playwright Chromium:  npx playwright install chromium
 
 import { chromium } from "playwright";
-import { preview } from "vite";
+import { loadEnv, preview } from "vite";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,6 +18,7 @@ import {
   PRERENDER_CONSENT_RECORD,
 } from "./prerenderConsent.mjs";
 import { STATIC_ROUTES, NOT_FOUND_RENDER_ROUTE, outPathFor } from "./prerenderRoutes.mjs";
+import { validateLandingSnapshot } from "./landingSnapshot.mjs";
 import { stripRuntimeBodyClasses } from "./shellHtml.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -82,9 +83,21 @@ async function waitForHydration(page, route) {
     await page.locator('meta[name="robots"][content*="noindex"]').waitFor({ state: "attached", timeout: 500 });
     return;
   }
-  // The home page injects a JSON-LD <script> after mount via JsonLd.tsx;
-  // the same pattern is used on blog and post pages. If the script exists
-  // we know React has rendered at least the head-level effects.
+  if (route === "/" || route === "/pricing") {
+    const selectors = route === "/"
+      ? [
+          '[data-testid="landing-home"] #pricing table',
+          ...["track", "tailor", "write", "prepare"].map((id) => `#slide-${id} [data-testid="feature-copy"]`),
+          "script#jobber-jsonld",
+          "script#jobber-faq-jsonld",
+        ]
+      : ['[data-testid="pricing-page"] #pricing table tbody > tr:nth-child(7)'];
+    await Promise.all(selectors.map((selector) =>
+      page.locator(selector).waitFor({ state: "attached", timeout: 8000 }),
+    ));
+    return;
+  }
+  // Other public pages may have no structured data.
   await page
     .waitForFunction(
       () =>
@@ -101,6 +114,7 @@ async function waitForHydration(page, route) {
 async function main() {
   await ensureDistExists();
 
+  const paymentsEnabled = loadEnv("production", ROOT, "VITE_FEATURE_PAYMENTS").VITE_FEATURE_PAYMENTS === "true";
   const blogRoutes = await collectBlogRoutes();
   const routes = [...STATIC_ROUTES, ...blogRoutes, NOT_FOUND_RENDER_ROUTE];
 
@@ -147,7 +161,10 @@ async function main() {
       });
       await waitForHydration(page, route);
 
-      const html = await page.content();
+      const html = stripRuntimeBodyClasses(await page.content());
+      if (route === "/" || route === "/pricing") {
+        validateLandingSnapshot(html, route, { paymentsEnabled });
+      }
       rendered.push({ route, html });
       console.log(
         `\x1b[36m·\x1b[0m rendered ${route} (${Math.round(html.length / 1024)} KB)`,
@@ -164,10 +181,7 @@ async function main() {
   for (const { route, html } of rendered) {
     const outPath = outPathFor(DIST, route);
     await fs.mkdir(path.dirname(outPath), { recursive: true });
-    // `dist/index.html` is both the prerendered landing page and the SPA
-    // fallback every other route is served from, so no class the landing page
-    // put on <body> may survive into the file.
-    await fs.writeFile(outPath, stripRuntimeBodyClasses(html), "utf8");
+    await fs.writeFile(outPath, html, "utf8");
     console.log(`\x1b[32m✓\x1b[0m wrote ${path.relative(ROOT, outPath)}`);
   }
 

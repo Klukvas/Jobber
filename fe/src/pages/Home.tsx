@@ -12,14 +12,23 @@ import { ForgotPasswordModal } from "@/features/auth/modals/ForgotPasswordModal"
 import { HomeNavbar } from "@/features/home/components/HomeNavbar";
 import { JsonLd } from "@/features/home/components/JsonLd";
 import { HeroSection } from "@/features/home/components/HeroSection";
-import { SocialProofBar } from "@/features/home/components/SocialProofBar";
-import { FeaturesSection } from "@/features/home/components/FeaturesSection";
-import { HowItWorksSection } from "@/features/home/components/HowItWorksSection";
-import { AiHighlightSection } from "@/features/home/components/AiHighlightSection";
+import { FeatureSlider } from "@/features/home/components/FeatureSlider";
+import { AiLimitsSection } from "@/features/home/components/AiLimitsSection";
+import { PUBLIC_PLANS } from "@/features/home/lib/publicPlans";
+import { HomeConsentSlot } from "@/shared/ui/CookieConsent";
 import { PricingSection } from "@/features/home/components/PricingSection";
 import { FaqSection } from "@/features/home/components/FaqSection";
 import { FooterCtaSection } from "@/features/home/components/FooterCtaSection";
 import { FooterSection } from "@/features/home/components/FooterSection";
+
+const FREE_PLAN = PUBLIC_PLANS.free;
+const PRO_PLAN = PUBLIC_PLANS.pro;
+
+function prefersReducedMotion(): boolean {
+  return (
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
+  );
+}
 
 export default function Home() {
   const location = useLocation();
@@ -46,7 +55,9 @@ export default function Home() {
     if (!location.hash) return;
     const id = location.hash.slice(1);
     const timer = setTimeout(() => {
-      scrollToSection(id);
+      const behavior = prefersReducedMotion() ? "auto" : "smooth";
+      if (id === "top") window.scrollTo({ top: 0, behavior });
+      else scrollToSection(id, { behavior });
     }, 100);
     return () => clearTimeout(timer);
   }, [location.hash, location.key]);
@@ -65,49 +76,50 @@ export default function Home() {
   const goPlatform = () => navigate("/app/jobs");
   const choosePlan = () => navigate(CHOOSE_PLAN_PATH);
 
+  const actionProps = {
+    isAuthenticated,
+    onRegister: openRegister,
+    onGoPlatform: goPlatform,
+  };
+
   return (
     <>
-      {/* Landing page — forced dark theme with custom palette */}
-      <div className="dark landing-override flex min-h-screen flex-col bg-background text-foreground">
+      {/* Light palette scoped to this wrapper, whatever theme <html> carries.
+          The auth modals below stay outside it and use the user's theme. */}
+      <div
+        data-testid="landing-home"
+        className="landing-light flex min-h-screen flex-col"
+      >
         <JsonLd />
         <HomeNavbar
           isAuthenticated={isAuthenticated}
           onLogin={openLogin}
           onRegister={openRegister}
           onGoPlatform={goPlatform}
-          darkHero
+          variant="landing"
         />
-        <main>
+        <main id="top" className="flex-1">
           <HeroSection
-            isAuthenticated={isAuthenticated}
-            onRegister={openRegister}
-            onGoPlatform={goPlatform}
+            {...actionProps}
+            freeCredits={FREE_PLAN.credits}
+            freeRuns={FREE_PLAN.approxTailoringRuns}
+            priceUsd={PRO_PLAN.priceUsd}
           />
-          <SocialProofBar />
-          <HowItWorksSection />
-          <FeaturesSection />
-          <AiHighlightSection
-            isAuthenticated={isAuthenticated}
-            onRegister={openRegister}
-            onGoPlatform={goPlatform}
+          <HomeConsentSlot />
+          <FeatureSlider
+            {...actionProps}
+            freeCredits={FREE_PLAN.credits}
+            priceUsd={PRO_PLAN.priceUsd}
           />
-          <PricingSection
-            isAuthenticated={isAuthenticated}
-            onRegister={openRegister}
-            onGoPlatform={goPlatform}
-            onChoosePlan={choosePlan}
-          />
+          <AiLimitsSection />
+          <PricingSection {...actionProps} onChoosePlan={choosePlan} />
           <FaqSection />
-          <FooterCtaSection
-            isAuthenticated={isAuthenticated}
-            onRegister={openRegister}
-            onGoPlatform={goPlatform}
-          />
+          <FooterCtaSection {...actionProps} priceUsd={PRO_PLAN.priceUsd} />
         </main>
-        <FooterSection />
+        <FooterSection variant="landing" />
       </div>
 
-      {/* Modals rendered outside landing-override to use the user's theme */}
+      {/* Modals rendered outside landing-light to use the user's theme */}
       <LoginModal
         open={activeModal === "login"}
         onOpenChange={(open) => !open && closeModal()}

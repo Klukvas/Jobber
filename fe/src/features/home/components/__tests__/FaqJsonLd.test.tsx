@@ -34,6 +34,23 @@ describe("FaqJsonLd", () => {
     expect(script?.textContent).not.toContain("<");
   });
 
+  it("replaces an inherited script and removes its own on unmount", () => {
+    const inherited = document.createElement("script");
+    inherited.id = "jobber-faq-jsonld";
+    inherited.type = "application/ld+json";
+    inherited.textContent = '{"stale":true}';
+    document.head.appendChild(inherited);
+
+    const { unmount } = render(<FaqJsonLd items={items} />);
+
+    expect(document.querySelectorAll("script#jobber-faq-jsonld")).toHaveLength(1);
+    expect(document.getElementById("jobber-faq-jsonld")?.textContent).not.toContain(
+      "stale",
+    );
+    unmount();
+    expect(document.getElementById("jobber-faq-jsonld")).toBeNull();
+  });
+
   it("still describes the questions exactly, escaping and all", () => {
     render(<FaqJsonLd items={items} />);
 

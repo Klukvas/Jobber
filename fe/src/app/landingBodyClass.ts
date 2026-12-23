@@ -5,13 +5,23 @@ import { getAuthModalRoute } from "@/features/auth/authModalRoutes";
 /**
  * The class that mirrors the landing palette onto `<body>`.
  *
- * The landing page forces its own dark palette on a wrapper *inside* `<body>`,
- * so anything `<body>` paints outside that wrapper — the strip the cookie
- * banner reserves at the end of the document — kept the app's light
- * background and showed as a pale band across the bottom of a forced-dark
- * page. This class paints that strip in the landing colour.
+ * Home draws its light palette on a wrapper *inside* `<body>`, so anything
+ * `<body>` paints outside that wrapper — the strip the cookie banner reserves
+ * at the end of the document — would take the app theme (dark in dark mode)
+ * and show as a band under the footer. This class paints that strip in the
+ * landing footer colour; `/pricing` shares it.
  */
 export const LANDING_BODY_CLASS = "landing-page";
+
+/**
+ * Whether a path shows the Home page itself: the root and the three auth-modal
+ * routes drawn over it. `/pricing` shares the landing body class but is a
+ * different page, so it is not a Home surface.
+ */
+export function isHomeSurface(pathname: string): boolean {
+  const path = pathname.replace(/\/+$/, "");
+  return path === "" || !!getAuthModalRoute(path);
+}
 
 /**
  * Whether a path is drawn with the landing presentation.
@@ -21,7 +31,7 @@ export const LANDING_BODY_CLASS = "landing-page";
  */
 export function isLandingPath(pathname: string): boolean {
   const path = pathname.replace(/\/+$/, "");
-  return path === "" || path === "/pricing" || !!getAuthModalRoute(path);
+  return isHomeSurface(path) || path === "/pricing";
 }
 
 /**

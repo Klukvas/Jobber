@@ -1,4 +1,9 @@
-import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import {
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -16,8 +21,10 @@ import { Button } from "@/shared/ui/Button";
 import { LogoMark } from "@/shared/ui/Logo";
 import { LanguageSwitcher } from "@/shared/ui/LanguageSwitcher";
 import { useThemeStore } from "@/stores/themeStore";
-import { TOP_INSET_VAR, scrollToSection } from "@/shared/lib/scrollToSection";
+import { scrollToSection } from "@/shared/lib/scrollToSection";
 import { TAP_TARGET_ICON } from "@/shared/ui/tapTarget";
+import { LandingNavbar } from "./LandingNavbar";
+import { useTopInset } from "./useTopInset";
 
 interface HomeNavbarProps {
   readonly isAuthenticated: boolean;
@@ -25,6 +32,8 @@ interface HomeNavbarProps {
   readonly onRegister: () => void;
   readonly onGoPlatform: () => void;
   readonly darkHero?: boolean;
+  /** Pricing keeps the dark header and collapses its longer navigation until lg. */
+  readonly variant?: "default" | "landing" | "pricing";
 }
 
 /**
@@ -83,13 +92,31 @@ const FEATURE_LINKS = [
   { key: "coverLetters", to: "/features/cover-letters", Icon: Mail },
 ] as const;
 
-export function HomeNavbar({
+export function HomeNavbar(props: HomeNavbarProps) {
+  if (props.variant === "landing") {
+    return (
+      <LandingNavbar
+        isAuthenticated={props.isAuthenticated}
+        onLogin={props.onLogin}
+        onRegister={props.onRegister}
+        onGoPlatform={props.onGoPlatform}
+      />
+    );
+  }
+  return <DefaultNavbar {...props} />;
+}
+
+function DefaultNavbar({
   isAuthenticated,
   onLogin,
   onRegister,
   onGoPlatform,
   darkHero = false,
+  variant,
 }: HomeNavbarProps) {
+  const pricing = variant === "pricing";
+  const mobileOnly = pricing ? "lg:hidden" : "md:hidden";
+  const desktopAction = pricing ? "hidden lg:inline-flex" : "hidden md:inline-flex";
   const { t } = useTranslation();
   const { theme, toggleTheme } = useThemeStore();
   const location = useLocation();
@@ -118,49 +145,7 @@ export function HomeNavbar({
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // The navbar is fixed, so it hides the top stripe of the viewport the same
-  // way the consent banner hides the bottom one. Publishing its measured height
-  // lets anchor scrolling land a section *below* it instead of under it, and
-  // gives the browser's own scrolling (native #hash jumps, focus moves) the
-  // same clearance through scroll-padding-top. Measured rather than hard-coded:
-  // the row grows when a language wraps onto a second line.
-  //
-  // What is measured is the *row*, not the whole `<nav>`. The expanded mobile
-  // menu is a panel inside the same element, and every navigation that uses
-  // this inset collapses that panel first: publishing the open height meant
-  // `#faq` was aligned against a 300-400px navbar that was already gone by the
-  // time the scroll ran, and the section landed that far down the viewport.
-  // The panel is also irrelevant to the browser's own scroll-padding, which
-  // only ever applies with the menu shut.
-  useEffect(() => {
-    const bar = navBarRef.current;
-    if (!bar) return;
-
-    const root = document.documentElement;
-    const previous = root.style.getPropertyValue(TOP_INSET_VAR);
-
-    const publishHeight = () => {
-      root.style.setProperty(TOP_INSET_VAR, `${bar.offsetHeight}px`);
-    };
-    publishHeight();
-
-    const observer =
-      typeof ResizeObserver === "undefined"
-        ? null
-        : new ResizeObserver(publishHeight);
-    observer?.observe(bar);
-    window.addEventListener("resize", publishHeight);
-
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener("resize", publishHeight);
-      if (previous) {
-        root.style.setProperty(TOP_INSET_VAR, previous);
-      } else {
-        root.style.removeProperty(TOP_INSET_VAR);
-      }
-    };
-  }, []);
+  useTopInset(navBarRef);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -215,7 +200,7 @@ export function HomeNavbar({
     >
       <div
         ref={navBarRef}
-        className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3"
+        className={`mx-auto flex max-w-6xl items-center justify-between px-4 py-3 ${pricing ? "whitespace-nowrap [&_[role=menu]]:whitespace-normal" : ""}`}
       >
         {/* 28px of glyph and text on a phone. The same 44px floor as the
             links, absorbed the same way so the navbar keeps its height. */}
@@ -226,7 +211,7 @@ export function HomeNavbar({
           </span>
         </Link>
 
-        <div className="hidden items-center gap-6 md:flex">
+        <div className={`hidden items-center ${pricing ? "gap-4 lg:flex xl:gap-6" : "gap-6 md:flex"}`}>
           {/* Features dropdown */}
           <div
             ref={featuresRef}
@@ -396,8 +381,8 @@ export function HomeNavbar({
                 onClick={onLogin}
                 className={
                   onDark
-                    ? `hidden md:inline-flex ${TOUCH_ROW_BUTTON} text-white/70 hover:text-white hover:bg-white/10`
-                    : `hidden md:inline-flex ${TOUCH_ROW_BUTTON}`
+                    ? `${desktopAction} ${TOUCH_ROW_BUTTON} text-white/70 hover:text-white hover:bg-white/10`
+                    : `${desktopAction} ${TOUCH_ROW_BUTTON}`
                 }
               >
                 {t("auth.login")}
@@ -405,7 +390,7 @@ export function HomeNavbar({
               <Button
                 size="sm"
                 onClick={onRegister}
-                className={`hidden md:inline-flex ${TOUCH_ROW_BUTTON}`}
+                className={`${desktopAction} ${TOUCH_ROW_BUTTON}`}
               >
                 {t("auth.register")}
               </Button>
@@ -427,8 +412,8 @@ export function HomeNavbar({
             aria-controls={MOBILE_MENU_ID}
             className={
               onDark
-                ? `${TOUCH_ICON_SIZE} md:hidden text-white/70 hover:text-white hover:bg-white/10`
-                : `${TOUCH_ICON_SIZE} md:hidden`
+                ? `${TOUCH_ICON_SIZE} ${mobileOnly} text-white/70 hover:text-white hover:bg-white/10`
+                : `${TOUCH_ICON_SIZE} ${mobileOnly}`
             }
           >
             {mobileMenuOpen ? (
@@ -448,7 +433,7 @@ export function HomeNavbar({
       <div
         id={MOBILE_MENU_ID}
         hidden={!mobileMenuOpen}
-        className="border-t bg-background/95 backdrop-blur-md px-4 pb-4 md:hidden"
+        className={`border-t bg-background/95 backdrop-blur-md px-4 pb-4 ${mobileOnly}`}
       >
         {mobileMenuOpen && (
           <div className="flex flex-col gap-1 pt-2">
