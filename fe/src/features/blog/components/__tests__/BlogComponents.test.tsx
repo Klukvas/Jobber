@@ -53,6 +53,14 @@ describe("BlogHeader", () => {
     render(<BlogHeader />);
     expect(screen.getByText("blog.subtitle")).toBeInTheDocument();
   });
+
+  it("is a plain heading block without an icon bubble", () => {
+    const { container } = render(<BlogHeader />);
+    expect(container.querySelector("svg")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "blog.title",
+    );
+  });
 });
 
 describe("BlogPostCard", () => {
@@ -128,6 +136,18 @@ describe("BlogArticle", () => {
     const { container } = render(<BlogArticle content="Hello world" />);
     expect(container.querySelector("article")).toBeTruthy();
     expect(container.textContent).toContain("Hello world");
+  });
+
+  it("themes the prose from tokens, not from the fixed neutral palette", () => {
+    const { container } = render(<BlogArticle content="Hello" />);
+    const className = container.querySelector("article")?.className ?? "";
+    expect(className).not.toContain("prose-neutral");
+    expect(className).not.toContain("prose-invert");
+    expect(className).toContain(
+      "[--tw-prose-body:hsl(var(--landing-ink-secondary))]",
+    );
+    expect(className).toContain("[--tw-prose-pre-bg:hsl(var(--muted))]");
+    expect(className).toContain("prose-table:overflow-x-auto");
   });
 });
 

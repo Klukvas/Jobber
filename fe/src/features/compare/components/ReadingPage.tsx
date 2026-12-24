@@ -1,14 +1,21 @@
 import type { ReactNode } from "react";
-import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router-dom";
-import { HomeNavbar } from "@/features/home/components/HomeNavbar";
-import { FooterSection } from "@/features/home/components/FooterSection";
+import { Link } from "react-router-dom";
+import { PublicPageShell } from "@/features/home/components/PublicPageShell";
+import {
+  LANDING_FOCUS,
+  PUBLIC_CTA,
+  PUBLIC_H1,
+  PUBLIC_HERO,
+  PUBLIC_INLINE_LINK,
+  PUBLIC_LEAD,
+  PUBLIC_WIDE_READING,
+} from "@/features/home/lib/publicStyles";
+import { cn } from "@/shared/lib/utils";
 import { useDocumentLanguage } from "@/shared/lib/useDocumentLanguage";
 import { usePageMeta } from "@/shared/lib/usePageMeta";
 import { usePageJsonLd } from "@/shared/lib/usePageJsonLd";
 import { authPathFor } from "@/shared/lib/loginReturn";
 import { ContentLanguageNotice } from "@/shared/ui/ContentLanguageNotice";
-import { buttonVariants } from "@/shared/ui/buttonVariants";
 import { useAuthStore } from "@/stores/authStore";
 import type { FaqItem } from "../competitors";
 import { FaqList } from "./FaqList";
@@ -34,8 +41,6 @@ export function ReadingPage({
   children,
   notes,
 }: ReadingPageProps) {
-  const { i18n } = useTranslation();
-  const navigate = useNavigate();
   const signedIn = useAuthStore((s) => s.isAuthenticated);
   const parent = articleDate
     ? { name: "MCP connector", path: "/docs/mcp" }
@@ -82,10 +87,11 @@ export function ReadingPage({
   const register = authPathFor("/register", "", path);
   const cta = (
     <Link
-      className={buttonVariants({
-        size: "lg",
-        className: "h-auto min-h-11 max-w-full whitespace-normal py-3",
-      })}
+      className={cn(
+        PUBLIC_CTA,
+        LANDING_FOCUS,
+        "inline-flex h-auto max-w-full items-center justify-center whitespace-normal py-3 text-center",
+      )}
       to={signedIn ? (articleDate ? "/app/settings" : "/app/jobs") : register}
     >
       {signedIn
@@ -96,51 +102,33 @@ export function ReadingPage({
     </Link>
   );
   return (
-    <>
-      <div lang={i18n.language}>
-        <HomeNavbar
-          darkHero
-          isAuthenticated={signedIn}
-          onLogin={() => navigate(authPathFor("/login", "", path))}
-          onRegister={() => navigate(register)}
-          onGoPlatform={() => navigate("/app/jobs")}
-        />
+    <PublicPageShell contentLang="en" returnPath={path}>
+      <header className={cn(PUBLIC_WIDE_READING, PUBLIC_HERO)}>
+        <Link
+          className={cn(PUBLIC_INLINE_LINK, "inline-flex min-h-11 items-center")}
+          to={path === parent.path ? "/" : parent.path}
+        >
+          ← {path === parent.path ? "Cursopus" : parent.name}
+        </Link>
+        <h1 className={cn(PUBLIC_H1, "mt-3 break-words")}>{page.heading}</h1>
+        <p className={cn(PUBLIC_LEAD, "my-6 max-w-3xl")}>{page.intro}</p>
+        {articleDate ? (
+          <p className="text-muted-foreground">
+            Last checked <time dateTime={articleDate}>{articleDate}</time>
+          </p>
+        ) : (
+          cta
+        )}
+      </header>
+      <div
+        className={cn(PUBLIC_WIDE_READING, "space-y-10 pb-16 leading-relaxed")}
+      >
+        <ContentLanguageNotice contentLanguage="en" />
+        {children}
+        <FaqList items={page.faq} />
+        {notes}
+        {cta}
       </div>
-      <main lang="en">
-        <header className="bg-gradient-to-b from-slate-950 to-slate-900 px-5 pb-14 pt-28 text-white">
-          <div className="mx-auto max-w-4xl">
-            <Link
-              className="inline-flex min-h-11 items-center font-medium text-lime-300 hover:underline"
-              to={path === parent.path ? "/" : parent.path}
-            >
-              ← {path === parent.path ? "Cursopus" : parent.name}
-            </Link>
-            <h1 className="mt-3 text-balance text-4xl font-bold tracking-tight sm:text-5xl">
-              {page.heading}
-            </h1>
-            <p className="my-6 max-w-3xl text-lg leading-relaxed text-slate-300">
-              {page.intro}
-            </p>
-            {articleDate ? (
-              <p>
-                Last checked <time dateTime={articleDate}>{articleDate}</time>
-              </p>
-            ) : (
-              cta
-            )}
-          </div>
-        </header>
-        <div className="mx-auto max-w-4xl space-y-10 px-5 py-10 leading-relaxed">
-          <ContentLanguageNotice contentLanguage="en" />
-          {children}
-          <FaqList items={page.faq} />
-          {notes}
-          {cta}
-        </div>
-      </main>
-      <div lang={i18n.language}>
-        <FooterSection />
-      </div>
-    </>
+    </PublicPageShell>
   );
 }

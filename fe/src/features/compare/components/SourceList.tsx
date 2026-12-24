@@ -1,5 +1,10 @@
 import type { SourcedFact } from "@/shared/content/sourcedFact";
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from "@/shared/lib/supportContact";
+import {
+  PUBLIC_H2,
+  PUBLIC_INLINE_LINK,
+} from "@/features/home/lib/publicStyles";
+import { cn } from "@/shared/lib/utils";
 import { CHECKED_ON } from "../competitors";
 import { sourceIndex } from "../sources";
 
@@ -39,7 +44,10 @@ export function CitedFact({
     <>
       {fact.text}
       <a
-        className="inline-flex min-h-11 min-w-11 items-center justify-center font-medium text-primary-ink underline"
+        className={cn(
+          PUBLIC_INLINE_LINK,
+          "inline-flex min-h-11 min-w-11 items-center justify-center",
+        )}
         href={`#source-${number}`}
         aria-label={`Source ${number}`}
       >
@@ -52,7 +60,10 @@ export function CitedFact({
 export function SourceList({ sources }: { sources: SourcedFact[] }) {
   return (
     <section className="border-t pt-6 text-sm">
-      <h2 className="mb-3 text-2xl font-bold" id="sources">
+      <h2
+        className={cn(PUBLIC_H2, "mb-3")}
+        id="sources"
+      >
         Sources
       </h2>
       <ol aria-labelledby="sources" className="list-decimal pl-6">
@@ -72,7 +83,10 @@ export function SourceList({ sources }: { sources: SourcedFact[] }) {
                     ? undefined
                     : "nofollow noopener noreferrer"
                 }
-                className="inline-flex min-h-11 max-w-full items-center break-words pr-3 text-primary-ink underline"
+                className={cn(
+                  PUBLIC_INLINE_LINK,
+                  "inline-flex min-h-11 max-w-full items-center break-words pr-3",
+                )}
               >
                 {label}
               </a>
@@ -87,7 +101,7 @@ export function SourceList({ sources }: { sources: SourcedFact[] }) {
         Huntr and Teal are trademarks of their owners. Cursopus is not
         affiliated with them. Facts come from their public pages, checked{" "}
         {CHECKED_ON}. Spot an error?{" "}
-        <a className="text-primary-ink underline" href={SUPPORT_MAILTO}>
+        <a className={PUBLIC_INLINE_LINK} href={SUPPORT_MAILTO}>
           {SUPPORT_EMAIL}
         </a>
       </p>

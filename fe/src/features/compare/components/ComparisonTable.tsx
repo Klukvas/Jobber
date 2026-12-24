@@ -1,4 +1,10 @@
 import type { SourcedFact } from "@/shared/content/sourcedFact";
+import {
+  LANDING_FOCUS,
+  PUBLIC_CARD,
+  PUBLIC_H2,
+} from "@/features/home/lib/publicStyles";
+import { cn } from "@/shared/lib/utils";
 import { CitedFact } from "./SourceList";
 
 interface Props {
@@ -19,7 +25,7 @@ export function ComparisonTable({ caption, columns, rows, sources }: Props) {
   return (
     <>
       <section className="sm:hidden">
-        <h2 className="mb-4 text-xl font-bold">{caption}</h2>
+        <h2 className={cn(PUBLIC_H2, "mb-4")}>{caption}</h2>
         {rows.map(({ topic, cells }) => (
           <section key={topic} className="space-y-3 border-t py-4">
             <h3 className="text-lg font-bold">{topic}</h3>
@@ -33,13 +39,13 @@ export function ComparisonTable({ caption, columns, rows, sources }: Props) {
         ))}
       </section>
       <div
-        className="hidden overflow-x-auto rounded-lg border sm:block"
+        className={cn(PUBLIC_CARD, LANDING_FOCUS, "hidden overflow-x-auto sm:block")}
         role="region"
         aria-label={caption}
         tabIndex={0}
       >
         <table className="w-full text-left text-sm leading-relaxed">
-          <caption className="p-4 text-left text-xl font-bold">
+          <caption className="p-4 text-left text-xl font-bold text-foreground">
             {caption}
           </caption>
           <thead className="bg-muted">
@@ -56,7 +62,7 @@ export function ComparisonTable({ caption, columns, rows, sources }: Props) {
           </thead>
           <tbody>
             {rows.map(({ topic, cells }) => (
-              <tr key={topic} className="border-t align-top">
+              <tr key={topic} className="border-t border-border align-top">
                 <th className="min-w-32 p-4" scope="row">
                   {topic}
                 </th>

@@ -4,6 +4,11 @@ import { Calendar, ArrowRight } from "lucide-react";
 import { useDateLocale } from "@/shared/lib/dateFnsLocale";
 import { formatPostDate } from "../lib/formatPostDate";
 import type { BlogPost } from "../lib/blogLoader";
+import { cn } from "@/shared/lib/utils";
+import {
+  LANDING_FOCUS,
+  PUBLIC_CARD,
+} from "@/features/home/lib/publicStyles";
 
 interface BlogPostCardProps {
   readonly post: BlogPost;
@@ -29,26 +34,33 @@ export function BlogPostCard({ post }: BlogPostCardProps) {
   const formattedDate = formatPostDate(post.date, dateLocale);
 
   return (
-    <article className="group relative overflow-hidden rounded-xl border bg-card transition-all hover:shadow-lg hover:border-primary/30">
-      <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary/60 to-primary/20 opacity-0 transition-opacity group-hover:opacity-100" />
-      <div className="p-6">
-        <h2 className="text-xl font-semibold tracking-tight group-hover:text-primary-ink transition-colors">
+    <article
+      className={cn(
+        PUBLIC_CARD,
+        "group relative overflow-hidden transition-colors hover:border-foreground/20",
+      )}
+    >
+      <div className="p-5 max-[400px]:p-4">
+        <h2 className="text-xl font-semibold tracking-tight">
           <Link
             to={`/blog/${post.slug}`}
             // `after:` is what makes the card clickable: an absolutely
             // positioned box on the link, stretched to the nearest positioned
             // ancestor — the <article> above.
-            className="rounded after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className={cn(
+              "rounded after:absolute after:inset-0 after:content-[''] group-hover:underline group-hover:underline-offset-2",
+              LANDING_FOCUS,
+            )}
           >
             {post.title}
           </Link>
         </h2>
-        <p className="mt-2 text-muted-foreground leading-relaxed line-clamp-2">
+        <p className="mt-2 line-clamp-2 leading-relaxed text-[hsl(var(--landing-ink-secondary))]">
           {post.description}
         </p>
         <div className="mt-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <span className="flex items-center gap-1.5 whitespace-nowrap text-sm text-muted-foreground">
               <Calendar className="h-3.5 w-3.5" />
               {formattedDate}
             </span>
@@ -57,7 +69,7 @@ export function BlogPostCard({ post }: BlogPostCardProps) {
                 {post.tags.slice(0, 2).map((tag) => (
                   <span
                     key={tag}
-                    className="relative z-10 rounded-full bg-secondary px-2.5 py-0.5 text-xs text-secondary-foreground"
+                    className="relative z-10 rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground"
                   >
                     {tag}
                   </span>
@@ -65,7 +77,7 @@ export function BlogPostCard({ post }: BlogPostCardProps) {
               </div>
             )}
           </div>
-          <span className="flex items-center gap-1 text-sm font-medium text-primary-ink opacity-0 transition-opacity group-hover:opacity-100">
+          <span className="flex items-center gap-1 max-sm:hidden text-sm font-medium text-foreground opacity-0 transition-opacity group-hover:opacity-100">
             {t("blog.readMore")}
             <ArrowRight className="h-3.5 w-3.5" />
           </span>
