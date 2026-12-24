@@ -1,26 +1,235 @@
-import { FromTheBlog } from "@/features/blog/components/FromTheBlog";
-import { authPathFor } from "@/shared/lib/loginReturn";
+import type { ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, CheckCircle } from "lucide-react";
-import { Button } from "@/shared/ui/Button";
-import { HomeNavbar } from "@/features/home/components/HomeNavbar";
-import { FooterSection } from "@/features/home/components/FooterSection";
-import { BrowserMockup } from "@/shared/ui/BrowserMockup";
-import { useAuthStore } from "@/stores/authStore";
+import { CheckCircle } from "lucide-react";
+import { FromTheBlog } from "@/features/blog/components/FromTheBlog";
 import { FeatureFaq } from "@/features/home/components/FeatureFaq";
-import { usePageMeta } from "@/shared/lib/usePageMeta";
+import { PublicPageShell } from "@/features/home/components/PublicPageShell";
+import {
+  PUBLIC_BODY,
+  PUBLIC_CARD,
+  PUBLIC_CONTAINER,
+  PUBLIC_CTA,
+  PUBLIC_H1,
+  PUBLIC_H2,
+  PUBLIC_HERO,
+  PUBLIC_LABEL,
+  PUBLIC_LEAD,
+  PUBLIC_SECTION,
+  PUBLIC_SECTION_BAND,
+  PUBLIC_SMALL,
+} from "@/features/home/lib/publicStyles";
+import { authPathFor } from "@/shared/lib/loginReturn";
 import { promoScreenshotSrc } from "@/shared/lib/promoScreenshots";
+import { usePageMeta } from "@/shared/lib/usePageMeta";
+import { cn } from "@/shared/lib/utils";
+import { BrowserMockup } from "@/shared/ui/BrowserMockup";
+import { Button } from "@/shared/ui/Button";
+import { useAuthStore } from "@/stores/authStore";
 
 const NS = "featurePages.coverLetters";
+const PLATFORM_PATH = "/app/cover-letters";
 
-const FEATURE1_POINTS = ["point1", "point2", "point3"] as const;
-const FEATURE2_POINTS = ["point1", "point2", "point3"] as const;
+const POINTS = ["point1", "point2", "point3"] as const;
+const LETTER_LINES = [
+  ["w-full", "w-5/6", "w-full", "w-4/5"],
+  ["w-full", "w-full", "w-3/4"],
+  ["w-full", "w-5/6", "w-2/3"],
+] as const;
+const EXPORT_FORMATS = ["PDF", "DOCX"] as const;
+const MOCK_CHIP = "rounded px-3 py-1.5 text-xs font-medium";
+
+/** CTA labels are long in some languages, so they wrap (centred) instead of overflowing. */
+const WRAPPING_CTA = cn(
+  PUBLIC_CTA,
+  "h-auto max-w-full whitespace-normal py-2 text-center",
+);
+
+interface CtaProps {
+  readonly onCta: () => void;
+}
+
+function Hero({ onCta }: CtaProps) {
+  const { t } = useTranslation();
+  return (
+    <section className={cn(PUBLIC_CONTAINER, PUBLIC_HERO)}>
+      <p className={PUBLIC_SMALL}>{t(`${NS}.hero.badge`)}</p>
+      <h1 className={cn(PUBLIC_H1, "mt-3 max-w-[860px]")}>
+        {t(`${NS}.hero.title`)}
+      </h1>
+      <p className={cn(PUBLIC_LEAD, "mt-4 max-w-[680px]")}>
+        {t(`${NS}.hero.subtitle`)}
+      </p>
+      <div className="mt-8">
+        <Button className={WRAPPING_CTA} onClick={onCta}>
+          {t(`${NS}.hero.cta`)}
+        </Button>
+      </div>
+      <div className="mt-10">
+        <p className={cn(PUBLIC_SMALL, "mb-3")}>{t("home.hero.demo")}</p>
+        <BrowserMockup
+          width={2560}
+          height={1600}
+          url="cursopus.com/app/cover-letters"
+          src={promoScreenshotSrc("07_cover_letters.png")}
+          alt="Cursopus cover letters"
+        />
+      </div>
+    </section>
+  );
+}
+
+function StatsBand() {
+  const { t } = useTranslation();
+  const stats = [
+    { value: "AI", label: t(`${NS}.stats.generated`) },
+    { value: t(`${NS}.stats.editorValue`), label: t(`${NS}.stats.timeToWrite`) },
+    { value: "2", label: t(`${NS}.stats.formats`) },
+  ];
+  return (
+    <section className={PUBLIC_SECTION_BAND}>
+      <dl className={cn(PUBLIC_CONTAINER, "grid gap-8 sm:grid-cols-3")}>
+        {stats.map(({ value, label }) => (
+          <div key={label} className="flex min-w-0 flex-col-reverse">
+            <dt className={cn(PUBLIC_BODY, "mt-1")}>{label}</dt>
+            <dd className={cn(PUBLIC_H2, "break-words")}>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+interface FeatureRowProps {
+  readonly feature: "feature1" | "feature2";
+  readonly visual: ReactNode;
+  readonly isVisualFirst?: boolean;
+}
+
+function FeatureRow({ feature, visual, isVisualFirst = false }: FeatureRowProps) {
+  const { t } = useTranslation();
+  const text = (
+    <div className="min-w-0">
+      <p className={PUBLIC_LABEL}>{t(`${NS}.${feature}.label`)}</p>
+      <h2 className={cn(PUBLIC_H2, "mt-3")}>{t(`${NS}.${feature}.title`)}</h2>
+      <p className={cn(PUBLIC_BODY, "mt-4")}>{t(`${NS}.${feature}.desc`)}</p>
+      <ul className="mt-6 space-y-3">
+        {POINTS.map((point) => (
+          <li key={point} className="flex items-start gap-3">
+            <CheckCircle
+              aria-hidden="true"
+              className="mt-1 h-5 w-5 shrink-0 text-primary-ink"
+            />
+            <span className={PUBLIC_BODY}>
+              {t(`${NS}.${feature}.${point}`)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+  return (
+    <section className={PUBLIC_SECTION}>
+      <div
+        className={cn(
+          PUBLIC_CONTAINER,
+          "grid items-center gap-12 lg:grid-cols-2 lg:gap-16",
+        )}
+      >
+        {isVisualFirst ? visual : text}
+        {isVisualFirst ? text : visual}
+      </div>
+    </section>
+  );
+}
+
+/** A drawn cover letter: header, placeholder paragraphs, edit and export chips. */
+function MockLetter() {
+  const { t } = useTranslation();
+  return (
+    <div className={cn(PUBLIC_CARD, "min-w-0 p-6")}>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[hsl(var(--landing-lime-tint))] text-sm font-bold text-foreground">
+            AI
+          </div>
+          <div className="min-w-0">
+            <div className="text-sm font-semibold">
+              {t(`${NS}.mockLetter.title`)}
+            </div>
+            <div className="text-xs text-muted-foreground">
+              {t(`${NS}.mockLetter.company`)}
+            </div>
+          </div>
+        </div>
+        <div className="rounded-md bg-[hsl(var(--landing-lime-tint))] px-2 py-0.5 text-xs font-medium text-foreground">
+          {t(`${NS}.mockLetter.badge`)}
+        </div>
+      </div>
+      <div className="space-y-4">
+        {LETTER_LINES.map((paragraph) => (
+          <div key={paragraph.join(" ")} className="space-y-2">
+            {paragraph.map((width, index) => (
+              <div
+                key={`${width}-${index}`}
+                className={cn("h-2.5 rounded bg-accent", width)}
+              />
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 flex gap-2">
+        <div
+          className={cn(
+            MOCK_CHIP,
+            "bg-[hsl(var(--landing-lime-tint))] text-foreground",
+          )}
+        >
+          {t(`${NS}.mockLetter.editBtn`)}
+        </div>
+        {EXPORT_FORMATS.map((format) => (
+          <div
+            key={format}
+            className={cn(MOCK_CHIP, "bg-muted text-muted-foreground")}
+          >
+            {format}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function FinalCta({ onCta }: CtaProps) {
+  const { t } = useTranslation();
+  return (
+    <section
+      className={cn(
+        PUBLIC_SECTION,
+        "border-t border-[hsl(var(--landing-line-soft))]",
+      )}
+    >
+      <div className={PUBLIC_CONTAINER}>
+        <h2 className={cn(PUBLIC_H2, "max-w-[760px]")}>
+          {t(`${NS}.cta.title`)}
+        </h2>
+        <p className={cn(PUBLIC_LEAD, "mt-4 max-w-[680px]")}>
+          {t(`${NS}.cta.subtitle`)}
+        </p>
+        <div className="mt-8">
+          <Button className={WRAPPING_CTA} onClick={onCta}>
+            {t(`${NS}.cta.button`)}
+          </Button>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export default function FeatureCoverLetters() {
-  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
+  const returnPath = location.pathname + location.search + location.hash;
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
   usePageMeta({
@@ -30,218 +239,34 @@ export default function FeatureCoverLetters() {
 
   const handleCta = () => {
     if (isAuthenticated) {
-      navigate("/app/cover-letters");
+      navigate(PLATFORM_PATH);
     } else {
-      navigate(authPathFor("/register", "", location.pathname + location.search + location.hash));
+      navigate(authPathFor("/register", "", returnPath));
     }
   };
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <HomeNavbar
-        darkHero
-        isAuthenticated={isAuthenticated}
-        onLogin={() => navigate(authPathFor("/login", "", location.pathname + location.search + location.hash))}
-        onRegister={() => navigate(authPathFor("/register", "", location.pathname + location.search + location.hash))}
-        onGoPlatform={() => navigate("/app/cover-letters")}
+    <PublicPageShell returnPath={returnPath} platformPath={PLATFORM_PATH}>
+      <Hero onCta={handleCta} />
+      <StatsBand />
+      <FeatureRow feature="feature1" visual={<MockLetter />} />
+      <FeatureRow
+        feature="feature2"
+        isVisualFirst
+        visual={
+          <BrowserMockup
+            className="min-w-0"
+            width={2560}
+            height={1600}
+            url="cursopus.com/app/cover-letters"
+            src={promoScreenshotSrc("07_cover_letters.png")}
+            alt="Cover letters library"
+          />
+        }
       />
-
-      <main className="flex-1">
-        {/* Hero */}
-        <section className="relative overflow-hidden bg-gradient-to-b from-slate-950 via-slate-900 to-background pb-0 pt-32">
-          <div className="pointer-events-none absolute inset-0">
-            <div className="absolute -top-24 right-1/3 h-96 w-96 rounded-full bg-lime-500/10 blur-3xl" />
-            <div className="absolute left-1/4 top-32 h-64 w-64 rounded-full bg-lime-600/10 blur-3xl" />
-          </div>
-
-          <div className="relative mx-auto max-w-6xl px-4">
-            <div className="mx-auto mb-14 max-w-3xl text-center text-white">
-              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-slate-400">
-                <span className="h-1.5 w-1.5 rounded-full bg-lime-400" />
-                {t(`${NS}.hero.badge`)}
-              </div>
-              <h1 className="mb-5 text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
-                {t(`${NS}.hero.title`)}
-              </h1>
-              <p className="mb-8 text-lg leading-relaxed text-slate-400">
-                {t(`${NS}.hero.subtitle`)}
-              </p>
-              <Button size="lg" onClick={handleCta}>
-                {t(`${NS}.hero.cta`)}
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            </div>
-
-            <div className="relative mx-auto max-w-5xl">
-              <p className="mb-3 text-center text-xs text-slate-400">{t("home.hero.demo")}</p>
-              <div className="absolute inset-x-0 -bottom-8 h-40 bg-gradient-to-t from-background to-transparent" />
-              <BrowserMockup
-                width={2560}
-                height={1600}
-                dark
-                url="cursopus.com/app/cover-letters"
-                src={promoScreenshotSrc("07_cover_letters.png")}
-                alt="Cursopus cover letters"
-              />
-            </div>
-          </div>
-        </section>
-
-        {/* Stats bar */}
-        <section className="border-y bg-muted/30 py-12">
-          <div className="mx-auto max-w-3xl px-4">
-            <div className="grid grid-cols-1 divide-y text-center sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-              <div className="min-w-0 px-3 py-4 sm:px-6 sm:py-0">
-                <div className="break-words text-2xl font-bold text-primary-ink sm:text-3xl">AI</div>
-                <div className="mt-1 text-sm text-muted-foreground">
-                  {t(`${NS}.stats.generated`)}
-                </div>
-              </div>
-              <div className="min-w-0 px-3 py-4 sm:px-6 sm:py-0">
-                <div className="break-words text-2xl font-bold text-primary-ink sm:text-3xl">{t(`${NS}.stats.editorValue`)}</div>
-                <div className="mt-1 text-sm text-muted-foreground">
-                  {t(`${NS}.stats.timeToWrite`)}
-                </div>
-              </div>
-              <div className="min-w-0 px-3 py-4 sm:px-6 sm:py-0">
-                <div className="break-words text-2xl font-bold text-primary-ink sm:text-3xl">2</div>
-                <div className="mt-1 text-sm text-muted-foreground">
-                  {t(`${NS}.stats.formats`)}
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Feature 1 — text left, mock letter right */}
-        <section className="py-24">
-          <div className="mx-auto max-w-6xl px-4">
-            <div className="grid items-center gap-16 lg:grid-cols-2">
-              <div>
-                <p className="mb-3 text-sm font-semibold uppercase tracking-wider text-primary-ink">
-                  {t(`${NS}.feature1.label`)}
-                </p>
-                <h2 className="mb-4 text-3xl font-bold leading-tight">
-                  {t(`${NS}.feature1.title`)}
-                </h2>
-                <p className="mb-8 leading-relaxed text-muted-foreground">
-                  {t(`${NS}.feature1.desc`)}
-                </p>
-                <ul className="space-y-3">
-                  {FEATURE1_POINTS.map((p) => (
-                    <li key={p} className="flex items-start gap-3">
-                      <CheckCircle className="mt-0.5 h-5 w-5 shrink-0 text-primary-ink" />
-                      <span className="text-sm text-muted-foreground">
-                        {t(`${NS}.feature1.${p}`)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              {/* Mock letter card */}
-              <div className="rounded-xl border bg-card p-6 shadow-lg">
-                <div className="mb-4 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="h-8 w-8 rounded-full bg-primary/10 text-primary-ink flex items-center justify-center text-sm font-bold">
-                      AI
-                    </div>
-                    <div>
-                      <div className="text-sm font-semibold">
-                        {t(`${NS}.mockLetter.title`)}
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        {t(`${NS}.mockLetter.company`)}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-600">
-                    {t(`${NS}.mockLetter.badge`)}
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <div className="h-2.5 w-full rounded bg-muted" />
-                  <div className="h-2.5 w-5/6 rounded bg-muted" />
-                  <div className="h-2.5 w-full rounded bg-muted" />
-                  <div className="h-2.5 w-4/5 rounded bg-muted" />
-                  <div className="mt-4 h-2.5 w-full rounded bg-muted" />
-                  <div className="h-2.5 w-full rounded bg-muted" />
-                  <div className="h-2.5 w-3/4 rounded bg-muted" />
-                  <div className="mt-4 h-2.5 w-full rounded bg-muted" />
-                  <div className="h-2.5 w-5/6 rounded bg-muted" />
-                  <div className="h-2.5 w-2/3 rounded bg-muted" />
-                </div>
-                <div className="mt-4 flex gap-2">
-                  <div className="rounded bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary-ink">
-                    {t(`${NS}.mockLetter.editBtn`)}
-                  </div>
-                  <div className="rounded bg-muted px-3 py-1.5 text-xs font-medium text-muted-foreground">
-                    PDF
-                  </div>
-                  <div className="rounded bg-muted px-3 py-1.5 text-xs font-medium text-muted-foreground">
-                    DOCX
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Feature 2 — screenshot left, text right */}
-        <section className="bg-muted/30 py-24">
-          <div className="mx-auto max-w-6xl px-4">
-            <div className="grid items-center gap-16 lg:grid-cols-2">
-              <BrowserMockup
-                width={2560}
-                height={1600}
-                url="cursopus.com/app/cover-letters"
-                src={promoScreenshotSrc("07_cover_letters.png")}
-                alt="Cover letters library"
-              />
-              <div>
-                <p className="mb-3 text-sm font-semibold uppercase tracking-wider text-primary-ink">
-                  {t(`${NS}.feature2.label`)}
-                </p>
-                <h2 className="mb-4 text-3xl font-bold leading-tight">
-                  {t(`${NS}.feature2.title`)}
-                </h2>
-                <p className="mb-8 leading-relaxed text-muted-foreground">
-                  {t(`${NS}.feature2.desc`)}
-                </p>
-                <ul className="space-y-3">
-                  {FEATURE2_POINTS.map((p) => (
-                    <li key={p} className="flex items-start gap-3">
-                      <CheckCircle className="mt-0.5 h-5 w-5 shrink-0 text-primary-ink" />
-                      <span className="text-sm text-muted-foreground">
-                        {t(`${NS}.feature2.${p}`)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <FeatureFaq ns={NS} path="/features/cover-letters" />
-
-        <FromTheBlog clusters={["cover-letters"]} />
-
-        {/* CTA */}
-        <section className="py-24 text-center">
-          <div className="mx-auto max-w-2xl px-4">
-            <h2 className="mb-4 text-4xl font-bold">{t(`${NS}.cta.title`)}</h2>
-            <p className="mb-8 text-lg text-muted-foreground">
-              {t(`${NS}.cta.subtitle`)}
-            </p>
-            <Button size="lg" onClick={handleCta}>
-              {t(`${NS}.cta.button`)}
-              <ArrowRight className="ml-2 h-4 w-4" />
-            </Button>
-          </div>
-        </section>
-      </main>
-
-      <FooterSection />
-    </div>
+      <FeatureFaq ns={NS} path="/features/cover-letters" />
+      <FromTheBlog clusters={["cover-letters"]} />
+      <FinalCta onCta={handleCta} />
+    </PublicPageShell>
   );
 }
