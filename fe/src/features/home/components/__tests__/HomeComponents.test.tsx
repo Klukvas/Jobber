@@ -40,150 +40,16 @@ vi.mock("react-router-dom", () => ({
 
 // ---------- FooterSection ----------
 describe("FooterSection", () => {
-  it("renders brand name", () => {
+  it("renders the brand link back to the top of Home", () => {
     render(<FooterSection />);
-    expect(screen.getByText("Cursopus")).toBeInTheDocument();
-  });
-
-  it("links to every marketing destination in its navigation", () => {
-    render(<FooterSection />);
-    const nav = screen.getByRole("navigation");
-    for (const [label, href] of [
-      ["home.footer.featureResumeTailoring", "/features/resume-tailoring"],
-      ["home.footer.featureApplications", "/features/applications"],
-      ["home.footer.featureResumeBuilder", "/features/resume-builder"],
-      ["home.footer.featureCoverLetters", "/features/cover-letters"],
-      ["home.footer.pricing", "/pricing"],
-      ["home.footer.compareAll", "/compare"],
-      ["home.footer.compareHuntr", "/compare/huntr-alternative"],
-      ["home.footer.compareTeal", "/compare/teal-alternative"],
-      ["home.footer.guideClaude", "/guides/tailor-resume-with-claude"],
-      ["home.footer.mcpConnector", "/docs/mcp"],
-      ["blog.title", "/blog"],
-      ["home.footer.chromeExtension", CHROME_WEB_STORE_URL],
-    ]) {
-      const link = screen.getByRole("link", { name: label });
-      expect(nav).toContainElement(link);
-      expect(link).toHaveAttribute("href", href);
-    }
-  });
-
-  it("renders footer links", () => {
-    render(<FooterSection />);
-    expect(screen.getByText("home.footer.privacy")).toBeInTheDocument();
-    expect(screen.getByText("home.footer.terms")).toBeInTheDocument();
-    expect(screen.getByText("home.footer.refund")).toBeInTheDocument();
-  });
-
-  it("renders copyright", () => {
-    render(<FooterSection />);
-    expect(screen.getByText(/home\.footer\.copyright/)).toBeInTheDocument();
-  });
-
-  it("links to correct pages", () => {
-    render(<FooterSection />);
-    expect(
-      screen.getByText("home.footer.privacy").closest("a"),
-    ).toHaveAttribute("href", "/privacy");
-    expect(screen.getByText("home.footer.terms").closest("a")).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Cursopus" })).toHaveAttribute(
       "href",
-      "/terms",
-    );
-    expect(screen.getByText("home.footer.refund").closest("a")).toHaveAttribute(
-      "href",
-      "/refund",
+      "/#top",
     );
   });
 
-  it("carries the FluxLab attribution as a safe external link", () => {
-    render(<FooterSection />);
-    const link = screen.getByText("Powered by FluxLab").closest("a");
-
-    expect(link).toHaveAttribute("href", "https://flux-lab.dev/en");
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link?.getAttribute("rel")).toContain("noopener");
-    expect(link?.getAttribute("rel")).toContain("noreferrer");
-  });
-
-  // The FAQ lives at /#faq on the landing page; the footer is one of the two
-  // places that makes it findable without scrolling the whole page.
-  it("links to the FAQ anchor", () => {
-    render(<FooterSection />);
-    expect(screen.getByText("home.nav.faq").closest("a")).toHaveAttribute(
-      "href",
-      "/#faq",
-    );
-  });
-
-  /**
-   * 13px text with no padding is an 18px tap target, well under the 44px WCAG
-   * 2.5.5 asks for — and these sit directly above the consent banner, where a
-   * mis-tap is easiest.
-   */
-  it.each([
-    "home.nav.faq",
-    "home.footer.privacy",
-    "home.footer.terms",
-    "home.footer.refund",
-    "cookieConsent.settings",
-  ])("gives %s a 44px minimum on phones", (label) => {
-    render(<FooterSection />);
-
-    expect(screen.getByText(label).className).toContain("min-h-11");
-  });
-
-  it("drops back to plain inline text from sm up", () => {
-    render(<FooterSection />);
-
-    expect(screen.getByText("home.footer.privacy").className).toContain(
-      "sm:min-h-0",
-    );
-  });
-
-  /**
-   * Height alone was not enough. The earlier pass gave these links `min-h-11`
-   * and left the width at whatever the word happened to be: "FAQ" measured
-   * 24x44 and "Terms" 36x44, both short in the axis nobody checked.
-   */
-  it.each([
-    "home.nav.faq",
-    "home.footer.privacy",
-    "home.footer.terms",
-    "home.footer.refund",
-    "cookieConsent.settings",
-  ])("gives %s 44px of width as well as height on phones", (label) => {
-    render(<FooterSection />);
-    const link = screen.getByText(label);
-
-    expect(link.className).toContain("min-w-11");
-    expect(link.className).toContain("justify-center");
-    expect(link.className).toContain("sm:min-w-0");
-  });
-
-  // 119x20 as measured: wide enough already, half the height a thumb needs.
-  it("gives the FluxLab attribution a 44px minimum on phones", () => {
-    render(<FooterSection />);
-    const link = screen.getByText("Powered by FluxLab");
-
-    expect(link.className).toContain("min-h-11");
-    expect(link.className).toContain("sm:min-h-0");
-  });
-
-  // A tighter horizontal gap below `sm` is what keeps five 44px rows wrapping
-  // inside a 375px viewport instead of overflowing it.
-  it("tightens the row gap on the narrowest screens", () => {
-    render(<FooterSection />);
-    const row = screen.getByText("home.footer.privacy").parentElement;
-
-    expect(row?.className).toContain("gap-x-4");
-    expect(row?.className).toContain("sm:gap-x-5");
-  });
-});
-
-// ---------- Landing footer ----------
-describe("FooterSection (landing variant)", () => {
   it("keeps the marketing, guide and comparison destinations", () => {
-    render(<FooterSection variant="landing" />);
+    render(<FooterSection />);
     const footer = screen.getByTestId("landing-footer");
     for (const [label, href] of [
       ["home.footer.landingResumeTailoring", "/features/resume-tailoring"],
@@ -208,7 +74,7 @@ describe("FooterSection (landing variant)", () => {
   });
 
   it("links Pricing both to the Home section and to the standalone page", () => {
-    render(<FooterSection variant="landing" />);
+    render(<FooterSection />);
     const hrefs = screen
       .getAllByRole("link", { name: "home.footer.pricing" })
       .map((link) => link.getAttribute("href"));
@@ -216,7 +82,7 @@ describe("FooterSection (landing variant)", () => {
   });
 
   it("links the FAQ anchor and the support address", () => {
-    render(<FooterSection variant="landing" />);
+    render(<FooterSection />);
     expect(screen.getByRole("link", { name: "home.nav.faq" })).toHaveAttribute(
       "href",
       "/#faq",
@@ -227,7 +93,7 @@ describe("FooterSection (landing variant)", () => {
   });
 
   it("uses the landing copyright without the engineer-specific line", () => {
-    render(<FooterSection variant="landing" />);
+    render(<FooterSection />);
     expect(
       screen.getByText("home.footer.landingCopyright"),
     ).toBeInTheDocument();
@@ -235,7 +101,7 @@ describe("FooterSection (landing variant)", () => {
   });
 
   it("carries the FluxLab attribution as a safe external link", () => {
-    render(<FooterSection variant="landing" />);
+    render(<FooterSection />);
     const link = screen.getByText("Powered by FluxLab").closest("a");
     expect(link).toHaveAttribute("href", "https://flux-lab.dev/en");
     expect(link).toHaveAttribute("target", "_blank");
@@ -245,7 +111,7 @@ describe("FooterSection (landing variant)", () => {
   it("re-opens consent from the cookie settings button", () => {
     const reopened = vi.fn();
     window.addEventListener(CONSENT_RESET_EVENT, reopened);
-    render(<FooterSection variant="landing" />);
+    render(<FooterSection />);
     fireEvent.click(
       screen.getByRole("button", { name: "cookieConsent.settings" }),
     );
@@ -254,10 +120,12 @@ describe("FooterSection (landing variant)", () => {
   });
 
   it("keeps a 44px minimum in both axes until lg for its links and buttons", () => {
-    render(<FooterSection variant="landing" />);
+    render(<FooterSection />);
     for (const control of [
       screen.getByRole("link", { name: "home.nav.faq" }),
       screen.getByRole("link", { name: "home.footer.privacy" }),
+      screen.getByRole("link", { name: "home.footer.terms" }),
+      screen.getByRole("link", { name: "home.footer.refund" }),
       screen.getByRole("button", { name: "cookieConsent.settings" }),
     ]) {
       expect(control.className).toContain("min-h-11");

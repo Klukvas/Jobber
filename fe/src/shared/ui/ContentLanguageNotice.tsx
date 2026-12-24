@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Languages } from "lucide-react";
+import { cn } from "@/shared/lib/utils";
+import { PUBLIC_INLINE_LINK } from "@/features/home/lib/publicStyles";
 
 interface ContentLanguageNoticeProps {
   /** BCP 47 tag of the language the page's own text is written in. */
@@ -51,7 +53,9 @@ export function ContentLanguageNotice({
       {action && (
         <Link
           to={action.to}
-          className="inline-flex items-center font-medium text-primary-ink hover:underline max-sm:min-h-11"
+          // A standalone link beside the note, not inline prose: it keeps a
+          // 44px target at every width.
+          className={cn(PUBLIC_INLINE_LINK, "inline-flex min-h-11 items-center")}
         >
           {action.label}
         </Link>

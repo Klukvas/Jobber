@@ -45,7 +45,7 @@ export function BlogArticle({ content }: BlogArticleProps) {
         [--tw-prose-captions:hsl(var(--muted-foreground))]
         [--tw-prose-code:hsl(var(--foreground))]
         [--tw-prose-pre-code:hsl(var(--foreground))]
-        [--tw-prose-pre-bg:hsl(var(--muted))]
+        [--tw-prose-pre-bg:hsl(var(--landing-code-surface))]
         [--tw-prose-th-borders:hsl(var(--border))]
         [--tw-prose-td-borders:hsl(var(--border))]
         prose-headings:font-semibold prose-headings:tracking-tight
@@ -58,8 +58,8 @@ export function BlogArticle({ content }: BlogArticleProps) {
         [&_:is(pre,table):focus-visible]:outline-none
         [&_:is(pre,table):focus-visible]:shadow-[0_0_0_2px_hsl(var(--background)),0_0_0_4px_hsl(var(--ring))]
         prose-li:marker:text-primary-ink
-        prose-code:rounded prose-code:border prose-code:border-border prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:text-sm prose-code:font-normal prose-code:before:content-none prose-code:after:content-none
-        prose-pre:border prose-pre:border-border prose-pre:rounded-lg prose-pre:overflow-x-auto
+        prose-code:rounded prose-code:border prose-code:border-border prose-code:bg-[hsl(var(--landing-code-surface))] prose-code:px-1.5 prose-code:py-0.5 prose-code:text-sm prose-code:font-normal prose-code:before:content-none prose-code:after:content-none
+        prose-pre:border prose-pre:border-[hsl(var(--landing-code-border))] prose-pre:rounded-lg prose-pre:overflow-x-auto
         [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:border-0
         [&_th]:[overflow-wrap:break-word] [&_td]:[overflow-wrap:break-word]
         prose-table:block prose-table:max-w-full prose-table:overflow-x-auto

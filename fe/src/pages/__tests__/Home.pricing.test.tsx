@@ -25,8 +25,8 @@ vi.mock("@/features/auth/modals/RegisterModal", () => ({
 vi.mock("@/features/auth/modals/ForgotPasswordModal", () => ({
   ForgotPasswordModal: () => null,
 }));
-vi.mock("@/features/home/components/HomeNavbar", () => ({
-  HomeNavbar: () => null,
+vi.mock("@/features/home/components/LandingNavbar", () => ({
+  LandingNavbar: () => null,
 }));
 vi.mock("@/features/home/components/JsonLd", () => ({ JsonLd: () => null }));
 vi.mock("@/features/home/components/HeroSection", () => ({

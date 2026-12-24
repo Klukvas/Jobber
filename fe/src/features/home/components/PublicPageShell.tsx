@@ -93,7 +93,7 @@ export function PublicPageShell({
         {children}
       </main>
       <div className="contents" lang={i18n.language}>
-        <FooterSection variant="landing" />
+        <FooterSection />
       </div>
     </div>
   );

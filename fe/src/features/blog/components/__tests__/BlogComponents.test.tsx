@@ -146,7 +146,9 @@ describe("BlogArticle", () => {
     expect(className).toContain(
       "[--tw-prose-body:hsl(var(--landing-ink-secondary))]",
     );
-    expect(className).toContain("[--tw-prose-pre-bg:hsl(var(--muted))]");
+    expect(className).toContain(
+      "[--tw-prose-pre-bg:hsl(var(--landing-code-surface))]",
+    );
     expect(className).toContain("prose-table:overflow-x-auto");
   });
 });

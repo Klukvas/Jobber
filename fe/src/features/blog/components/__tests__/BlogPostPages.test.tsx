@@ -5,9 +5,6 @@ import i18n from "@/shared/lib/i18n";
 import BlogPost from "@/pages/BlogPost";
 import { getAllPosts, postLanguageTag } from "../../lib/blogLoader";
 
-vi.mock("@/features/home/components/HomeNavbar", () => ({
-  HomeNavbar: () => null,
-}));
 vi.mock("@/features/home/components/LandingNavbar", () => ({
   LandingNavbar: () => <nav data-testid="home-navbar" />,
 }));

@@ -1,5 +1,6 @@
-// Light/dark themes on the public landing scope (Home and the /login route,
-// which renders Home with the auth dialog over it).
+// Light/dark themes on the public landing scope: Home and the /login route
+// (Home with the auth dialog over it), then every other public route on the
+// shared shell (plan §5.3 matrix, blog dark sweep).
 //
 // The first-paint script is /theme-init.js (not inline), so these tests block
 // only the bundle in assets/ and leave it running.
@@ -366,3 +367,342 @@ for (const theme of ["light", "dark"] as const) {
     });
   });
 }
+
+// ---------- Stage 2: every public route on the shared shell ----------
+//
+// Plan §5.3. The full matrix runs on the sample routes; the remaining routes
+// get light and dark at 390 and 1440 in en. Every prerendered /blog/* post is
+// swept in dark at 390.
+
+/** Full-matrix sample. A post with a table and blockquote, and a Russian post. */
+const SAMPLE_ROUTES = [
+  "/pricing",
+  "/features/applications",
+  "/features/resume-tailoring",
+  "/blog",
+  "/blog/follow-up-job-application",
+  "/blog/ai-instrumenty-2026",
+  "/compare",
+  "/compare/huntr-alternative",
+  "/guides/tailor-resume-with-claude",
+  "/docs/mcp",
+  "/privacy",
+  "/nonexistent-xyz",
+] as const;
+const OTHER_ROUTES = [
+  "/features/cover-letters",
+  "/features/resume-builder",
+  "/compare/teal-alternative",
+  "/terms",
+  "/refund",
+] as const;
+const WIDTHS = [320, 390, 768, 1440] as const;
+const THEMES = ["light", "dark"] as const;
+/** `vite preview` answers an unknown path with Home; the 404 snapshot is its own file. */
+const snapshotPath = (route: string) => (route === "/nonexistent-xyz" ? "/404.html" : route);
+
+/** Background actually painted behind a node: the first opaque one up the tree. */
+async function effectiveColours(page: Page, selector: string) {
+  return page
+    .locator(selector)
+    .first()
+    .evaluate((node) => {
+      let ancestor: Element | null = node;
+      let background = "rgba(0, 0, 0, 0)";
+      while (ancestor) {
+        const own = getComputedStyle(ancestor).backgroundColor;
+        if (!/rgba\(.*, 0\)$|transparent/.test(own)) {
+          background = own;
+          break;
+        }
+        ancestor = ancestor.parentElement;
+      }
+      return { color: getComputedStyle(node).color, background };
+    });
+}
+
+const noHorizontalOverflow = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+
+/** Every visible control in the chrome and the CTAs; inline prose links are exempt (WCAG 2.5.8). */
+async function expectTargets(page: Page, width: number) {
+  if (width < 768) await page.getByTestId("landing-menu-toggle").click();
+  const visible = "a:visible, button:visible";
+  const targets = page
+    .getByTestId("landing-nav")
+    .locator(visible)
+    .or(page.locator("#home-mobile-menu").locator(visible))
+    .or(page.getByTestId("landing-footer").locator(visible))
+    .or(page.getByTestId("cookie-consent").locator(visible))
+    .or(page.locator('main button:visible, main a[class*="min-h-[50px]"]:visible'));
+  for (const target of await targets.all()) {
+    const { w, h, label } = await target.evaluate((node) => {
+      const rect = node.getBoundingClientRect();
+      return {
+        w: rect.width,
+        h: rect.height,
+        label: node.getAttribute("aria-label") || node.textContent?.trim() || node.tagName,
+      };
+    });
+    expect(w, `${label} width`).toBeGreaterThanOrEqual(MIN_TARGET - 0.5);
+    expect(h, `${label} height`).toBeGreaterThanOrEqual(MIN_TARGET - 0.5);
+  }
+  if (width < 768) await page.getByTestId("landing-menu-toggle").click();
+}
+
+for (const route of SAMPLE_ROUTES) {
+  test.describe(`public shell on ${route}`, () => {
+    test("paints the stored dark theme before any script loads", async ({ page }) => {
+      await seed(page, { theme: "dark" });
+      await page.route("**/assets/*.js", (request) => request.abort());
+      await page.goto(snapshotPath(route));
+      await expect(page.locator("html")).toHaveClass(/dark/);
+      expect(await background(page, ".landing")).toBe(DARK_BACKGROUND);
+    });
+
+    test("a first visit with nothing stored paints light", async ({ page }) => {
+      await seed(page);
+      await page.route("**/assets/*.js", (request) => request.abort());
+      await page.goto(snapshotPath(route));
+      await expect(page.locator("html")).toHaveClass(/light/);
+      await expect(page.locator(".landing").first()).toHaveCSS("color-scheme", "light");
+    });
+
+    for (const theme of THEMES) {
+      for (const width of WIDTHS) {
+        test(`${theme} at ${width}px: fits, reads and has 44px targets`, async ({ page }) => {
+          await page.setViewportSize({ width, height: 900 });
+          await seed(page, { theme, consent: false });
+          await page.goto(route);
+          await expect(page.getByTestId("landing-footer")).toBeVisible();
+          await expect(page.locator(".landing").first()).toHaveCSS("color-scheme", theme);
+          await page.evaluate(async () => {
+            await document.fonts.ready;
+          });
+          expect(await noHorizontalOverflow(page)).toBe(true);
+          for (const selector of ["main h1", "main p"]) {
+            const { color, background } = await effectiveColours(page, selector);
+            expect(contrast(color, background), selector).toBeGreaterThanOrEqual(4.5);
+          }
+          if (width < 1440) await expectTargets(page, width);
+        });
+      }
+    }
+
+    for (const language of ["ru", "uk"]) {
+      for (const width of [320, 768]) {
+        test(`${language} at ${width}px in dark: no overflow or clipped headings`, async ({
+          page,
+        }) => {
+          await page.setViewportSize({ width, height: 900 });
+          await seed(page, { theme: "dark", language });
+          await page.goto(route);
+          await expect(page.locator("html")).toHaveAttribute("lang", /^(ru|uk|en)/);
+          await page.evaluate(async () => {
+            await document.fonts.ready;
+          });
+          expect(await noHorizontalOverflow(page)).toBe(true);
+          const row = page.locator('[data-testid="landing-nav"] > div').first();
+          expect(await row.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+          const clipped = await page
+            .locator("main h1, main h2, main h3, header a, header button")
+            .evaluateAll((nodes) =>
+              nodes
+                .filter((node) => node.clientWidth && node.scrollWidth > node.clientWidth + 1)
+                .map((node) => node.textContent),
+            );
+          expect(clipped).toEqual([]);
+        });
+      }
+    }
+  });
+}
+
+for (const route of OTHER_ROUTES) {
+  for (const theme of THEMES) {
+    for (const width of [390, 1440]) {
+      test(`${route} in ${theme} at ${width}px fits and follows the theme`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await seed(page, { theme });
+        await page.goto(route);
+        await expect(page.getByTestId("landing-footer")).toBeVisible();
+        await expect(page.locator(".landing").first()).toHaveCSS("color-scheme", theme);
+        expect(await noHorizontalOverflow(page)).toBe(true);
+        const { color, background } = await effectiveColours(page, "main h1");
+        expect(contrast(color, background)).toBeGreaterThanOrEqual(4.5);
+      });
+    }
+  }
+}
+
+test.describe("theme controls on the shell", () => {
+  test("the desktop toggle on /pricing flips, persists and keeps focus", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seed(page);
+    await page.goto("/pricing");
+    const toggle = page.getByTestId("landing-theme-toggle");
+    await toggle.click();
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await expect(page.getByTestId("pricing-page")).toHaveCSS("color-scheme", "dark");
+    await expect(toggle).toBeFocused();
+    await page.reload();
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    expect(await storedTheme(page)).toBe("dark");
+  });
+
+  test("the mobile menu choice on a post flips the theme", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seed(page);
+    await page.goto("/blog/follow-up-job-application");
+    await page.getByTestId("landing-menu-toggle").click();
+    await page.getByRole("group", { name: "Theme" }).getByRole("button", { name: "Dark" }).click();
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    expect(await background(page, ".landing")).toBe(DARK_BACKGROUND);
+  });
+
+  test("navbar anchors stay in-page only where the page declares them", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seed(page);
+    const hrefs = async () =>
+      page
+        .getByTestId("landing-nav")
+        .locator("nav a")
+        .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+    await page.goto("/pricing");
+    expect(await hrefs()).toEqual(["/#how-it-works", "/pricing#pricing", "/#faq"]);
+    await page.goto("/features/applications");
+    expect(await hrefs()).toEqual(["/#how-it-works", "/#pricing", "/#faq"]);
+  });
+
+  test("a focused CTA's ring offset takes the dark page colour, not white", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seed(page, { theme: "dark" });
+    await page.goto("/pricing");
+    const cta = page.getByTestId("pricing-free-cta");
+    await cta.focus();
+    expect(await cta.evaluate((node) => node.matches(":focus-visible"))).toBe(true);
+    const ring = await cta.evaluate((node) => getComputedStyle(node).boxShadow);
+    expect(ring).not.toContain("rgb(255, 255, 255)");
+    expect(ring).toContain(DARK_BACKGROUND);
+  });
+});
+
+for (const theme of THEMES) {
+  test(`/pricing in ${theme}: the Pro plan button follows the payments flag`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seed(page, { theme });
+    await page.goto("/pricing");
+    const pro = page.getByTestId("pricing-pro-cta");
+    if (payments) await expect(pro).toBeEnabled();
+    else await expect(pro).toBeDisabled();
+    await expect(page.locator("#pricing tbody > tr")).toHaveCount(7);
+    const label = await effectiveColours(page, '[data-testid="pricing-pro-cta"]');
+    expect(contrast(label.color, label.background)).toBeGreaterThanOrEqual(payments ? 4.5 : 1);
+  });
+}
+
+for (const route of [
+  "/pricing",
+  "/features/applications",
+  "/blog/follow-up-job-application",
+  "/privacy",
+]) {
+  for (const theme of THEMES) {
+    for (const width of [390, 768]) {
+      test(`consent on ${route} follows ${theme} at ${width}px, fresh and after a reset`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await seed(page, { theme, consent: false });
+        await page.goto(route);
+        const card = page.getByTestId("cookie-consent");
+        const cardColour = theme === "dark" ? DARK_CARD : LIGHT_CARD;
+        await expect(card).toHaveCSS("background-color", cardColour);
+        await card.getByRole("button").first().click();
+        await expect(card).toHaveCount(0);
+        await page.getByTestId("landing-footer").getByText("Cookie settings").click();
+        await expect(card).toHaveCSS("background-color", cardColour);
+        const strip = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+        expect(strip).toBe(await background(page, '[data-testid="landing-footer"]'));
+      });
+    }
+  }
+}
+
+for (const route of ["/docs/mcp", "/guides/tailor-resume-with-claude"]) {
+  for (const theme of THEMES) {
+    for (const width of [320, 390]) {
+      test(`code on ${route} in ${theme} at ${width}px is bounded and stands off the page`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await seed(page, { theme });
+        await page.goto(route);
+        const blocks = page.locator("main pre");
+        await expect(blocks.first()).toBeVisible();
+        expect(await noHorizontalOverflow(page)).toBe(true);
+        const pageColour = await background(page, ".landing");
+        for (const block of await blocks.all()) {
+          const style = await block.evaluate((node) => {
+            const own = getComputedStyle(node);
+            const rect = node.getBoundingClientRect();
+            return {
+              right: rect.right,
+              overflowX: own.overflowX,
+              color: own.color,
+              surface: own.backgroundColor,
+              border: own.borderTopColor,
+            };
+          });
+          expect(style.right).toBeLessThanOrEqual(width);
+          expect(style.overflowX).toBe("auto");
+          expect(contrast(style.color, style.surface)).toBeGreaterThanOrEqual(4.5);
+          expect(contrast(style.surface, pageColour)).toBeGreaterThanOrEqual(1.2);
+          expect(contrast(style.border, pageColour)).toBeGreaterThanOrEqual(3);
+        }
+      });
+    }
+  }
+}
+
+test("every prerendered post reads in dark at 390px", async ({ page, request }) => {
+  test.setTimeout(240_000);
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  const posts = [...sitemap.matchAll(/<loc>[^<]*?(\/blog\/[^<]+)<\/loc>/g)].map(([, path]) => path);
+  expect(posts.length).toBeGreaterThan(10);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seed(page, { theme: "dark" });
+  for (const post of new Set(posts)) {
+    await page.goto(post);
+    await expect(page.locator("main article").first(), post).toBeVisible();
+    expect.soft(await noHorizontalOverflow(page), `${post} overflow`).toBe(true);
+    const readings = await page.locator("main article").first().evaluate((article) => {
+      const opaque = (node: Element | null): string => {
+        while (node) {
+          const own = getComputedStyle(node).backgroundColor;
+          if (!/rgba\(.*, 0\)$|transparent/.test(own)) return own;
+          node = node.parentElement;
+        }
+        return "rgb(0, 0, 0)";
+      };
+      return [...article.querySelectorAll("pre, code, th, td, blockquote p")].map((node) => ({
+        tag: node.tagName,
+        color: getComputedStyle(node).color,
+        background: opaque(node),
+        boundary:
+          node.tagName === "PRE"
+            ? getComputedStyle(node).borderTopColor
+            : node.tagName === "P"
+              ? getComputedStyle(node.parentElement!).borderLeftColor
+              : null,
+        page: opaque(article),
+      }));
+    });
+    for (const { tag, color, background, boundary, page: behind } of readings) {
+      expect.soft(contrast(color, background), `${post} ${tag} text`).toBeGreaterThanOrEqual(4.5);
+      if (boundary) {
+        expect.soft(contrast(boundary, behind), `${post} ${tag} boundary`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  }
+});

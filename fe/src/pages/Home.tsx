@@ -9,7 +9,7 @@ import { scrollToSection } from "@/shared/lib/scrollToSection";
 import { LoginModal } from "@/features/auth/modals/LoginModal";
 import { RegisterModal } from "@/features/auth/modals/RegisterModal";
 import { ForgotPasswordModal } from "@/features/auth/modals/ForgotPasswordModal";
-import { HomeNavbar } from "@/features/home/components/HomeNavbar";
+import { LandingNavbar } from "@/features/home/components/LandingNavbar";
 import { JsonLd } from "@/features/home/components/JsonLd";
 import { HeroSection } from "@/features/home/components/HeroSection";
 import { FeatureSlider } from "@/features/home/components/FeatureSlider";
@@ -92,12 +92,11 @@ export default function Home() {
         className="landing landing-home flex min-h-screen flex-col"
       >
         <JsonLd />
-        <HomeNavbar
+        <LandingNavbar
           isAuthenticated={isAuthenticated}
           onLogin={openLogin}
           onRegister={openRegister}
           onGoPlatform={goPlatform}
-          variant="landing"
         />
         <main id="top" className="flex-1">
           <HeroSection
@@ -117,7 +116,7 @@ export default function Home() {
           <FaqSection />
           <FooterCtaSection {...actionProps} priceUsd={PRO_PLAN.priceUsd} />
         </main>
-        <FooterSection variant="landing" />
+        <FooterSection />
       </div>
 
       {/* Modals rendered outside the landing wrapper to use the user's theme */}

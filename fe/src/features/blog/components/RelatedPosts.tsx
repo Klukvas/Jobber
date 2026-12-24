@@ -2,8 +2,8 @@ import { useId } from "react";
 import { Link } from "react-router-dom";
 import { cn } from "@/shared/lib/utils";
 import {
-  LANDING_FOCUS,
   PUBLIC_CARD,
+  PUBLIC_INLINE_LINK,
 } from "@/features/home/lib/publicStyles";
 import { postLanguageTag, type BlogPost } from "../lib/blogLoader";
 
@@ -32,10 +32,9 @@ export function RelatedPosts({ heading, posts }: RelatedPostsProps) {
           >
             <Link
               className={cn(
-                "flex min-h-11 items-center rounded-[14px] px-5 py-3 font-medium text-foreground",
-                "hover:underline hover:underline-offset-2",
+                PUBLIC_INLINE_LINK,
+                "flex min-h-11 items-center rounded-[14px] px-5 py-3",
                 "after:absolute after:inset-0 after:content-['']",
-                LANDING_FOCUS,
               )}
               to={`/blog/${post.slug}`}
             >

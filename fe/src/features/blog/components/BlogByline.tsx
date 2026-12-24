@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
+import { PUBLIC_INLINE_LINK } from "@/features/home/lib/publicStyles";
 import {
   BLOG_AUTHOR,
   EDITORIAL_POLICY_PATH,
@@ -14,10 +15,7 @@ export function BlogByline({ post }: { post: BlogPost }) {
     <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
       {t("blog.byline", { name: BLOG_AUTHOR.name })} ·{" "}
       {isAutopostedPost(post) && `${t("blog.aiDisclosure")} `}
-      <Link
-        className="font-medium text-primary-ink hover:underline"
-        to={EDITORIAL_POLICY_PATH}
-      >
+      <Link className={PUBLIC_INLINE_LINK} to={EDITORIAL_POLICY_PATH}>
         {t("blog.howWeWrite")} →
       </Link>
     </p>
