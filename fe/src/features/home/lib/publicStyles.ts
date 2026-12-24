@@ -47,7 +47,24 @@ export const PUBLIC_SECONDARY_CTA =
   "min-h-[50px] rounded-xl border border-input bg-card px-[26px] text-[17px] font-semibold text-foreground hover:bg-accent max-[560px]:w-full";
 /** Body links: underlined, foreground. */
 export const PUBLIC_INLINE_LINK = `font-medium text-foreground underline underline-offset-2 hover:text-primary-ink ${LANDING_FOCUS}`;
-export const PUBLIC_CODE_BLOCK =
-  "max-w-full overflow-x-auto rounded-[10px] border bg-muted p-4 font-mono text-[13px] leading-relaxed text-foreground";
-export const PUBLIC_INLINE_CODE =
-  "rounded bg-muted px-1.5 py-0.5 font-mono text-[0.9em] text-foreground";
+/**
+ * Code sits on its own surface: --muted is within 1.1:1 of the page in both
+ * themes, so a muted block read as part of the page behind a faint 1px line.
+ * The surface is 1.2:1+ against the page and its border 3.4:1+.
+ */
+export const PUBLIC_CODE_SURFACE = "bg-[hsl(var(--landing-code-surface))]";
+export const PUBLIC_CODE_BORDER = "border-[hsl(var(--landing-code-border))]";
+export const PUBLIC_CODE_BLOCK = `max-w-full overflow-x-auto rounded-[10px] border ${PUBLIC_CODE_BORDER} ${PUBLIC_CODE_SURFACE} p-4 font-mono text-[13px] leading-relaxed text-foreground`;
+export const PUBLIC_INLINE_CODE = `rounded ${PUBLIC_CODE_SURFACE} px-1.5 py-0.5 font-mono text-[0.9em] text-foreground`;
+/**
+ * The same code surface for Markdown rendered with `prose`. Written out in
+ * full, not built from the constants above: Tailwind only generates classes it
+ * finds literally in the source, and a `prose-code:` prefix cannot be added at
+ * runtime.
+ */
+export const PUBLIC_PROSE_CODE =
+  "[--tw-prose-pre-bg:hsl(var(--landing-code-surface))] " +
+  "prose-pre:border prose-pre:border-[hsl(var(--landing-code-border))] " +
+  "prose-code:rounded prose-code:bg-[hsl(var(--landing-code-surface))]";
+/** Line length for a list or text block that sits on the wide PUBLIC_CONTAINER column. */
+export const PUBLIC_READING_MEASURE = "max-w-[760px]";

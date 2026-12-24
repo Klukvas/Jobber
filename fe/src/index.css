@@ -16,10 +16,6 @@
 @layer base {
   :root {
     color-scheme: light;
-    /* The landing page's own background, named once so the wrapper below and
-       the body class above cannot drift apart. */
-    --landing-background: 220 35% 7%;
-
     --background: 0 0% 99%;
     --foreground: 220 35% 7%;
     --card: 0 0% 100%;
@@ -97,46 +93,6 @@
     font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
-  /* The landing page forces its own dark palette on a wrapper *inside* <body>,
-     so anything <body> paints outside that wrapper keeps the app's light
-     background. The consent banner reserves its height as body padding, and
-     that strip is painted by <body> — which put a pale band across the bottom
-     of a forced-dark page once you scrolled to the end. Mirroring the landing
-     background onto <body> while (and only while) the landing page is mounted
-     makes the reserved strip the same colour as the page above it. */
-  body.landing-page {
-    background-color: hsl(var(--landing-background));
-  }
-}
-
-/* ── Landing page override (Appwrite-style dark theme) ─────
-   KEEP IN SYNC with .dark block above — same values intentional.
-   Forces dark theme on the landing page regardless of user preference. */
-.landing-override {
-  --background: var(--landing-background);
-  --foreground: 210 40% 96%;
-  --card: 221 39% 11%;
-  --card-foreground: 210 40% 96%;
-  --popover: 221 39% 11%;
-  --popover-foreground: 210 40% 96%;
-  --primary: 83 78% 55%;
-  --primary-foreground: 220 35% 7%;
-  --primary-ink: 83 78% 55%;
-  --secondary: 222 30% 16%;
-  --secondary-foreground: 210 40% 96%;
-  --muted: 222 30% 16%;
-  --muted-foreground: 215 20% 65%;
-  --accent: 222 30% 16%;
-  --accent-foreground: 210 40% 96%;
-  --border: 220 15% 15%;
-  --input: 222 30% 16%;
-  --ring: 83 78% 55%;
-  --destructive: 0 84% 62%;
-  --destructive-foreground: 220 35% 7%;
-
-  color-scheme: dark;
-  font-family: 'DM Sans', system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
 }
 
 /* ── Public pages: light and dark palettes ─────────────────
@@ -173,6 +129,10 @@ body:has(.landing) [data-placement="fixed"] {
   --landing-lime-tint: 83 70% 94%;
   --landing-lime-hover: 83 78% 40%;
   --landing-focus: 220 80% 48%;
+  /* Code blocks: 1.21:1 against --background, 13.9:1 for --foreground on it;
+     the border is 3.43:1 against --background. */
+  --landing-code-surface: 220 18% 91%;
+  --landing-code-border: 220 9% 55%;
   --landing-shadow: 0 1px 2px hsl(220 30% 20% / 0.06),
     0 14px 40px -14px hsl(220 30% 20% / 0.2);
   --landing-shadow-sm: 0 1px 3px hsl(220 30% 20% / 0.14);
@@ -206,6 +166,9 @@ body:has(.landing) [data-placement="fixed"] {
   --landing-lime-tint: 83 40% 15%;
   --landing-lime-hover: 83 78% 62%;
   --landing-focus: 214 95% 67%;
+  /* 1.27:1 against --background, 13.1:1 for --foreground; border 3.70:1. */
+  --landing-code-surface: 222 22% 17%;
+  --landing-code-border: 218 12% 45%;
   --landing-shadow: 0 1px 2px hsl(0 0% 0% / 0.4),
     0 14px 40px -14px hsl(0 0% 0% / 0.6);
   --landing-shadow-sm: 0 1px 3px hsl(0 0% 0% / 0.5);
@@ -219,8 +182,7 @@ body:has(.landing) [data-placement="fixed"] {
 }
 
 /* The page above ends in the footer, so the strip the consent banner reserves
-   below it is painted in the footer's colour (--muted) for each theme. Keep
-   these after `body.landing-page`: same specificity, the later rule wins. */
+   below it is painted in the footer's colour (--muted) for each theme. */
 body:has(.landing) {
   background-color: hsl(220 20% 97%);
 }
@@ -252,8 +214,7 @@ body:has(.landing) {
   /* The consent paragraph sits 12px above its buttons, and the final CTA's
      price line 14px below its button. Trim the padding on the side facing
      them so neighbouring hit areas stay at least 44px tall but never touch. */
-  .landing-home [data-testid="cookie-consent"] p a,
-  body:has(.landing) [data-placement="fixed"] p a {
+  .landing-home [data-testid="cookie-consent"] p a {
     padding-block: 15px 12px;
   }
 
@@ -268,49 +229,57 @@ body:has(.landing) {
 }
 
 @media (width < 1024px), (pointer: coarse) {
-  .landing footer :is(a, button),
-  .pricing-page footer :is(a, button) {
+  .landing footer :is(a, button) {
     min-height: 44px;
     min-width: 44px;
   }
 
-  /* Keep the inline link within the 12px gap above the consent buttons. */
-  body:has(.pricing-page) [data-placement="fixed"] p a {
+  /* The fixed consent card drops to a compact 36px pointer layout from `sm`,
+     but a tablet is still tapped with a finger. Public pages keep its buttons
+     at 44px up to `lg`, and its inline Privacy link gets the same padding as
+     on phones (trimmed on the side facing the buttons in the stacked layout). */
+  body:has(.landing) [data-placement="fixed"] button {
+    min-height: 44px;
+  }
+  body:has(.landing) [data-placement="fixed"] p a {
     padding-block: 15px 12px;
   }
 }
 
-/* Review mock: suggestions arrive, then the kept one is marked and its wording flashes once. */
-@keyframes heroReviewIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
+/* Focus rings on shared buttons are offset with Tailwind's default white,
+   which showed as a white halo on the dark public pages. Inside the public
+   scope the offset takes the page colour (the consent card's own surface for
+   the fixed card). Wrapped whole in :where(), so it has zero specificity: it
+   still follows Tailwind's `*` default in source order and wins over it, and
+   any ring-offset colour utility on the element wins over it. */
+:where(.landing :focus-visible) {
+  --tw-ring-offset-color: hsl(var(--background));
 }
-.hero-review-card {
-  animation: heroReviewIn 0.45s ease both;
-}
-.hero-review-card-1 { animation-delay: 0.55s; }
-.hero-review-card-2 { animation-delay: 0.85s; }
-
-@keyframes heroReviewCheck {
-  0% { transform: scale(0.4); }
-  65% { transform: scale(1.15); }
-  100% { transform: scale(1); }
-}
-.hero-review-check {
-  animation: heroReviewCheck 0.4s ease 1.2s both;
+:where(body:has(.landing) [data-placement="fixed"] :focus-visible) {
+  --tw-ring-offset-color: hsl(var(--card));
 }
 
-.hero-review-proposed {
-  background-color: rgb(163 230 53 / 0.08);
+/* Checked task-list boxes in blog posts get a tick, not just a solid fill:
+   white on the light --primary-ink (6.70:1), page-dark on the dark one
+   (12.38:1). The box itself is laid out in BlogArticle. */
+.landing article input[type="checkbox"]:checked {
+  background: hsl(var(--primary-ink)) center / 100% no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.dark .landing article input[type="checkbox"]:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='%230e121b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
-@keyframes heroReviewAfter {
-  0% { background-color: rgb(163 230 53 / 0.08); }
-  35% { background-color: rgb(163 230 53 / 0.2); }
-  100% { background-color: rgb(163 230 53 / 0.08); }
+/* The consent card on public pages: the "Essential only" outline takes
+   --input (3.7:1+ on the card in both themes, as PUBLIC_SECONDARY_CTA) instead
+   of the decorative --border, and the fixed card lifts off the page with the
+   public shadow. */
+.landing [data-testid="cookie-consent"] button.border,
+body:has(.landing) [data-placement="fixed"] button.border {
+  border-color: hsl(var(--input));
 }
-.hero-review-after {
-  animation: heroReviewAfter 1.5s ease 1.35s both;
+body:has(.landing) [data-placement="fixed"] {
+  box-shadow: var(--landing-shadow);
 }
 
 /* ── Scroll-driven landing animations ─────────────────── */
@@ -348,11 +317,6 @@ body:has(.landing) {
 
 /* Respect reduced motion preference */
 @media (prefers-reduced-motion: reduce) {
-  .hero-review-card,
-  .hero-review-check,
-  .hero-review-after {
-    animation: none;
-  }
   .landing-reveal,
   .landing-line-draw {
     transition: none;

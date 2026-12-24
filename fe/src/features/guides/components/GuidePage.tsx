@@ -6,6 +6,16 @@ import {
   MCP_ENDPOINT,
   CLAUDE_CODE_COMMAND,
 } from "@/features/mcp/connector";
+import {
+  LANDING_FOCUS,
+  PUBLIC_BODY,
+  PUBLIC_CARD,
+  PUBLIC_CODE_BLOCK,
+  PUBLIC_H2,
+  PUBLIC_INLINE_CODE,
+  PUBLIC_INLINE_LINK,
+} from "@/features/home/lib/publicStyles";
+import { cn } from "@/shared/lib/utils";
 import type { Guide } from "../guides";
 
 export function GuidePage({ guide }: { guide: Guide }) {
@@ -22,13 +32,13 @@ export function GuidePage({ guide }: { guide: Guide }) {
       }
     >
       {guide.steps.map(({ heading, body, prompt, code, toolNames }, i) => (
-        <section key={heading} className="max-w-3xl space-y-4">
-          <h2 className="text-2xl font-bold">
+        <section key={heading} className="space-y-4">
+          <h2 className={PUBLIC_H2}>
             {i + 1}. {heading}
           </h2>
-          <p>{body}</p>
+          <p className={PUBLIC_BODY}>{body}</p>
           {prompt && (
-            <blockquote className="border-l-4 border-primary bg-muted/50 p-5">
+            <blockquote className="border-l-4 border-primary bg-muted p-5">
               {prompt}
             </blockquote>
           )}
@@ -38,7 +48,7 @@ export function GuidePage({ guide }: { guide: Guide }) {
               <pre
                 tabIndex={0}
                 aria-label="Connector address"
-                className="overflow-x-auto rounded-md border bg-muted/50 p-4 text-sm"
+                className={cn(PUBLIC_CODE_BLOCK, LANDING_FOCUS)}
               >
                 <code>{MCP_ENDPOINT}</code>
               </pre>
@@ -46,13 +56,13 @@ export function GuidePage({ guide }: { guide: Guide }) {
               <pre
                 tabIndex={0}
                 aria-label="Claude Code command"
-                className="overflow-x-auto rounded-md border bg-muted/50 p-4 text-sm"
+                className={cn(PUBLIC_CODE_BLOCK, LANDING_FOCUS)}
               >
                 <code>{CLAUDE_CODE_COMMAND}</code>
               </pre>
               <p>
                 <a
-                  className="inline-flex min-h-11 items-center text-primary-ink underline"
+                  className={cn(PUBLIC_INLINE_LINK, "inline-flex min-h-11 items-center")}
                   href={CLAUDE_SETUP_URL}
                   rel="nofollow noopener noreferrer"
                 >
@@ -61,7 +71,7 @@ export function GuidePage({ guide }: { guide: Guide }) {
                 (checked {guide.checkedOn})
               </p>
               <Link
-                className="inline-flex min-h-11 items-center text-primary-ink underline"
+                className={cn(PUBLIC_INLINE_LINK, "inline-flex min-h-11 items-center")}
                 to="/docs/mcp"
               >
                 Read the connector setup instructions
@@ -71,7 +81,7 @@ export function GuidePage({ guide }: { guide: Guide }) {
           {toolNames && (
             <div className="flex flex-wrap gap-2">
               {toolNames.map((tool) => (
-                <code className="rounded bg-muted px-2 py-1 text-sm" key={tool}>
+                <code className={PUBLIC_INLINE_CODE} key={tool}>
                   {tool}
                 </code>
               ))}
@@ -79,7 +89,7 @@ export function GuidePage({ guide }: { guide: Guide }) {
           )}
         </section>
       ))}
-      <aside className="rounded-lg border bg-muted/40 p-5">
+      <aside className={cn(PUBLIC_CARD, "p-5")}>
         <h2 className="text-xl font-bold">Connector limits</h2>
         <ul className="my-4 list-disc space-y-2 pl-5">
           {guide.limits.map((limit) => (
@@ -87,7 +97,7 @@ export function GuidePage({ guide }: { guide: Guide }) {
           ))}
         </ul>
         <Link
-          className="inline-flex min-h-11 items-center text-primary-ink underline"
+          className={cn(PUBLIC_INLINE_LINK, "inline-flex min-h-11 items-center")}
           to="/pricing"
         >
           Compare Free and Pro
@@ -98,7 +108,7 @@ export function GuidePage({ guide }: { guide: Guide }) {
         {guide.related.map(({ to, label }) => (
           <div key={to}>
             <Link
-              className="inline-flex min-h-11 items-center text-primary-ink underline"
+              className={cn(PUBLIC_INLINE_LINK, "inline-flex min-h-11 items-center")}
               to={to}
             >
               {label}
@@ -107,7 +117,7 @@ export function GuidePage({ guide }: { guide: Guide }) {
         ))}
       </section>
       {guide.slug === "tailor-resume-with-claude" && (
-        <FromTheBlog clusters={["ai-job-search", "resumes"]} />
+        <FromTheBlog clusters={["ai-job-search", "resumes"]} className="" />
       )}
     </ReadingPage>
   );

@@ -1,4 +1,9 @@
 import { Link } from "react-router-dom";
+import {
+  PUBLIC_H2,
+  PUBLIC_INLINE_LINK,
+} from "@/features/home/lib/publicStyles";
+import { cn } from "@/shared/lib/utils";
 import type { Competitor } from "../competitors";
 import { collectSources } from "../sources";
 import { ReadingPage } from "./ReadingPage";
@@ -28,7 +33,9 @@ export function ComparePage({ competitor }: { competitor: Competitor }) {
         sources={sources}
       />
       <section>
-        <h2 className="mb-4 text-2xl font-bold">Where {name} is better</h2>
+        <h2 className={cn(PUBLIC_H2, "mb-4")}>
+          Where {name} is better
+        </h2>
         <ul className="list-disc pl-5">
           {theyAreBetter.map((fact) => (
             <li key={fact.text}>
@@ -38,7 +45,9 @@ export function ComparePage({ competitor }: { competitor: Competitor }) {
         </ul>
       </section>
       <section>
-        <h2 className="mb-5 text-2xl font-bold">Who should pick which?</h2>
+        <h2 className={cn(PUBLIC_H2, "mb-5")}>
+          Who should pick which?
+        </h2>
         <div className="grid gap-6 sm:grid-cols-2">
           {[
             { product: name, points: pickThemIf },
@@ -56,7 +65,7 @@ export function ComparePage({ competitor }: { competitor: Competitor }) {
         </div>
         <p className="mt-6">AI can still be wrong. Review every edit.</p>
         <Link
-          className="inline-flex min-h-11 items-center text-primary-ink underline"
+          className={cn(PUBLIC_INLINE_LINK, "inline-flex min-h-11 items-center")}
           to="/docs/mcp"
         >
           Connect Claude to Cursopus with MCP

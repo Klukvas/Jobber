@@ -2,6 +2,13 @@ import { Link } from "react-router-dom";
 import { COMPETITORS } from "@/features/compare/competitors";
 import { HUB, SUMMARY_ROWS } from "@/features/compare/hub";
 import { collectSources } from "@/features/compare/sources";
+import {
+  LANDING_FOCUS,
+  PUBLIC_BODY,
+  PUBLIC_CARD,
+  PUBLIC_H2,
+} from "@/features/home/lib/publicStyles";
+import { cn } from "@/shared/lib/utils";
 import { ReadingPage } from "@/features/compare/components/ReadingPage";
 import { ComparisonTable } from "@/features/compare/components/ComparisonTable";
 import {
@@ -27,11 +34,13 @@ export default function CompareHub() {
         sources={sources}
       />
       <section>
-        <h2 className="text-2xl font-bold">How to choose</h2>
+        <h2 className={PUBLIC_H2}>
+          How to choose
+        </h2>
         {HUB.choices.map(([heading, body]) => (
           <div key={heading} className="mt-5">
-            <h3 className="font-semibold">{heading}</h3>
-            <p>{body}</p>
+            <h3 className="text-lg font-semibold">{heading}</h3>
+            <p className={PUBLIC_BODY}>{body}</p>
           </div>
         ))}
         <p className="mt-5">
@@ -41,11 +50,15 @@ export default function CompareHub() {
       <div className="grid gap-5 sm:grid-cols-2">
         {COMPETITORS.map((c) => (
           <Link
-            className="rounded-lg border p-5 hover:border-primary"
+            className={cn(
+              PUBLIC_CARD,
+              "p-5 transition-colors hover:border-foreground/20",
+              LANDING_FOCUS,
+            )}
             key={c.slug}
             to={`/compare/${c.slug}`}
           >
-            <h2 className="mb-3 text-xl font-bold text-primary-ink">
+            <h2 className="mb-3 text-xl font-bold text-foreground">
               Cursopus vs {c.name} →
             </h2>
             {c.intro}

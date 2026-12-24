@@ -2,6 +2,13 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
 import { serializeJsonLd } from "@/shared/lib/jsonLd";
+import { cn } from "@/shared/lib/utils";
+import {
+  PUBLIC_BODY,
+  PUBLIC_CONTAINER,
+  PUBLIC_H2,
+  PUBLIC_SECTION,
+} from "../lib/publicStyles";
 
 const SITE_URL = "https://cursopus.com";
 const SCRIPT_ID = "feature-page-jsonld";
@@ -75,18 +82,24 @@ export function FeatureFaq({ ns, path }: FeatureFaqProps) {
   }, [ns, path, i18n.language]);
 
   return (
-    <section className="border-t bg-muted/30 py-24">
-      <div className="mx-auto max-w-3xl px-4">
-        <h2 className="mb-10 text-center text-3xl font-bold">
-          {t(`${ns}.faq.title`)}
-        </h2>
+    <section
+      className={cn(
+        PUBLIC_SECTION,
+        "border-t border-[hsl(var(--landing-line-soft))]",
+      )}
+    >
+      <div
+        className={cn(
+          PUBLIC_CONTAINER,
+          "grid gap-8 md:grid-cols-[0.8fr_1.2fr] md:gap-16",
+        )}
+      >
+        <h2 className={PUBLIC_H2}>{t(`${ns}.faq.title`)}</h2>
         <dl className="space-y-8">
           {items.map((item) => (
             <div key={item.question}>
-              <dt className="mb-2 text-lg font-semibold">{item.question}</dt>
-              <dd className="leading-relaxed text-muted-foreground">
-                {item.answer}
-              </dd>
+              <dt className="text-lg font-semibold">{item.question}</dt>
+              <dd className={cn(PUBLIC_BODY, "mt-2")}>{item.answer}</dd>
             </div>
           ))}
         </dl>

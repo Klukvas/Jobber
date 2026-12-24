@@ -64,6 +64,27 @@ async function checkFaq(page: Page) {
     .toBe(true);
 }
 
+/** The landing navbar's bar row: every control fits without scrolling or clipping. */
+async function expectNavbarRowFits(page: Page) {
+  const row = page.locator('[data-testid="landing-nav"] > div').first();
+  await expect(row).toBeVisible();
+  expect(await row.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+}
+
+/** Footer links take the public palette's secondary ink, whichever theme is on. */
+async function expectTokenFooter(page: Page) {
+  const footer = page.getByTestId("landing-footer");
+  const { link, token } = await footer.evaluate((node) => {
+    const probe = document.createElement("span");
+    probe.style.color = "hsl(var(--landing-ink-secondary))";
+    node.appendChild(probe);
+    const token = getComputedStyle(probe).color;
+    probe.remove();
+    return { link: getComputedStyle(node.querySelector("nav a")!).color, token };
+  });
+  expect(link).toBe(token);
+}
+
 async function checkLayout(page: Page, home: boolean, language: string) {
   await expect(page.getByTestId(home ? "landing-home" : "pricing-page")).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", language);
@@ -99,11 +120,12 @@ async function checkLayout(page: Page, home: boolean, language: string) {
       await page.getByTestId("landing-menu-toggle").click();
     }
   } else {
-    await expect(page.getByTestId("pricing-page")).toHaveClass(/landing-override/);
-    const row = page.locator('[data-testid="pricing-page"] > nav > div').first();
-    await expect(row).toHaveCSS("white-space", "nowrap");
-    expect(await row.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
-    await expect(page.locator("footer a").first()).toHaveCSS("color", "rgb(148, 163, 184)");
+    // /pricing is on the public shell: the .landing scope follows the stored theme.
+    const pricing = page.getByTestId("pricing-page");
+    await expect(pricing).toHaveClass(/(^|\s)landing(\s|$)/);
+    await expect(pricing).toHaveCSS("color-scheme", "dark");
+    await expectNavbarRowFits(page);
+    await expectTokenFooter(page);
     await expect(page.locator("#jobber-jsonld, #jobber-faq-jsonld")).toHaveCount(0);
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       "content",
@@ -395,10 +417,10 @@ test.describe("phone interactions", () => {
   });
 });
 
-for (const [id, label, defaultLabel] of [
-  ["how-it-works", "Features", "How It Works"],
-  ["pricing", "Pricing", "Pricing"],
-  ["faq", "FAQ", "FAQ"],
+for (const [id, label] of [
+  ["how-it-works", "Features"],
+  ["pricing", "Pricing"],
+  ["faq", "FAQ"],
 ]) {
   test(`#${id} works directly, repeatedly and from pricing`, async ({ page }) => {
     await seedVisitor(page);
@@ -415,12 +437,14 @@ for (const [id, label, defaultLabel] of [
         .click();
       await expect(heading).toBeInViewport();
     }
+    // /pricing declares only its own #pricing in-page; the other anchors go to Home.
     await page.goto("/pricing");
     await page
-      .getByRole("navigation")
-      .getByRole("button", { name: defaultLabel, exact: true })
+      .getByTestId("landing-nav")
+      .getByRole("link", { name: label, exact: true })
+      .filter({ visible: true })
       .click();
-    await expect(page).toHaveURL(new RegExp(`/#${id}$`));
+    await expect(page).toHaveURL(new RegExp(id === "pricing" ? "/pricing#pricing$" : `/#${id}$`));
     await expect(heading).toBeInViewport();
   });
 }
@@ -483,10 +507,8 @@ test("signed-in plan actions use app destinations", async ({ page }) => {
       await page.goto(route);
     } else await expect(pro).toBeDisabled();
     if (route === "/pricing") {
-      const row = page.locator('[data-testid="pricing-page"] > nav > div').first();
-      await expect(row).toHaveCSS("white-space", "nowrap");
-      expect(await row.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
-      await expect(page.locator("footer a").first()).toHaveCSS("color", "rgb(148, 163, 184)");
+      await expectNavbarRowFits(page);
+      await expectTokenFooter(page);
       await expect(page.locator("#jobber-jsonld, #jobber-faq-jsonld")).toHaveCount(0);
     }
     await page.getByTestId("pricing-free-cta").click();
