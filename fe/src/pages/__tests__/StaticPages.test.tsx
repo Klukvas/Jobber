@@ -25,6 +25,16 @@ vi.mock("react-router-dom", () => ({
   Navigate: () => null,
 }));
 
+vi.mock("@/features/home/components/PublicPageShell", () => ({
+  PublicPageShell: ({
+    children,
+    contentLang,
+  }: {
+    children: React.ReactNode;
+    contentLang?: string;
+  }) => <main lang={contentLang}>{children}</main>,
+}));
+
 vi.mock("@/shared/lib/usePageMeta", () => ({
   usePageMeta: vi.fn(),
 }));
@@ -41,9 +51,9 @@ describe("Privacy", () => {
     expect(screen.getByText("Privacy Policy")).toBeInTheDocument();
   });
 
-  it("shows back to home link", () => {
-    render(<Privacy />);
-    expect(screen.getAllByText("common.backToHome").length).toBeGreaterThan(0);
+  it("renders the body in English inside the shell", () => {
+    const { container } = render(<Privacy />);
+    expect(container.querySelector('main[lang="en"]')).not.toBeNull();
   });
 });
 
@@ -64,9 +74,9 @@ describe("Terms", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows back to home link", () => {
-    render(<Terms />);
-    expect(screen.getAllByText("common.backToHome").length).toBeGreaterThan(0);
+  it("renders the body in English inside the shell", () => {
+    const { container } = render(<Terms />);
+    expect(container.querySelector('main[lang="en"]')).not.toBeNull();
   });
 });
 
@@ -90,9 +100,9 @@ describe("Refund", () => {
     expect(screen.getByText("Refund Policy")).toBeInTheDocument();
   });
 
-  it("shows back to home link", () => {
-    render(<Refund />);
-    expect(screen.getAllByText("common.backToHome").length).toBeGreaterThan(0);
+  it("renders the body in English inside the shell", () => {
+    const { container } = render(<Refund />);
+    expect(container.querySelector('main[lang="en"]')).not.toBeNull();
   });
 });
 
@@ -140,6 +150,13 @@ describe("McpDocs", () => {
   });
 });
 
+describe("McpDocs footer", () => {
+  it("leaves the footer to the shell", () => {
+    render(<McpDocs />);
+    expect(screen.queryByRole("contentinfo")).toBeNull();
+  });
+});
+
 describe("NotFound", () => {
   it("renders without crash and shows 404", () => {
     render(<NotFound />);
@@ -160,5 +177,6 @@ describe("NotFound", () => {
     render(<NotFound />);
     expect(screen.getAllByRole("link", { name: "blog.title" })[0]).toHaveAttribute("href", "/blog");
     expect(screen.getByText("notFound.goToApp")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "common.backToHome" })).toHaveAttribute("href", "/");
   });
 });
