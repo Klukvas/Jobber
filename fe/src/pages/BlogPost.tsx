@@ -6,7 +6,6 @@ import { useParams, Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Calendar, Tag } from "lucide-react";
 import { usePageMeta } from "@/shared/lib/usePageMeta";
-import { authPathFor } from "@/shared/lib/loginReturn";
 import { useHreflangLinks } from "@/shared/lib/useHreflangLinks";
 import {
   getAllPosts,
@@ -19,9 +18,13 @@ import { useDocumentLanguage } from "@/shared/lib/useDocumentLanguage";
 import { useDateLocale } from "@/shared/lib/dateFnsLocale";
 import { BlogArticle } from "@/features/blog/components/BlogArticle";
 import { BlogPostJsonLd } from "@/features/blog/components/BlogPostJsonLd";
-import { HomeNavbar } from "@/features/home/components/HomeNavbar";
-import { FooterSection } from "@/features/home/components/FooterSection";
-import { useAuthStore } from "@/stores/authStore";
+import { PublicPageShell } from "@/features/home/components/PublicPageShell";
+import {
+  PUBLIC_H1,
+  PUBLIC_INLINE_LINK,
+  PUBLIC_READING,
+} from "@/features/home/lib/publicStyles";
+import { cn } from "@/shared/lib/utils";
 import { ContentLanguageNotice } from "@/shared/ui/ContentLanguageNotice";
 
 export default function BlogPost() {
@@ -29,7 +32,6 @@ export default function BlogPost() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
   const post = slug ? getPostBySlug(slug, i18n.language) : undefined;
 
@@ -77,19 +79,15 @@ export default function BlogPost() {
   const dateLocale = useDateLocale();
   const formattedDate = post ? formatPostDate(post.date, dateLocale) : "";
 
+  const backLinkClass = cn(
+    PUBLIC_INLINE_LINK,
+    "inline-flex min-h-11 items-center gap-1.5 text-[15px]",
+  );
+
   return (
-    <div className="flex min-h-screen flex-col">
-      <HomeNavbar
-        isAuthenticated={isAuthenticated}
-        onLogin={() => navigate(authPathFor("/login", "", pathname))}
-        onRegister={() => navigate(authPathFor("/register", "", pathname))}
-        onGoPlatform={() => navigate("/app/jobs")}
-      />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-24 pb-16">
-        <Link
-          to="/blog"
-          className="mb-8 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary-ink transition-colors"
-        >
+    <PublicPageShell returnPath={pathname}>
+      <div className={cn(PUBLIC_READING, "pb-16 pt-10 max-[560px]:pt-6")}>
+        <Link to="/blog" className={cn(backLinkClass, "mb-6")}>
           <ArrowLeft className="h-4 w-4" />
           {t("blog.backToBlog")}
         </Link>
@@ -108,10 +106,8 @@ export default function BlogPost() {
                   : { to: "/blog", label: t("blog.browseInYourLanguage") }
               }
             />
-            <header className="mb-10">
-              <h1 className="text-4xl font-bold tracking-tight leading-tight">
-                {post.title}
-              </h1>
+            <header className="mb-10 border-b pb-8">
+              <h1 className={cn(PUBLIC_H1, "break-words")}>{post.title}</h1>
               <div className="mt-4 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
                 <span className="flex items-center gap-1.5">
                   <Calendar className="h-4 w-4" />
@@ -125,7 +121,6 @@ export default function BlogPost() {
                 )}
               </div>
               <BlogByline post={post} />
-              <div className="mt-6 h-px bg-gradient-to-r from-primary/50 via-border to-transparent" />
             </header>
             <BlogArticle content={post.content} />
             <RelatedPosts
@@ -133,10 +128,7 @@ export default function BlogPost() {
               posts={getRelatedPosts(post, getAllPosts(post.lang))}
             />
             <footer className="mt-12 border-t pt-8">
-              <Link
-                to="/blog"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-primary-ink hover:underline"
-              >
+              <Link to="/blog" className={backLinkClass}>
                 <ArrowLeft className="h-4 w-4" />
                 {t("blog.backToBlog")}
               </Link>
@@ -144,14 +136,13 @@ export default function BlogPost() {
           </>
         ) : (
           <div className="py-20 text-center">
-            <h1 className="text-2xl font-bold">{t("blog.notFound")}</h1>
+            <h1 className={PUBLIC_H1}>{t("blog.notFound")}</h1>
             <p className="mt-2 text-muted-foreground">
               {t("blog.notFoundDescription")}
             </p>
           </div>
         )}
-      </main>
-      <FooterSection />
-    </div>
+      </div>
+    </PublicPageShell>
   );
 }

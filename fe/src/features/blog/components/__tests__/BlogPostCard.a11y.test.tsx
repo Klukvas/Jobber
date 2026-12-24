@@ -123,4 +123,14 @@ describe("BlogPostCard accessibility", () => {
     expect(link.className).toContain("after:inset-0");
     expect(link.closest("article")?.className).toContain("relative");
   });
+
+  it("is a bordered card with a visible focus ring and a hover border", () => {
+    renderCards();
+
+    const link = screen.getByRole("link", { name: "First Post" });
+    expect(link.className).toContain("focus-visible:ring-2");
+    expect(link.closest("article")?.className).toContain(
+      "hover:border-foreground/20",
+    );
+  });
 });
