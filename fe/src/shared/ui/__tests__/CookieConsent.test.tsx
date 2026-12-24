@@ -19,6 +19,19 @@ vi.mock("react-i18next", () => ({
 
 import { ConsentHost, CookieConsent, HomeConsentSlot } from "../CookieConsent";
 
+/**
+ * Footer "Cookie settings" fires a plain window event, so React does not wrap
+ * it in act. Outside act the reopened banner commits in one Scheduler task and
+ * its passive effect (padding + inset var) runs in a later one; `findBy*`
+ * resolves on the commit, and on a loaded runner the test could assert in
+ * between. Inside act both flush before this returns.
+ */
+function reopenFromFooter() {
+  act(() => {
+    window.dispatchEvent(new Event(consentMock.CONSENT_RESET_EVENT));
+  });
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   consentMock.getStoredConsent.mockReturnValue(null);
@@ -147,8 +160,8 @@ describe("CookieConsent", () => {
       await user.click(screen.getByText("cookieConsent.acceptAll"));
       expect(document.body.style.paddingBottom).toBe("");
 
-      window.dispatchEvent(new Event(consentMock.CONSENT_RESET_EVENT));
-      await screen.findByRole("region");
+      reopenFromFooter();
+      expect(screen.getByRole("region")).toBeInTheDocument();
 
       expect(document.body.style.paddingBottom).not.toBe("");
     });
@@ -189,8 +202,8 @@ describe("CookieConsent", () => {
       render(<CookieConsent />);
       await user.click(screen.getByText("cookieConsent.acceptAll"));
 
-      window.dispatchEvent(new Event(consentMock.CONSENT_RESET_EVENT));
-      await screen.findByRole("region");
+      reopenFromFooter();
+      expect(screen.getByRole("region")).toBeInTheDocument();
 
       expect(
         document.documentElement.style.getPropertyValue("--app-bottom-inset"),
