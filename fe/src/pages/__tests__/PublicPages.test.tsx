@@ -126,7 +126,9 @@ describe("Pricing", () => {
     );
     expect(container.querySelectorAll("#pricing table")).toHaveLength(1);
     expect(container.querySelectorAll("#pricing tbody > tr")).toHaveLength(7);
-    expect(screen.getByTestId("pricing-page")).toHaveClass("dark", "landing-override");
+    const page = screen.getByTestId("pricing-page");
+    expect(page).not.toHaveClass("dark");
+    expect(page.closest(".landing")).not.toBeNull();
     expect(screen.getByTestId("pricing-legal")).toBeVisible();
     expect(screen.getByTestId("pricing-table")).toHaveTextContent("$24");
     expect(screen.getByText("pricingPage.description")).toBeVisible();
@@ -335,8 +337,7 @@ describe("FeatureResumeTailoring", () => {
         }),
       ).toBeInTheDocument();
     }
-    expect(screen.getAllByRole("article")).toHaveLength(2);
-    expect(screen.getByRole("figure")).toHaveClass("dark", "landing-override");
+    expect(screen.getByTestId("hero-picture")).toBeInTheDocument();
     expect(
       screen.getByText("featurePages.resumeTailoring.parts.source"),
     ).toBeInTheDocument();

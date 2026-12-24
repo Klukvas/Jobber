@@ -21,22 +21,22 @@ describe("BrowserMockup", () => {
     expect(screen.getByText("https://example.com")).toBeInTheDocument();
   });
 
-  it.each([false, true])("reserves image dimensions (dark=%s)", (dark) => {
-    render(<BrowserMockup {...defaultProps} dark={dark} width={2560} height={1600} />);
+  it("reserves image dimensions", () => {
+    render(<BrowserMockup {...defaultProps} width={2560} height={1600} />);
     const img = screen.getByAltText("Screenshot");
     expect(img).toHaveAttribute("width", "2560");
     expect(img).toHaveAttribute("height", "1600");
+    expect(img).toHaveAttribute("loading", "lazy");
   });
 
-  it("renders light variant by default", () => {
-    const { container } = render(<BrowserMockup {...defaultProps} />);
-    // Light variant has bg-muted/60 in the toolbar
-    expect(container.querySelector(".bg-muted\\/60")).toBeTruthy();
-  });
-
-  it("renders dark variant when dark=true", () => {
-    const { container } = render(<BrowserMockup {...defaultProps} dark />);
-    // Dark variant has bg-slate-800/80 in the toolbar
-    expect(container.querySelector(".bg-slate-800\\/80")).toBeTruthy();
+  it("frames the screenshot in a themed card with the caller's classes", () => {
+    const { container } = render(
+      <BrowserMockup {...defaultProps} className="min-w-0" />,
+    );
+    expect(container.firstChild).toHaveClass(
+      "bg-card",
+      "overflow-hidden",
+      "min-w-0",
+    );
   });
 });
