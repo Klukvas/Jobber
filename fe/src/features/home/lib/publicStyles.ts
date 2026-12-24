@@ -56,3 +56,15 @@ export const PUBLIC_CODE_SURFACE = "bg-[hsl(var(--landing-code-surface))]";
 export const PUBLIC_CODE_BORDER = "border-[hsl(var(--landing-code-border))]";
 export const PUBLIC_CODE_BLOCK = `max-w-full overflow-x-auto rounded-[10px] border ${PUBLIC_CODE_BORDER} ${PUBLIC_CODE_SURFACE} p-4 font-mono text-[13px] leading-relaxed text-foreground`;
 export const PUBLIC_INLINE_CODE = `rounded ${PUBLIC_CODE_SURFACE} px-1.5 py-0.5 font-mono text-[0.9em] text-foreground`;
+/**
+ * The same code surface for Markdown rendered with `prose`. Written out in
+ * full, not built from the constants above: Tailwind only generates classes it
+ * finds literally in the source, and a `prose-code:` prefix cannot be added at
+ * runtime.
+ */
+export const PUBLIC_PROSE_CODE =
+  "[--tw-prose-pre-bg:hsl(var(--landing-code-surface))] " +
+  "prose-pre:border prose-pre:border-[hsl(var(--landing-code-border))] " +
+  "prose-code:rounded prose-code:bg-[hsl(var(--landing-code-surface))]";
+/** Line length for a list or text block that sits on the wide PUBLIC_CONTAINER column. */
+export const PUBLIC_READING_MEASURE = "max-w-[760px]";

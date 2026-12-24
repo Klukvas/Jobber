@@ -249,12 +249,26 @@ body:has(.landing) {
 /* Focus rings on shared buttons are offset with Tailwind's default white,
    which showed as a white halo on the dark public pages. Inside the public
    scope the offset takes the page colour (the consent card's own surface for
-   the fixed card). :where() keeps this below any explicit ring-offset utility. */
-:where(.landing) :focus-visible {
+   the fixed card). Wrapped whole in :where(), so it has zero specificity: it
+   still follows Tailwind's `*` default in source order and wins over it, and
+   any ring-offset colour utility on the element wins over it. */
+:where(.landing :focus-visible) {
   --tw-ring-offset-color: hsl(var(--background));
 }
-:where(body:has(.landing) [data-placement="fixed"]) :focus-visible {
+:where(body:has(.landing) [data-placement="fixed"] :focus-visible) {
   --tw-ring-offset-color: hsl(var(--card));
+}
+
+/* The consent card on public pages: the "Essential only" outline takes
+   --input (3.7:1+ on the card in both themes, as PUBLIC_SECONDARY_CTA) instead
+   of the decorative --border, and the fixed card lifts off the page with the
+   public shadow. */
+.landing [data-testid="cookie-consent"] button.border,
+body:has(.landing) [data-placement="fixed"] button.border {
+  border-color: hsl(var(--input));
+}
+body:has(.landing) [data-placement="fixed"] {
+  box-shadow: var(--landing-shadow);
 }
 
 /* ── Scroll-driven landing animations ─────────────────── */

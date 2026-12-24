@@ -8,6 +8,7 @@ import { render, screen } from "@testing-library/react";
 import { BlogHeader } from "../BlogHeader";
 import { BlogPostCard } from "../BlogPostCard";
 import { BlogArticle } from "../BlogArticle";
+import { ContentLanguageNotice } from "@/shared/ui/ContentLanguageNotice";
 
 /** The interface language, switched per test — the card dates from it. */
 const uiLanguage = vi.hoisted(() => ({ value: "en" }));
@@ -25,9 +26,20 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
+// className is forwarded: the link styling below is asserted on it.
 vi.mock("react-router-dom", () => ({
-  Link: ({ children, to }: { children: React.ReactNode; to: string }) => (
-    <a href={to}>{children}</a>
+  Link: ({
+    children,
+    to,
+    className,
+  }: {
+    children: React.ReactNode;
+    to: string;
+    className?: string;
+  }) => (
+    <a href={to} className={className}>
+      {children}
+    </a>
   ),
 }));
 
@@ -192,4 +204,52 @@ it("links three posts from the feature page", () => {
   expect(links).toHaveLength(3);
   for (const link of links)
     expect(link.getAttribute("href")).toMatch(/^\/blog\//);
+});
+
+describe("public link styling", () => {
+  const expectBodyLink = (link: HTMLElement) => {
+    expect(link.className).toContain("underline");
+    expect(link.className).toContain("text-foreground");
+  };
+
+  it("underlines the byline's policy link and keeps it a 44px target", () => {
+    render(<BlogByline post={{ ...getAllPosts("en")[0], date: "2026-11-12" }} />);
+    const link = screen.getByRole("link", { name: /blog.howWeWrite/ });
+    expectBodyLink(link);
+    expect(link.className).toContain("min-h-11");
+  });
+
+  it("underlines the related post titles", () => {
+    const post = getAllPosts("en")[0];
+    render(<RelatedPosts heading="Related articles" posts={[post]} />);
+    expectBodyLink(screen.getByRole("link", { name: post.title }));
+  });
+
+  it("gives the content-language notice link a 44px underlined target", () => {
+    render(
+      <ContentLanguageNotice
+        contentLanguage="uk"
+        action={{ to: "/blog", label: "Read the English version" }}
+      />,
+    );
+    const link = screen.getByRole("link", { name: "Read the English version" });
+    expectBodyLink(link);
+    expect(link.className).toContain("min-h-11");
+  });
+
+  it("puts the feature-page block on the page column with a reading measure", () => {
+    const { container } = render(<FromTheBlog clusters={["resumes"]} />);
+    const column = container.firstElementChild as HTMLElement;
+    expect(column.className).toContain("max-w-[1180px]");
+    expect(column.firstElementChild?.className).toContain("max-w-[760px]");
+  });
+
+  it("leaves the width to the parent when it passes an empty class", () => {
+    const { container } = render(
+      <FromTheBlog clusters={["resumes"]} className="" />,
+    );
+    const column = container.firstElementChild as HTMLElement;
+    expect(column.className).toBe("");
+    expect(column.querySelector("[class*='max-w-[760px]']")).toBeNull();
+  });
 });

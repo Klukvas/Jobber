@@ -398,27 +398,53 @@ const OTHER_ROUTES = [
 ] as const;
 const WIDTHS = [320, 390, 768, 1440] as const;
 const THEMES = ["light", "dark"] as const;
-/** `vite preview` answers an unknown path with Home; the 404 snapshot is its own file. */
-const snapshotPath = (route: string) => (route === "/nonexistent-xyz" ? "/404.html" : route);
+/**
+ * The prerendered file itself. `vite preview` answers a path without a trailing
+ * slash (and any unknown path) with the Home snapshot, where nginx serves
+ * `<route>/index.html`, so the JS-blocked tests ask for the file directly.
+ */
+const snapshotPath = (route: string) =>
+  route === "/nonexistent-xyz" ? "/404.html" : `${route}/index.html`;
 
-/** Background actually painted behind a node: the first opaque one up the tree. */
+/**
+ * Background actually painted behind a node: translucent layers up the tree
+ * are composited over the first opaque one, so contrast is never measured
+ * against a see-through colour.
+ */
 async function effectiveColours(page: Page, selector: string) {
   return page
     .locator(selector)
     .first()
     .evaluate((node) => {
-      let ancestor: Element | null = node;
-      let background = "rgba(0, 0, 0, 0)";
-      while (ancestor) {
-        const own = getComputedStyle(ancestor).backgroundColor;
-        if (!/rgba\(.*, 0\)$|transparent/.test(own)) {
-          background = own;
-          break;
-        }
-        ancestor = ancestor.parentElement;
+      const layers: number[][] = [];
+      for (let ancestor: Element | null = node; ancestor; ancestor = ancestor.parentElement) {
+        const [r, g, b, a = 1] = (
+          getComputedStyle(ancestor).backgroundColor.match(/[\d.]+/g) ?? []
+        ).map(Number);
+        if (a > 0) layers.push([r, g, b, a]);
+        if (a >= 1) break;
       }
-      return { color: getComputedStyle(node).color, background };
+      // Nothing opaque up the tree: the canvas is white.
+      let [red, green, blue] = [255, 255, 255];
+      for (const [r, g, b, a] of layers.reverse()) {
+        red = r * a + red * (1 - a);
+        green = g * a + green * (1 - a);
+        blue = b * a + blue * (1 - a);
+      }
+      return { color: getComputedStyle(node).color, background: `rgb(${red}, ${green}, ${blue})` };
     });
+}
+
+/** A route-specific marker of the snapshot, so a missing one that fell back to Home fails. */
+async function expectOwnSnapshot(page: Page, route: string) {
+  if (route === "/nonexistent-xyz") {
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    return;
+  }
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    new RegExp(`${route.replace(/[/-]/g, "\\$&")}$`),
+  );
 }
 
 const noHorizontalOverflow = (page: Page) =>
@@ -456,6 +482,7 @@ for (const route of SAMPLE_ROUTES) {
       await seed(page, { theme: "dark" });
       await page.route("**/assets/*.js", (request) => request.abort());
       await page.goto(snapshotPath(route));
+      await expectOwnSnapshot(page, route);
       await expect(page.locator("html")).toHaveClass(/dark/);
       expect(await background(page, ".landing")).toBe(DARK_BACKGROUND);
     });
@@ -464,6 +491,7 @@ for (const route of SAMPLE_ROUTES) {
       await seed(page);
       await page.route("**/assets/*.js", (request) => request.abort());
       await page.goto(snapshotPath(route));
+      await expectOwnSnapshot(page, route);
       await expect(page.locator("html")).toHaveClass(/light/);
       await expect(page.locator(".landing").first()).toHaveCSS("color-scheme", "light");
     });
@@ -497,7 +525,18 @@ for (const route of SAMPLE_ROUTES) {
           await page.setViewportSize({ width, height: 900 });
           await seed(page, { theme: "dark", language });
           await page.goto(route);
-          await expect(page.locator("html")).toHaveAttribute("lang", /^(ru|uk|en)/);
+          // Blog posts and English-only pages set <html lang> to their own text,
+          // so the interface language is read from the chrome wrapper.
+          await expect(page.locator('div.contents:has([data-testid="landing-nav"])')).toHaveAttribute(
+            "lang",
+            new RegExp(`^${language}`),
+          );
+          const features = await page
+            .getByTestId("landing-nav")
+            .locator('a[href$="#how-it-works"]')
+            .first()
+            .textContent();
+          expect(features?.trim()).not.toBe("Features");
           await page.evaluate(async () => {
             await document.fonts.ready;
           });
@@ -618,6 +657,11 @@ for (const route of [
         const card = page.getByTestId("cookie-consent");
         const cardColour = theme === "dark" ? DARK_CARD : LIGHT_CARD;
         await expect(card).toHaveCSS("background-color", cardColour);
+        await expect(card).not.toHaveCSS("box-shadow", "none");
+        const outline = await card
+          .getByRole("button", { name: "Essential only" })
+          .evaluate((node) => getComputedStyle(node).borderTopColor);
+        expect(contrast(outline, cardColour)).toBeGreaterThanOrEqual(3);
         await card.getByRole("button").first().click();
         await expect(card).toHaveCount(0);
         await page.getByTestId("landing-footer").getByText("Cookie settings").click();
@@ -706,3 +750,16 @@ test("every prerendered post reads in dark at 390px", async ({ page, request }) 
     }
   }
 });
+
+for (const theme of THEMES) {
+  test(`task lists in a post show one marker and a visible box in ${theme}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seed(page, { theme });
+    await page.goto("/blog/tell-me-about-yourself");
+    const item = page.locator("main article li:has(> input[type=checkbox])").first();
+    await expect(item).toBeVisible();
+    await expect(item).toHaveCSS("list-style-type", "none");
+    const box = await item.locator("input").evaluate((node) => getComputedStyle(node).borderTopColor);
+    expect(contrast(box, await background(page, ".landing"))).toBeGreaterThanOrEqual(3);
+  });
+}

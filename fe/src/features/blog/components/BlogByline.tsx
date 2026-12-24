@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
+import { cn } from "@/shared/lib/utils";
 import { PUBLIC_INLINE_LINK } from "@/features/home/lib/publicStyles";
 import {
   BLOG_AUTHOR,
@@ -15,7 +16,11 @@ export function BlogByline({ post }: { post: BlogPost }) {
     <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
       {t("blog.byline", { name: BLOG_AUTHOR.name })} ·{" "}
       {isAutopostedPost(post) && `${t("blog.aiDisclosure")} `}
-      <Link className={PUBLIC_INLINE_LINK} to={EDITORIAL_POLICY_PATH}>
+      {/* Ends the byline as its own control, so it keeps a 44px target. */}
+      <Link
+        className={cn(PUBLIC_INLINE_LINK, "inline-flex min-h-11 items-center")}
+        to={EDITORIAL_POLICY_PATH}
+      >
         {t("blog.howWeWrite")} →
       </Link>
     </p>
