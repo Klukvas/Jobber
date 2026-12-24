@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { getAllPosts } from "../lib/blogLoader";
 import { getFeaturedPosts } from "../lib/relatedPosts";
+import { cn } from "@/shared/lib/utils";
 import {
   PUBLIC_CONTAINER,
   PUBLIC_READING_MEASURE,
@@ -35,7 +36,8 @@ export function FromTheBlog({ clusters, className }: FromTheBlogProps) {
     );
   }
   return (
-    <div lang={lang} className={PUBLIC_CONTAINER}>
+    // Bottom space so the last card does not sit on the next section's rule.
+    <div lang={lang} className={cn(PUBLIC_CONTAINER, "pb-12 md:pb-16")}>
       <div className={PUBLIC_READING_MEASURE}>{list}</div>
     </div>
   );

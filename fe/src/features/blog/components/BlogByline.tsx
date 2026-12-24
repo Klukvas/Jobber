@@ -13,16 +13,19 @@ export function BlogByline({ post }: { post: BlogPost }) {
   const { i18n } = useTranslation();
   const t = i18n.getFixedT(postLanguageTag(post));
   return (
-    <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-      {t("blog.byline", { name: BLOG_AUTHOR.name })} ·{" "}
-      {isAutopostedPost(post) && `${t("blog.aiDisclosure")} `}
-      {/* Ends the byline as its own control, so it keeps a 44px target. */}
+    <div className="mt-3 text-sm leading-relaxed text-muted-foreground">
+      <p>
+        {t("blog.byline", { name: BLOG_AUTHOR.name })}
+        {isAutopostedPost(post) && ` · ${t("blog.aiDisclosure")}`}
+      </p>
+      {/* Its own row: a 44px target inline in the sentence made whichever
+          line it wrapped onto taller than the others. */}
       <Link
-        className={cn(PUBLIC_INLINE_LINK, "inline-flex min-h-11 items-center")}
+        className={cn(PUBLIC_INLINE_LINK, "flex min-h-11 w-fit items-center")}
         to={EDITORIAL_POLICY_PATH}
       >
         {t("blog.howWeWrite")} →
       </Link>
-    </p>
+    </div>
   );
 }

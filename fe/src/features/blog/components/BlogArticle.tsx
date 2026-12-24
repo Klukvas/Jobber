@@ -66,11 +66,12 @@ export function BlogArticle({ content }: BlogArticleProps) {
         prose-table:block prose-table:max-w-full prose-table:overflow-x-auto
         prose-img:max-w-full prose-img:h-auto prose-img:rounded-lg
         [&_ul:has(>li>input[type=checkbox])]:pl-0
-        [&_li:has(>input[type=checkbox])]:list-none [&_li:has(>input[type=checkbox])]:pl-0
-        [&_input[type=checkbox]]:mr-2 [&_input[type=checkbox]]:size-4 [&_input[type=checkbox]]:appearance-none
-        [&_input[type=checkbox]]:rounded-[4px] [&_input[type=checkbox]]:border-[1.5px] [&_input[type=checkbox]]:align-[-0.15em]
+        [&_li:has(>input[type=checkbox])]:relative [&_li:has(>input[type=checkbox])]:list-none [&_li:has(>input[type=checkbox])]:pl-7
+        [&_input[type=checkbox]]:absolute [&_input[type=checkbox]]:left-0 [&_input[type=checkbox]]:top-[0.45em] [&_input[type=checkbox]]:m-0
+        [&_input[type=checkbox]]:size-4 [&_input[type=checkbox]]:appearance-none
+        [&_input[type=checkbox]]:rounded-[4px] [&_input[type=checkbox]]:border-[1.5px]
         [&_input[type=checkbox]]:border-[hsl(var(--landing-code-border))]
-        [&_input[type=checkbox]:checked]:border-[hsl(var(--primary-ink))] [&_input[type=checkbox]:checked]:bg-[hsl(var(--primary-ink))]`)}
+        [&_input[type=checkbox]:checked]:border-[hsl(var(--primary-ink))]`)}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );

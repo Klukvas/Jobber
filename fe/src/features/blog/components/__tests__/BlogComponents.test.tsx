@@ -168,7 +168,7 @@ describe("BlogArticle", () => {
 it("keeps the author and policy link without a disclosure before autoposting", () => {
   const post = { ...getAllPosts("en")[0], date: "2026-11-12" };
   const { container } = render(<BlogByline post={post} />);
-  expect(container.textContent).toBe("en.blog.byline · en.blog.howWeWrite →");
+  expect(container.textContent).toBe("en.blog.bylineen.blog.howWeWrite →");
 });
 
 it("uses Ukrainian for the byline on a Ukrainian post under an English interface", () => {

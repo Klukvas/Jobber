@@ -259,6 +259,17 @@ body:has(.landing) {
   --tw-ring-offset-color: hsl(var(--card));
 }
 
+/* Checked task-list boxes in blog posts get a tick, not just a solid fill:
+   white on the light --primary-ink (6.70:1), page-dark on the dark one
+   (12.38:1). The box itself is laid out in BlogArticle. */
+.landing article input[type="checkbox"]:checked {
+  background: hsl(var(--primary-ink)) center / 100% no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.dark .landing article input[type="checkbox"]:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='%230e121b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
 /* The consent card on public pages: the "Essential only" outline takes
    --input (3.7:1+ on the card in both themes, as PUBLIC_SECONDARY_CTA) instead
    of the decorative --border, and the fixed card lifts off the page with the

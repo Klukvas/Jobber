@@ -31,9 +31,9 @@ it("renders a localized byline and three same-language links on every article ro
         'a[href="/blog#editorial-policy"]',
       )?.parentElement;
       const disclosure =
-        post.date >= "2026-11-13" ? t("blog.aiDisclosure") + " " : "";
+        post.date >= "2026-11-13" ? ` · ${t("blog.aiDisclosure")}` : "";
       expect(byline?.textContent, post.slug).toBe(
-        `${t("blog.byline", { name: "Cursopus" })} · ${disclosure}${t("blog.howWeWrite")} →`,
+        `${t("blog.byline", { name: "Cursopus" })}${disclosure}${t("blog.howWeWrite")} →`,
       );
       const nav = doc.querySelector("main nav[aria-labelledby]");
       expect(nav?.querySelector("h2")?.textContent).toBe(t("blog.related"));
