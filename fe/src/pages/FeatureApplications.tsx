@@ -13,16 +13,15 @@ import {
   PUBLIC_H2,
   PUBLIC_HERO,
   PUBLIC_INLINE_LINK,
-  PUBLIC_LABEL,
   PUBLIC_LEAD,
   PUBLIC_SECTION,
-  PUBLIC_SECTION_BAND,
   PUBLIC_SMALL,
 } from "@/features/home/lib/publicStyles";
 import { authPathFor } from "@/shared/lib/loginReturn";
 import {
-  promoScreenshotDarkSrc,
-  promoScreenshotSrc,
+  PROMO_SIZES_FULL,
+  PROMO_SIZES_HALF,
+  promoScreenshot,
 } from "@/shared/lib/promoScreenshots";
 import { usePageMeta } from "@/shared/lib/usePageMeta";
 import { cn } from "@/shared/lib/utils";
@@ -34,11 +33,6 @@ const NS = "featurePages.applications";
 const PLATFORM_PATH = "/app/applications";
 
 const POINTS = ["point1", "point2", "point3"] as const;
-const STATS = [
-  ["jobsValue", "users"],
-  ["stagesValue", "responseRate"],
-  ["analyticsValue", "timeSaved"],
-] as const;
 
 /** CTA labels are long in some languages, so they wrap (centred) instead of overflowing. */
 const WRAPPING_CTA = cn(
@@ -69,34 +63,13 @@ function Hero({ onCta }: CtaProps) {
       <div className="mt-10">
         <p className={cn(PUBLIC_SMALL, "mb-3")}>{t("home.hero.demo")}</p>
         <BrowserMockup
-          width={2560}
-          height={1600}
           url="cursopus.com/app/jobs"
-          src={promoScreenshotSrc("01_applications_list.png")}
-          darkSrc={promoScreenshotDarkSrc("01_applications_list.png")}
+          {...promoScreenshot("01_applications_list.png")}
+          sizes={PROMO_SIZES_FULL}
+          priority
           alt="Cursopus applications list"
         />
       </div>
-    </section>
-  );
-}
-
-function StatsBand() {
-  const { t } = useTranslation();
-  return (
-    <section className={PUBLIC_SECTION_BAND}>
-      <dl className={cn(PUBLIC_CONTAINER, "grid gap-8 sm:grid-cols-3")}>
-        {STATS.map(([value, label]) => (
-          <div key={label} className="flex min-w-0 flex-col-reverse">
-            <dt className={cn(PUBLIC_BODY, "mt-1")}>
-              {t(`${NS}.stats.${label}`)}
-            </dt>
-            <dd className={cn(PUBLIC_H2, "break-words")}>
-              {t(`${NS}.stats.${value}`)}
-            </dd>
-          </div>
-        ))}
-      </dl>
     </section>
   );
 }
@@ -111,8 +84,7 @@ function FeatureRow({ feature, visual, isVisualFirst = false }: FeatureRowProps)
   const { t } = useTranslation();
   const text = (
     <div className="min-w-0">
-      <p className={PUBLIC_LABEL}>{t(`${NS}.${feature}.label`)}</p>
-      <h2 className={cn(PUBLIC_H2, "mt-3")}>{t(`${NS}.${feature}.title`)}</h2>
+      <h2 className={PUBLIC_H2}>{t(`${NS}.${feature}.title`)}</h2>
       <p className={cn(PUBLIC_BODY, "mt-4")}>{t(`${NS}.${feature}.desc`)}</p>
       <ul className="mt-6 space-y-3">
         {POINTS.map((point) => (
@@ -193,18 +165,15 @@ export default function FeatureApplications() {
   return (
     <PublicPageShell returnPath={returnPath} platformPath={PLATFORM_PATH}>
       <Hero onCta={handleCta} />
-      <StatsBand />
       <FeatureRow
         feature="feature1"
         isVisualFirst
         visual={
           <BrowserMockup
             className="min-w-0"
-            width={2560}
-            height={1600}
             url="cursopus.com/app/jobs"
-            src={promoScreenshotSrc("01_applications_list.png")}
-            darkSrc={promoScreenshotDarkSrc("01_applications_list.png")}
+            {...promoScreenshot("01_applications_list.png")}
+            sizes={PROMO_SIZES_HALF}
             alt="Applications list view"
           />
         }
@@ -214,11 +183,9 @@ export default function FeatureApplications() {
         visual={
           <BrowserMockup
             className="min-w-0"
-            width={2560}
-            height={1600}
             url="cursopus.com/app/analytics"
-            src={promoScreenshotSrc("09_analytics_top.png")}
-            darkSrc={promoScreenshotDarkSrc("09_analytics_top.png")}
+            {...promoScreenshot("09_analytics_top.png")}
+            sizes={PROMO_SIZES_HALF}
             alt="Analytics dashboard"
           />
         }

@@ -35,7 +35,7 @@ describe("connected apps", () => {
     let fail: ((error: Error) => void) | undefined;
     service.grants.mockImplementationOnce(() => new Promise((_, reject) => { fail = reject; }));
     mount();
-    expect(screen.getByRole("status", { name: "Loading..." })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Loading…" })).toBeInTheDocument();
     await act(async () => { fail?.(new Error("offline")); });
     expect(await screen.findByRole("alert")).toHaveTextContent(en.oauth.grantsError);
     await userEvent.click(screen.getByRole("button", { name: "Try Again" }));

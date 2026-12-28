@@ -13,7 +13,6 @@ import {
   PUBLIC_H2,
   PUBLIC_HERO,
   PUBLIC_INLINE_LINK,
-  PUBLIC_LABEL,
   PUBLIC_LEAD,
   PUBLIC_SECTION,
   PUBLIC_SECTION_BAND,
@@ -104,10 +103,7 @@ function FeatureColumns() {
     >
       {FEATURES.map((feature) => (
         <section key={feature} className="min-w-0">
-          <p className={PUBLIC_LABEL}>{t(`${NS}.${feature}.label`)}</p>
-          <h2 className={cn(PUBLIC_H2, "mt-3")}>
-            {t(`${NS}.${feature}.title`)}
-          </h2>
+          <h2 className={PUBLIC_H2}>{t(`${NS}.${feature}.title`)}</h2>
           <p className={cn(PUBLIC_BODY, "mt-4")}>
             {t(`${NS}.${feature}.desc`)}
           </p>

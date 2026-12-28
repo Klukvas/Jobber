@@ -10,12 +10,12 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
     });
     await page.goto("http://localhost:3003/login?next=%2Fapp%2Fanalytics");
     let dialog = page.getByRole("dialog");
-    await dialog.getByRole("button", { name: "Forgot Password?", exact: true }).click();
+    await dialog.getByRole("button", { name: "Forgot password?", exact: true }).click();
     await expect(page).toHaveURL(/forgot-password\?next=%2Fapp%2Fanalytics/);
     await page.getByRole("button", { name: "Back to login", exact: true }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Create account", exact: true }).click();
     await expect(page).toHaveURL(/register\?next=%2Fapp%2Fanalytics/);
-    await page.getByRole("dialog").getByRole("button", { name: "Login", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Log in", exact: true }).click();
     await expect(page).toHaveURL(/login\?next=%2Fapp%2Fanalytics/);
     await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
     for (const feature of ["applications", "resume-builder", "cover-letters"]) {
@@ -23,7 +23,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
       await page.locator("main section").first().getByRole("button").click();
       await expect(page).toHaveURL(/register\?returnTo=/);
       dialog = page.getByRole("dialog");
-      await dialog.getByRole("button", { name: "Login", exact: true }).click();
+      await dialog.getByRole("button", { name: "Log in", exact: true }).click();
       await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
       await expect(page).toHaveURL(`http://localhost:3003/features/${feature}`);
       expect((await page.title()).match(/Cursopus/g)).toHaveLength(1);
