@@ -23,7 +23,19 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT_DIR = path.join(ROOT, "public/screenshots");
-const BASE_URL = process.env.PROMO_BASE_URL ?? "http://localhost:3005";
+const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
+
+/** The script logs in and drives a real account, so it only ever talks to a local stack. */
+function localBaseUrl(raw) {
+  const url = new URL(raw);
+  const isLocal = LOCAL_HOSTNAMES.has(url.hostname) || url.hostname.endsWith(".localhost");
+  if (!isLocal) {
+    throw new Error(`PROMO_BASE_URL must be a local host (localhost, 127.0.0.1, ::1, *.localhost), got ${url.hostname}`);
+  }
+  return url.origin;
+}
+
+const BASE_URL = localBaseUrl(process.env.PROMO_BASE_URL ?? "http://localhost:3005");
 const VIEWPORT = { width: 1280, height: 800 };
 const DEVICE_SCALE_FACTOR = 2;
 const THEMES = ["light", "dark"];
