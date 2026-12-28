@@ -2227,7 +2227,7 @@
         "title": "Draft for the role you choose",
         "desc": "Select your resume and job details to request a draft. Review the result for accuracy and suitability before sending it.",
         "point1": "Extracts key requirements from the job description automatically",
-        "point2": "Pick one of your saved jobs or paste the job description yourself",
+        "point2": "Works from a saved job or a job description you paste",
         "point3": "Uses your actual experience to personalize every letter"
       },
       "feature2": {
