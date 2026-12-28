@@ -105,7 +105,7 @@ You can reduce the cleanup work by being explicit before the AI writes anything.
 - If the job asks for something I don’t have, list it separately as a gap instead of adding it to my experience.
 - For every bullet you change, quote the original line it came from.
 
-The last instruction is the most useful one, because it makes the audit almost mechanical: you check each edit against its quoted source. If you work in a general AI assistant, this [step-by-step guide to tailoring with Claude](/guides/tailor-resume-with-claude) shows how to structure that kind of request. For a wider look at which assistants and tools job seekers use, see this [overview of AI tools for the 2026 job search](/blog/ai-tools-for-job-seekers-2026).
+The last instruction is the most useful one, because it makes the audit almost mechanical: you check each edit against its quoted source. If you work in a general AI assistant, this [step-by-step guide to tailoring with Claude](/guides/tailor-resume-with-claude) shows how to structure that kind of request. For a wider look at which assistants and tools job seekers use, see this [overview of AI tools for the job search](/blog/ai-tools-for-job-seekers-2026).
 
 Whatever tool you use, keep one rule: AI drafts, you decide. A tool can show you where a suggestion came from, but only you know whether it is true.
 
