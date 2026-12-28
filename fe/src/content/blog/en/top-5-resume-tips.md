@@ -60,4 +60,4 @@ Typos and grammatical errors signal carelessness. Before submitting:
 
 ---
 
-*Track which resumes perform best with [Cursopus](https://cursopus.com) — see the response rate and number of interviews for each resume you link to your applications.*
+*Track which resumes perform best with [Cursopus](https://cursopus.com) — see the response rate and number of interviews for each uploaded resume you attach to applications.*

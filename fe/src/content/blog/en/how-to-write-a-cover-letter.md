@@ -79,4 +79,4 @@ Tools like Cursopus's Cover Letter builder let you generate a tailored letter fr
 
 ---
 
-*Create and manage your cover letters alongside your job applications with [Cursopus](https://cursopus.com) - keep track of which letter you used for each role.*
+*Create and manage your cover letters alongside your job applications with [Cursopus](https://cursopus.com) - keep each letter linked to the job it was written for.*

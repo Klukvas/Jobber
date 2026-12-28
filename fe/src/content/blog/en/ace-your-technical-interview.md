@@ -64,4 +64,4 @@ The interview doesn't end when you close the laptop:
 
 ---
 
-*Track your interview stages and follow-ups with [Cursopus](https://cursopus.com) — never miss a deadline in your job search.*
+*Track your interview stages and keep a follow-up date on each application with [Cursopus](https://cursopus.com).*

@@ -11,7 +11,7 @@ lang: "en"
 
 # Networking Strategies for Job Seekers
 
-Many roles are filled through referrals and personal connections, yet most job seekers spend the majority of their time submitting online applications. Building genuine professional relationships is one of the most effective ways to accelerate your job search.
+Many roles are filled through referrals and personal connections, yet it's easy to spend most of your search time on online applications. Building genuine professional relationships is one of the most effective ways to accelerate your job search.
 
 ## 1. Start with Your Existing Network
 

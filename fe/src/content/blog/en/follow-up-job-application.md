@@ -131,4 +131,4 @@ A board makes it easier than a spreadsheet to see which stage each application i
 
 Following up is a small habit, but it consistently separates organized candidates from the crowd. Send fewer, better messages, keep track of them, and let silence tell you when to move on.
 
-*Never miss a follow-up date again — [track every application and its next step in Cursopus](https://cursopus.com/features/applications).*
+*Keep a follow-up date on each application — [track every application and its next step in Cursopus](https://cursopus.com/features/applications).*

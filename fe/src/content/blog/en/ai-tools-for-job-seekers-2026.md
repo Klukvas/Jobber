@@ -5,7 +5,7 @@ translationKey: "ai-tools-2026"
 cluster: "ai-job-search"
 date: "2026-03-15"
 description: "A practical guide to using AI for resumes, cover letters, interview prep, and job tracking."
-tags: ["AI", "tools", "job search", "2026"]
+tags: ["AI", "tools", "job search"]
 lang: "en"
 ---
 
