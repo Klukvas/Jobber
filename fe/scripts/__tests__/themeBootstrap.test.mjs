@@ -8,7 +8,7 @@ import {
   THEME_BOOTSTRAP_MARKER,
   validateThemeBootstrap,
 } from "../themeBootstrap.mjs";
-import { THEME_STORAGE_KEY } from "../../src/stores/themeStore";
+import { THEME_COLOR, THEME_STORAGE_KEY } from "../../src/stores/themeStore";
 
 const feRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const indexHtml = fs.readFileSync(path.join(feRoot, "index.html"), "utf8");
@@ -97,18 +97,27 @@ describe("theme-init.js cache busting", () => {
 });
 
 describe("public/theme-init.js", () => {
-  function run(setup) {
-    const dom = new JSDOM('<!doctype html><html class="light"><body></body></html>', {
-      runScripts: "outside-only",
-      // localStorage needs a real origin; an opaque one throws for every case.
-      url: "https://cursopus.test/",
-    });
+  function runPage(setup) {
+    const dom = new JSDOM(
+      '<!doctype html><html class="light"><head><meta name="theme-color" content="#000000"></head><body></body></html>',
+      {
+        runScripts: "outside-only",
+        // localStorage needs a real origin; an opaque one throws for every case.
+        url: "https://cursopus.test/",
+      },
+    );
     setup(dom.window);
     dom.window.eval(themeInit);
-    const classes = [...dom.window.document.documentElement.classList];
+    const { document } = dom.window;
+    const result = {
+      classes: [...document.documentElement.classList],
+      themeColor: document.querySelector('meta[name="theme-color"]').getAttribute("content"),
+    };
     dom.window.close();
-    return classes;
+    return result;
   }
+
+  const run = (setup) => runPage(setup).classes;
 
   const store = (value) => (window) =>
     window.localStorage.setItem(THEME_BOOTSTRAP_MARKER, value);
@@ -124,6 +133,20 @@ describe("public/theme-init.js", () => {
 
   it("keeps light for a stored light theme", () => {
     expect(run(store(JSON.stringify({ state: { theme: "light" }, version: 0 })))).toEqual(["light"]);
+  });
+
+  it("sets the theme-color meta to the page background of the saved theme", () => {
+    const dark = store(JSON.stringify({ state: { theme: "dark" }, version: 0 }));
+    expect(runPage(dark).themeColor).toBe(THEME_COLOR.dark);
+    expect(runPage(() => {}).themeColor).toBe(THEME_COLOR.light);
+  });
+
+  it("finds the theme-color meta: index.html declares it before the script", () => {
+    const { head } = new JSDOM(indexHtml).window.document;
+    const meta = head.querySelector('meta[name="theme-color"]');
+    const script = head.querySelector('script[src^="/theme-init.js"]');
+    expect(meta.getAttribute("content")).toBe(THEME_COLOR.light);
+    expect(meta.compareDocumentPosition(script) & 4).toBeTruthy();
   });
 
   it("falls back to light with nothing stored", () => {
