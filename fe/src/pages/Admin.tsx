@@ -23,7 +23,7 @@ export default function AdminPage() {
       <div
         role="status"
         aria-label={t("admin.checking")}
-        className="h-64 animate-pulse motion-reduce:animate-none rounded-lg bg-muted"
+        className="h-64 animate-pulse motion-reduce:animate-none rounded-lg bg-accent"
       />
     );
   if (access.isError || !access.data?.allowed)
@@ -132,13 +132,13 @@ function AdminUsers() {
                       aria-hidden="true"
                     >
                       <td className="p-3">
-                        <div className="h-10 w-40 animate-pulse motion-reduce:animate-none rounded bg-muted" />
+                        <div className="h-10 w-40 animate-pulse motion-reduce:animate-none rounded bg-accent" />
                       </td>
                       <td className="p-3">
-                        <div className="h-5 w-20 animate-pulse motion-reduce:animate-none rounded bg-muted" />
+                        <div className="h-5 w-20 animate-pulse motion-reduce:animate-none rounded bg-accent" />
                       </td>
                       <td className="p-3">
-                        <div className="h-5 w-24 animate-pulse motion-reduce:animate-none rounded bg-muted" />
+                        <div className="h-5 w-24 animate-pulse motion-reduce:animate-none rounded bg-accent" />
                       </td>
                     </tr>
                   ))

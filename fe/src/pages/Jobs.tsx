@@ -327,7 +327,7 @@ export default function JobsPage() {
           <div
             role="group"
             aria-label={t("common.viewMode")}
-            className="flex items-center rounded-lg border bg-muted p-0.5"
+            className="flex items-center rounded-lg border bg-accent p-0.5"
           >
             <button
               onClick={() => setViewMode("list")}

@@ -108,7 +108,7 @@ export function AdminStatsPanel() {
             ) : value === undefined ? (
               <div
                 aria-hidden="true"
-                className="mt-3 h-9 w-20 animate-pulse rounded bg-muted motion-reduce:animate-none"
+                className="mt-3 h-9 w-20 animate-pulse rounded bg-accent motion-reduce:animate-none"
               />
             ) : (
               <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums">
@@ -139,7 +139,7 @@ export function AdminStatsPanel() {
             {([7, 30] as const).map((range) => (
               <Button
                 key={range}
-                variant={days === range ? "secondary" : "ghost"}
+                variant={days === range ? "default" : "ghost"}
                 className="min-h-11 px-3"
                 aria-pressed={days === range}
                 onClick={() => setDays(range)}
@@ -166,7 +166,7 @@ export function AdminStatsPanel() {
           <div
             role="status"
             aria-label={t("admin.loadingStats")}
-            className="mt-5 h-48 animate-pulse rounded bg-muted motion-reduce:animate-none"
+            className="mt-5 h-48 animate-pulse rounded bg-accent motion-reduce:animate-none"
           />
         ) : (
           <>

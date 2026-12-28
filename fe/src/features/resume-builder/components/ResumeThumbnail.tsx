@@ -47,7 +47,7 @@ export function ResumeThumbnail({
     return (
       <div
         ref={containerRef}
-        className="h-36 animate-pulse rounded-md bg-muted"
+        className="h-36 animate-pulse rounded-md bg-accent"
       />
     );
   }
