@@ -175,7 +175,7 @@ export function CreateResumeModal({
             {/* Mode Selection - Switch Toggle */}
             <div className="space-y-2">
               <Label>{t("resumes.uploadMethod")}</Label>
-              <div className="flex items-center gap-3 p-1 bg-muted rounded-lg w-fit">
+              <div className="flex items-center gap-3 p-1 bg-accent rounded-lg w-fit">
                 <button
                   type="button"
                   onClick={() => setMode("url")}

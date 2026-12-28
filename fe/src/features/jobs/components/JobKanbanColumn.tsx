@@ -32,8 +32,8 @@ export const JobKanbanColumn = memo(function JobKanbanColumn({
   return (
     <div
       ref={setNodeRef}
-      className={`flex flex-col rounded-lg border border-t-4 border-t-primary/60 bg-muted/30 min-w-[280px] flex-1 flex-shrink-0 ${
-        isOver ? "ring-2 ring-primary/30 bg-primary/5" : ""
+      className={`flex flex-col rounded-lg border border-t-4 border-t-primary/60 min-w-[280px] flex-1 flex-shrink-0 ${
+        isOver ? "ring-2 ring-primary/30 bg-primary/5" : "bg-accent/50 dark:bg-muted/30"
       }`}
     >
       <div className="flex items-center justify-between px-3 py-2.5 border-b">
@@ -41,7 +41,7 @@ export const JobKanbanColumn = memo(function JobKanbanColumn({
           <span className={`h-2 w-2 rounded-full ${stage.dot}`} aria-hidden />
           {label}
         </h3>
-        <span className="inline-flex items-center justify-center rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground min-w-[1.5rem]">
+        <span className="inline-flex items-center justify-center rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground min-w-[1.5rem]">
           {jobs.length}
         </span>
       </div>

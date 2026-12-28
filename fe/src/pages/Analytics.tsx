@@ -151,7 +151,7 @@ function StageTimeTable({
               {data.stages.map((stage) => (
                 <tr
                   key={stage.stage_name}
-                  className="border-b last:border-0 hover:bg-muted/50"
+                  className="border-b last:border-0 hover:bg-accent"
                 >
                   <td className="py-3 px-2 font-medium">{stage.stage_name}</td>
                   <td className="py-3 px-2 text-right">{stage.avg_days}</td>
@@ -307,7 +307,7 @@ function ResumeEffectivenessTable({
               {data.resumes.map((resume) => (
                 <tr
                   key={resume.resume_id}
-                  className="border-b last:border-0 hover:bg-muted/50"
+                  className="border-b last:border-0 hover:bg-accent"
                 >
                   <td className="py-3 px-2 font-medium">
                     {resume.resume_title}
@@ -471,7 +471,7 @@ function SourceAnalyticsTable({
               {data.sources.map((source) => (
                 <tr
                   key={source.source_name}
-                  className="border-b last:border-0 hover:bg-muted/50"
+                  className="border-b last:border-0 hover:bg-accent"
                 >
                   <td className="py-3 px-2 font-medium">
                     {source.source_name}
