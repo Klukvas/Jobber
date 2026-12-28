@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Skeleton } from "@/shared/ui/Skeleton";
 
 /**
@@ -11,8 +12,9 @@ export function ListPageSkeleton({
   cards?: number;
   columns?: string;
 }) {
+  const { t } = useTranslation();
   return (
-    <div className="space-y-6" role="status" aria-label="Loading...">
+    <div className="space-y-6" role="status" aria-label={t("common.loading")}>
       {/* Header: title + button */}
       <div className="flex items-center justify-between">
         <Skeleton className="h-9 w-48" />
@@ -56,8 +58,9 @@ export function ListPageSkeleton({
  * Used by: ApplicationDetail, JobDetail.
  */
 export function DetailPageSkeleton() {
+  const { t } = useTranslation();
   return (
-    <div className="space-y-6" role="status" aria-label="Loading...">
+    <div className="space-y-6" role="status" aria-label={t("common.loading")}>
       {/* Back button + title */}
       <div className="space-y-2">
         <Skeleton className="h-4 w-20" />
@@ -89,11 +92,12 @@ export function DetailPageSkeleton() {
  * Used by: ResumeBuilderEditor, CoverLetterEditor.
  */
 export function EditorPageSkeleton() {
+  const { t } = useTranslation();
   return (
     <div
       className="flex h-[calc(100vh-4rem)] gap-4"
       role="status"
-      aria-label="Loading..."
+      aria-label={t("common.loading")}
     >
       {/* Sidebar */}
       <div className="hidden md:flex w-64 shrink-0 flex-col space-y-4 rounded-lg border bg-card p-4">
@@ -124,8 +128,9 @@ export function EditorPageSkeleton() {
  * Skeleton for the cover letter list page with thumbnail-style cards.
  */
 export function CoverLetterListSkeleton({ cards = 6 }: { cards?: number }) {
+  const { t } = useTranslation();
   return (
-    <div className="space-y-6" role="status" aria-label="Loading...">
+    <div className="space-y-6" role="status" aria-label={t("common.loading")}>
       {/* Header: title + button */}
       <div className="flex items-center justify-between">
         <Skeleton className="h-8 w-44" />
@@ -152,8 +157,9 @@ export function CoverLetterListSkeleton({ cards = 6 }: { cards?: number }) {
  * Skeleton for the stage templates list (vertical list of cards, not a grid).
  */
 export function StageTemplateListSkeleton({ count = 5 }: { count?: number }) {
+  const { t } = useTranslation();
   return (
-    <div className="space-y-6" role="status" aria-label="Loading...">
+    <div className="space-y-6" role="status" aria-label={t("common.loading")}>
       {/* Header: title + description + button */}
       <div className="flex items-center justify-between">
         <div className="space-y-1">
@@ -202,8 +208,9 @@ export function StageTemplateListSkeleton({ count = 5 }: { count?: number }) {
  * Skeleton for the Settings page (stack of settings cards).
  */
 export function SettingsPageSkeleton() {
+  const { t } = useTranslation();
   return (
-    <div className="space-y-6" role="status" aria-label="Loading...">
+    <div className="space-y-6" role="status" aria-label={t("common.loading")}>
       <Skeleton className="h-9 w-32" />
 
       {Array.from({ length: 4 }).map((_, i) => (
