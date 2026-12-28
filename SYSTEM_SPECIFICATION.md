@@ -2000,8 +2000,8 @@ the support team over Telegram.
 ### 🔹 Feature: Cookie Consent (frontend only)
 
 #### Purpose
-Nothing analytics-shaped loads until the visitor has opted in. GA4 and PostHog
-are both started from one place (`fe/src/shared/lib/consent.ts`) and both are
+Nothing analytics-shaped loads until the visitor has opted in. GA4, PostHog
+and Metrilark are started from one place (`fe/src/shared/lib/consent.ts`) and are
 gated on a decision stored in `localStorage` under `cookie-consent`.
 
 #### Business Rules

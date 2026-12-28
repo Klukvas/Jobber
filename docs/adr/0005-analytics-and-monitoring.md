@@ -67,6 +67,13 @@ page. Neither may report.
 error element it shows its own developer screen and reports nothing. The root route's `RouteError`
 rethrows the error, so `GlobalErrorBoundary` reports it and shows the app's own page.
 
+**Metrilark.** The owner's own analytics service, off while `VITE_METRILARK_PROJECT_ID` is empty. Its
+SDK reads the address bar itself, so `analyticsUrl.ts` cannot clean what it sends. It drops the query
+except `utm_*` and `ref`, reduces the referrer to its host, and guesses which path segments are ids. A
+guess is not a guarantee for `/s/:token` or a record id, so `metrilark.ts` allows only listed public
+pages, runs the SDK in `manual` mode (`auto` reports every history change) and destroys the tracker
+when the visitor leaves those pages or withdraws consent. It writes no cookie and no storage.
+
 ## Consent
 
 `CONSENT_POLICY_VERSION` became 2. The banner used to say no analytics were in use, so an earlier
@@ -95,7 +102,8 @@ outage at Sentry must not hold back a release while payments are live.
 `script-src` gains exactly `https://www.googletagmanager.com`. Google picks its regional collection
 hosts itself, so `connect-src` and `img-src` carry its documented masks. PostHog needs one
 `connect-src` host because nothing is lazy-loaded; removing `advanced_disable_flags` or
-`disable_external_dependency_loading` means adding `eu-assets.i.posthog.com` as well. Sentry is the
+`disable_external_dependency_loading` means adding `eu-assets.i.posthog.com` as well. Metrilark is
+`https://in.metrilark.com` in `script-src` and `connect-src`. Sentry is the
 exact ingest host from the DSN.
 
 ## GA4 property settings the code relies on
