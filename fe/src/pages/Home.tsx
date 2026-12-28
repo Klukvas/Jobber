@@ -13,6 +13,7 @@ import { usePageMeta } from "@/shared/lib/usePageMeta";
 import { scrollToSection } from "@/shared/lib/scrollToSection";
 import { AuthModals } from "@/features/auth/modals/AuthModals";
 import { LandingNavbar } from "@/features/home/components/LandingNavbar";
+import { SkipToContent } from "@/features/home/components/SkipToContent";
 import { JsonLd } from "@/features/home/components/JsonLd";
 import { HeroSection } from "@/features/home/components/HeroSection";
 import { FeatureSlider } from "@/features/home/components/FeatureSlider";
@@ -104,13 +105,15 @@ export default function Home() {
         className="landing landing-home flex min-h-screen flex-col"
       >
         <JsonLd />
+        {/* Home's <main> keeps its own id: the logo links to /#top. */}
+        <SkipToContent targetId="top" />
         <LandingNavbar
           isAuthenticated={isAuthenticated}
           onLogin={openLogin}
           onRegister={openRegister}
           onGoPlatform={goPlatform}
         />
-        <main id="top" className="flex-1">
+        <main id="top" tabIndex={-1} className="flex-1 focus:outline-none">
           <HeroSection
             {...actionProps}
             freeCredits={FREE_PLAN.credits}

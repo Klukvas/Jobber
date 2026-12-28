@@ -14,6 +14,7 @@ import { scrollToSection } from "@/shared/lib/scrollToSection";
 import { useAuthStore } from "@/stores/authStore";
 import { FooterSection } from "./FooterSection";
 import { LandingNavbar, type LandingAnchorId } from "./LandingNavbar";
+import { MAIN_CONTENT_ID, SkipToContent } from "./SkipToContent";
 
 interface PublicPageShellProps {
   readonly children: ReactNode;
@@ -114,6 +115,7 @@ export function PublicPageShell({
   return (
     <div className="landing flex min-h-screen flex-col" data-testid={testId}>
       <div className="contents" lang={i18n.language}>
+        <SkipToContent />
         <LandingNavbar
           isAuthenticated={isAuthenticated}
           onLogin={() => goToAuth("login")}
@@ -124,7 +126,9 @@ export function PublicPageShell({
         />
       </div>
       <main
-        className={cn("flex-1", mainClassName)}
+        id={MAIN_CONTENT_ID}
+        tabIndex={-1}
+        className={cn("flex-1 focus:outline-none", mainClassName)}
         lang={contentLang}
       >
         {children}
