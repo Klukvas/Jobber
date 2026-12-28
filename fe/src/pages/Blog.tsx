@@ -39,7 +39,8 @@ export default function Blog() {
         <BlogIndexJsonLd posts={posts} />
         <BlogHeader />
         {posts.length > 0 ? (
-          <ol className="border-b border-[hsl(var(--landing-line-soft))]">
+          // role="list" because Safari drops list semantics once list-style is none.
+          <ol role="list" className="border-b border-[hsl(var(--landing-line-soft))]">
             {posts.map((post) => (
               <BlogPostListItem key={post.slug} post={post} />
             ))}

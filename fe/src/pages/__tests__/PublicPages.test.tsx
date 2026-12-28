@@ -93,9 +93,14 @@ vi.mock("@/features/home/components/FooterSection", () => ({
   FooterSection: () => <footer data-testid="footer-section" />,
 }));
 
+const blogPosts = vi.hoisted(() => ({ list: [] as { slug: string }[] }));
 vi.mock("@/features/blog/lib/blogLoader", () => ({
-  getAllPosts: () => [],
+  getAllPosts: () => blogPosts.list,
   getPostBySlug: () => undefined,
+}));
+
+vi.mock("@/features/blog/components/BlogIndexJsonLd", () => ({
+  BlogIndexJsonLd: () => null,
 }));
 
 vi.mock("@/features/blog/components/BlogHeader", () => ({
@@ -220,6 +225,16 @@ describe("Blog", () => {
   it("shows no posts message when empty", () => {
     render(<Blog />);
     expect(screen.getByText("blog.noPosts")).toBeInTheDocument();
+  });
+
+  it("keeps an explicit list role on the unstyled post list", () => {
+    blogPosts.list = [{ slug: "a" }, { slug: "b" }];
+    try {
+      const { container } = render(<Blog />);
+      expect(container.querySelector("ol")).toHaveAttribute("role", "list");
+    } finally {
+      blogPosts.list = [];
+    }
   });
 });
 
