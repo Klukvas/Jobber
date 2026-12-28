@@ -59,8 +59,12 @@ const THUMBNAILS = [
 ] as const;
 
 const THUMBNAIL_IMAGE_HEIGHT = "120px";
-/** Thumbnails are `w-48`, so the 1280px variant is always enough. */
-const THUMBNAIL_SIZES = "192px";
+/**
+ * The hero's `sizes`, not the thumbnails' own 192px: the same shot then
+ * resolves to the same file as the hero at every DPR, and the browser reuses
+ * it instead of downloading a second size.
+ */
+const THUMBNAIL_SIZES = PROMO_SIZES_FULL;
 
 /** CTA labels are long in some languages, so they wrap (centred) instead of overflowing. */
 const WRAPPING_CTA = cn(
