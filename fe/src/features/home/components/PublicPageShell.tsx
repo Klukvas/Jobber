@@ -9,6 +9,7 @@ import {
   withoutAuthOpener,
   type AuthOpener,
 } from "@/features/auth/authOpener";
+import { authBackgroundState } from "@/features/auth/authBackground";
 import { scrollToSection } from "@/shared/lib/scrollToSection";
 import { useAuthStore } from "@/stores/authStore";
 import { FooterSection } from "./FooterSection";
@@ -77,16 +78,25 @@ export function PublicPageShell({
   const navigate = useNavigate();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const location = useLocation();
-  // Read once: this page is rebuilt when the auth modal closes back onto it.
+  // Read once. The page normally stays mounted under the auth modal it
+  // opened; it is rebuilt only when the modal was shown over Home instead (a
+  // reload while it was open), and then closing hands focus back this way.
   const [returnFocusTo] = useState(() => readAuthOpener(location.state));
   useInPageAnchorScroll(inPageAnchors);
 
   // The navbar (a child, so its effect has run) has used the opener; drop it
   // from the entry so a reload or a Back to this page does not focus again.
   // Same URL, so page tracking and scroll-to-top leave it alone.
-  const arrival = useRef({ location, returnFocusTo });
+  // Once only: under the page routes `navigate` changes with the pathname,
+  // and a later run would send the visitor back to the arrival URL.
+  const arrival = useRef<{
+    location: typeof location;
+    returnFocusTo: AuthOpener | null;
+  } | null>({ location, returnFocusTo });
   useEffect(() => {
+    if (!arrival.current) return;
     const { location: entry, returnFocusTo: opener } = arrival.current;
+    arrival.current = null;
     if (!opener) return;
     navigate(
       { pathname: entry.pathname, search: entry.search, hash: entry.hash },
@@ -94,9 +104,11 @@ export function PublicPageShell({
     );
   }, [navigate]);
 
+  // The modal is drawn over this page, which stays where the reader left it.
+  // The opener rides along for the reload case, where Home is drawn instead.
   const goToAuth = (opener: AuthOpener) =>
     navigate(authPathFor(`/${opener}`, authSearch, returnPath), {
-      state: authOpenerState(opener),
+      state: { ...authOpenerState(opener), ...authBackgroundState(location) },
     });
 
   return (

@@ -1,17 +1,20 @@
 /**
  * Which public-page navbar control opened an auth modal.
  *
- * Opening the modal from a public page (pricing, docs, blog) swaps that page
- * for the landing page, and closing it builds the public page again, so the
- * dialog's own focus return finds its opener detached. The opener travels in
- * history state instead: out with the open, back with the close, and the
- * rebuilt page hands focus to the matching control.
+ * A public page (pricing, docs, blog) keeps itself under the modal it opens
+ * (see authBackground.ts) — except after a reload with the modal open, when the
+ * landing page is drawn behind it and closing builds the public page again, so
+ * the dialog's own focus return finds its opener detached. For that case the
+ * opener travels in history state: out with the open, back with the close, and
+ * the rebuilt page hands focus to the matching control.
  */
 export type AuthOpener = "login" | "register";
 
 const STATE_KEY = "authOpener";
 
-export function authOpenerState(opener: AuthOpener): Record<string, AuthOpener> {
+export function authOpenerState(
+  opener: AuthOpener,
+): Record<string, AuthOpener> {
   return { [STATE_KEY]: opener };
 }
 

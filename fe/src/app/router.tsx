@@ -4,6 +4,7 @@ import { LegacyApplicationDetailRedirect } from "./LegacyApplicationRedirect";
 import { RouteError } from "./RouteError";
 import { RootLayout } from "./layouts/RootLayout";
 import { LandingLayout } from "./layouts/LandingLayout";
+import { PublicLayout } from "./layouts/PublicLayout";
 import { AppLayout } from "./layouts/AppLayout";
 
 import { lazy, Suspense } from "react";
@@ -56,6 +57,115 @@ const ResetPasswordPage = lazy(() => import("@/pages/ResetPassword"));
 const SharedStatsPage = lazy(() => import("@/pages/SharedStats"));
 
 /**
+ * The public pages: everything a visitor can read without an account, and the
+ * three auth routes drawn over the landing page.
+ */
+const publicRoutes: RouteObject[] = [
+  {
+    // The landing page and the three modal routes drawn over it are
+    // siblings on purpose: same element, same depth, so opening or closing
+    // an auth modal re-renders the page instead of rebuilding it. See
+    // LandingLayout for what depended on that.
+    path: "",
+    element: <LandingLayout />,
+    children: [
+      {
+        index: true,
+        element: <HomePage />,
+      },
+      {
+        // Login modal is shown on Home page based on URL
+        path: "login",
+        element: <HomePage />,
+      },
+      {
+        // Register modal is shown on Home page based on URL
+        path: "register",
+        element: <HomePage />,
+      },
+      {
+        // Forgot password modal is shown on Home page based on URL
+        path: "forgot-password",
+        element: <HomePage />,
+      },
+    ],
+  },
+  { path: "pricing", element: <PricingPage /> },
+  {
+    path: "blog",
+    element: <BlogPage />,
+  },
+  {
+    path: "blog/:slug",
+    element: <BlogPostPage />,
+  },
+  {
+    path: "privacy",
+    element: <PrivacyPage />,
+  },
+  {
+    path: "terms",
+    element: <TermsPage />,
+  },
+  {
+    path: "refund",
+    element: <RefundPage />,
+  },
+  {
+    path: "docs",
+    element: <Navigate to="/docs/mcp" replace />,
+  },
+  {
+    path: "docs/mcp",
+    element: <McpDocsPage />,
+  },
+  {
+    path: "compare",
+    children: [
+      { index: true, element: <CompareHub /> },
+      ...COMPETITORS.map((competitor) => ({
+        path: competitor.slug,
+        element: <ComparePage competitor={competitor} />,
+      })),
+    ],
+  },
+  {
+    path: "guides/tailor-resume-with-claude",
+    element: <GuidePage guide={GUIDES[0]} />,
+  },
+  {
+    path: "features",
+    children: [
+      {
+        // "/features" has no page of its own. Without this the route
+        // matched a layout-less branch and rendered a blank, indexable
+        // document; sending it to the first feature page keeps the URL
+        // useful and lets that page own the canonical/robots tags.
+        index: true,
+        element: <Navigate to="/features/applications" replace />,
+      },
+      {
+        path: "resume-tailoring",
+        element: <FeatureResumeTailoringPage />,
+      },
+      { path: "applications", element: <FeatureApplicationsPage /> },
+      {
+        path: "resume-builder",
+        element: <FeatureResumeBuilderPage />,
+      },
+      {
+        path: "cover-letters",
+        element: <FeatureCoverLettersPage />,
+      },
+    ],
+  },
+  {
+    path: "*",
+    element: <NotFoundPage />,
+  },
+];
+
+/**
  * The route table itself, apart from the router built from it — the structure
  * is what keeps the landing page mounted across an auth modal, so it is worth
  * asserting on directly.
@@ -75,33 +185,13 @@ export const routes: RouteObject[] = [
     errorElement: <RouteError />,
     children: [
       {
-        // The landing page and the three modal routes drawn over it are
-        // siblings on purpose: same element, same depth, so opening or closing
-        // an auth modal re-renders the page instead of rebuilding it. See
-        // LandingLayout for what depended on that.
-        path: "",
-        element: <LandingLayout />,
-        children: [
-          {
-            index: true,
-            element: <HomePage />,
-          },
-          {
-            // Login modal is shown on Home page based on URL
-            path: "login",
-            element: <HomePage />,
-          },
-          {
-            // Register modal is shown on Home page based on URL
-            path: "register",
-            element: <HomePage />,
-          },
-          {
-            // Forgot password modal is shown on Home page based on URL
-            path: "forgot-password",
-            element: <HomePage />,
-          },
-        ],
+        // The public pages, rendered by their layout against the location
+        // they are shown for: under an auth modal a public page opened, that
+        // is the page, not `/login`. See PublicLayout. The landing page and
+        // the 404 are among them, so every page that can open the modal can
+        // stay under it.
+        element: <PublicLayout routes={publicRoutes} />,
+        children: publicRoutes,
       },
       {
         path: "oauth/authorize",
@@ -125,75 +215,6 @@ export const routes: RouteObject[] = [
             <ResetPasswordPage />
           </Suspense>
         ),
-      },
-      { path: "pricing", element: <PricingPage /> },
-      {
-        path: "blog",
-        element: <BlogPage />,
-      },
-      {
-        path: "blog/:slug",
-        element: <BlogPostPage />,
-      },
-      {
-        path: "privacy",
-        element: <PrivacyPage />,
-      },
-      {
-        path: "terms",
-        element: <TermsPage />,
-      },
-      {
-        path: "refund",
-        element: <RefundPage />,
-      },
-      {
-        path: "docs",
-        element: <Navigate to="/docs/mcp" replace />,
-      },
-      {
-        path: "docs/mcp",
-        element: <McpDocsPage />,
-      },
-      {
-        path: "compare",
-        children: [
-          { index: true, element: <CompareHub /> },
-          ...COMPETITORS.map((competitor) => ({
-            path: competitor.slug,
-            element: <ComparePage competitor={competitor} />,
-          })),
-        ],
-      },
-      {
-        path: "guides/tailor-resume-with-claude",
-        element: <GuidePage guide={GUIDES[0]} />,
-      },
-      {
-        path: "features",
-        children: [
-          {
-            // "/features" has no page of its own. Without this the route
-            // matched a layout-less branch and rendered a blank, indexable
-            // document; sending it to the first feature page keeps the URL
-            // useful and lets that page own the canonical/robots tags.
-            index: true,
-            element: <Navigate to="/features/applications" replace />,
-          },
-          {
-            path: "resume-tailoring",
-            element: <FeatureResumeTailoringPage />,
-          },
-          { path: "applications", element: <FeatureApplicationsPage /> },
-          {
-            path: "resume-builder",
-            element: <FeatureResumeBuilderPage />,
-          },
-          {
-            path: "cover-letters",
-            element: <FeatureCoverLettersPage />,
-          },
-        ],
       },
       {
         path: "s/:token",
@@ -264,10 +285,6 @@ export const routes: RouteObject[] = [
             element: <SettingsPage />,
           },
         ],
-      },
-      {
-        path: "*",
-        element: <NotFoundPage />,
       },
     ],
   },
