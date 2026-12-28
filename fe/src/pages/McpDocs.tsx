@@ -1,7 +1,8 @@
 import { McpConnectorJsonLd } from "@/features/home/components/McpConnectorJsonLd";
+import { authBackgroundState } from "@/features/auth/authBackground";
 import { authPathFor } from "@/shared/lib/loginReturn";
 import { useAuthStore } from "@/stores/authStore";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from "@/shared/lib/supportContact";
 import { PublicPageShell } from "@/features/home/components/PublicPageShell";
@@ -43,13 +44,14 @@ function ConnectorGuide() {
   });
 
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const location = useLocation();
   const connectorCta = (
     <aside className="mb-8 flex flex-wrap gap-5 rounded-[10px] border bg-muted p-4">
       {isAuthenticated ? (
         <Link to="/app/settings" className={CTA_LINK}>Open connector settings</Link>
       ) : (
         <>
-          <Link to={authPathFor("/register", "", "/docs/mcp")} className={CTA_LINK}>Create a Cursopus account</Link>
+          <Link to={authPathFor("/register", "", "/docs/mcp")} state={authBackgroundState(location)} className={CTA_LINK}>Create a Cursopus account</Link>
           <Link to="/pricing" className={CTA_LINK}>Compare Free and Pro</Link>
         </>
       )}

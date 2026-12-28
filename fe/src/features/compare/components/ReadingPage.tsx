@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { PublicPageShell } from "@/features/home/components/PublicPageShell";
 import {
   LANDING_FOCUS,
@@ -14,6 +14,7 @@ import { cn } from "@/shared/lib/utils";
 import { useDocumentLanguage } from "@/shared/lib/useDocumentLanguage";
 import { usePageMeta } from "@/shared/lib/usePageMeta";
 import { usePageJsonLd } from "@/shared/lib/usePageJsonLd";
+import { authBackgroundState } from "@/features/auth/authBackground";
 import { authPathFor } from "@/shared/lib/loginReturn";
 import { ContentLanguageNotice } from "@/shared/ui/ContentLanguageNotice";
 import { useAuthStore } from "@/stores/authStore";
@@ -42,6 +43,7 @@ export function ReadingPage({
   notes,
 }: ReadingPageProps) {
   const signedIn = useAuthStore((s) => s.isAuthenticated);
+  const location = useLocation();
   const parent = articleDate
     ? { name: "MCP connector", path: "/docs/mcp" }
     : { name: "Compare", path: "/compare" };
@@ -93,6 +95,7 @@ export function ReadingPage({
         "inline-flex h-auto max-w-full items-center justify-center whitespace-normal py-3 text-center",
       )}
       to={signedIn ? (articleDate ? "/app/settings" : "/app/jobs") : register}
+      state={signedIn ? undefined : authBackgroundState(location)}
     >
       {signedIn
         ? articleDate

@@ -17,6 +17,12 @@ import { routes } from "../router";
 import { scrollToSection } from "@/shared/lib/scrollToSection";
 import { useAuthStore } from "@/stores/authStore";
 
+// Reads i18n.language, which the test i18n instance does not set; the blog
+// teaser plays no part in the auth routes.
+vi.mock("@/features/blog/components/FromTheBlog", () => ({
+  FromTheBlog: () => null,
+}));
+
 vi.mock("@/shared/lib/scrollToSection", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/shared/lib/scrollToSection")>()),
   scrollToSection: vi.fn(),
@@ -379,6 +385,56 @@ describe("auth modal routes", () => {
         expect(router.state.location.pathname).toBe("/pricing"),
       );
       expect(screen.getByTestId("pricing-page")).toBe(page);
+    });
+
+    // In-page calls to action open the modal the same way the navbar does.
+    it.each([
+      [
+        "the pricing table's Start free",
+        "/pricing",
+        () => screen.findByTestId("pricing-free-cta"),
+      ],
+      [
+        "a comparison page's account link",
+        "/compare/huntr-alternative",
+        async () =>
+          (
+            await screen.findAllByRole("link", {
+              name: "Create a Cursopus account",
+            })
+          )[0],
+      ],
+      [
+        "a feature page's hero CTA",
+        "/features/cover-letters",
+        () =>
+          screen.findByRole("button", {
+            name: "featurePages.coverLetters.hero.cta",
+          }),
+      ],
+    ])("opens register over the page from %s", async (_name, path, cta) => {
+      const user = userEvent.setup();
+      const router = renderRouter(path);
+      const opener = await cta();
+      const page = screen.getByRole("main");
+
+      await user.click(opener);
+
+      expect(router.state.location.pathname).toBe("/register");
+      expect(router.state.location.search).toBe(
+        `?returnTo=${encodeURIComponent(path)}`,
+      );
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      expect(screen.getByRole("main")).toBe(page);
+      expect(screen.queryByTestId("landing-home")).not.toBeInTheDocument();
+
+      await user.keyboard("{Escape}");
+
+      await waitFor(() =>
+        expect(router.state.location.pathname).toBe(path),
+      );
+      expect(screen.getByRole("main")).toBe(page);
+      expect(document.activeElement).toBe(opener);
     });
 
     it("reopens over the page on Forward", async () => {

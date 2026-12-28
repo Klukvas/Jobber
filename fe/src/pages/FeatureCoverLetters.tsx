@@ -18,6 +18,7 @@ import {
   PUBLIC_SECTION,
   PUBLIC_SMALL,
 } from "@/features/home/lib/publicStyles";
+import { authBackgroundState } from "@/features/auth/authBackground";
 import { authPathFor } from "@/shared/lib/loginReturn";
 import {
   PROMO_SIZES_FULL,
@@ -210,7 +211,10 @@ export default function FeatureCoverLetters() {
     if (isAuthenticated) {
       navigate(PLATFORM_PATH);
     } else {
-      navigate(authPathFor("/register", "", returnPath));
+      // Over this page, like the navbar's Start free: closing returns here.
+      navigate(authPathFor("/register", "", returnPath), {
+        state: authBackgroundState(location),
+      });
     }
   };
 

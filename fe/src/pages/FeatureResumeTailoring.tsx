@@ -18,6 +18,7 @@ import {
   PUBLIC_SECTION_BAND,
   PUBLIC_SMALL,
 } from "@/features/home/lib/publicStyles";
+import { authBackgroundState } from "@/features/auth/authBackground";
 import { authPathFor } from "@/shared/lib/loginReturn";
 import { usePageMeta } from "@/shared/lib/usePageMeta";
 import { cn } from "@/shared/lib/utils";
@@ -173,7 +174,10 @@ export default function FeatureResumeTailoring() {
     if (isAuthenticated) {
       navigate(PLATFORM_PATH);
     } else {
-      navigate(authPathFor("/register", "", returnPath));
+      // Over this page, like the navbar's Start free: closing returns here.
+      navigate(authPathFor("/register", "", returnPath), {
+        state: authBackgroundState(location),
+      });
     }
   };
 
