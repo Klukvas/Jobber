@@ -1,4 +1,8 @@
-import { authPathFor, readAuthCloseReturn } from "@/shared/lib/loginReturn";
+import {
+  authPathFor,
+  readAuthCloseReturn,
+  type AuthPath,
+} from "@/shared/lib/loginReturn";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/stores/authStore";
@@ -7,10 +11,9 @@ import { authOpenerState, readAuthOpener } from "@/features/auth/authOpener";
 import { CHOOSE_PLAN_PATH } from "@/features/subscription/choosePlanLink";
 import { usePageMeta } from "@/shared/lib/usePageMeta";
 import { scrollToSection } from "@/shared/lib/scrollToSection";
-import { LoginModal } from "@/features/auth/modals/LoginModal";
-import { RegisterModal } from "@/features/auth/modals/RegisterModal";
-import { ForgotPasswordModal } from "@/features/auth/modals/ForgotPasswordModal";
+import { AuthModals } from "@/features/auth/modals/AuthModals";
 import { LandingNavbar } from "@/features/home/components/LandingNavbar";
+import { SkipToContent } from "@/features/home/components/SkipToContent";
 import { JsonLd } from "@/features/home/components/JsonLd";
 import { HeroSection } from "@/features/home/components/HeroSection";
 import { FeatureSlider } from "@/features/home/components/FeatureSlider";
@@ -81,11 +84,8 @@ export default function Home() {
       state: returnsFocus ? authOpenerState(authOpener) : undefined,
     });
   };
-  const switchToRegister = () =>
-    navigate(authPathFor("/register", location.search));
-  const switchToLogin = () => navigate(authPathFor("/login", location.search));
-  const openForgotPassword = () =>
-    navigate(authPathFor("/forgot-password", location.search));
+  const switchModal = (path: AuthPath) =>
+    navigate(authPathFor(path, location.search));
   const goPlatform = () => navigate("/app/jobs");
   const choosePlan = () => navigate(CHOOSE_PLAN_PATH);
 
@@ -105,13 +105,15 @@ export default function Home() {
         className="landing landing-home flex min-h-screen flex-col"
       >
         <JsonLd />
+        {/* Home's <main> keeps its own id: the logo links to /#top. */}
+        <SkipToContent targetId="top" />
         <LandingNavbar
           isAuthenticated={isAuthenticated}
           onLogin={openLogin}
           onRegister={openRegister}
           onGoPlatform={goPlatform}
         />
-        <main id="top" className="flex-1">
+        <main id="top" tabIndex={-1} className="flex-1 focus:outline-none">
           <HeroSection
             {...actionProps}
             freeCredits={FREE_PLAN.credits}
@@ -133,21 +135,10 @@ export default function Home() {
       </div>
 
       {/* Modals rendered outside the landing wrapper to use the user's theme */}
-      <LoginModal
-        open={activeModal === "login"}
-        onOpenChange={(open) => !open && closeModal()}
-        onSwitchToRegister={switchToRegister}
-        onForgotPassword={openForgotPassword}
-      />
-      <RegisterModal
-        open={activeModal === "register"}
-        onOpenChange={(open) => !open && closeModal()}
-        onSwitchToLogin={switchToLogin}
-      />
-      <ForgotPasswordModal
-        open={activeModal === "forgot-password"}
-        onOpenChange={(open) => !open && closeModal()}
-        onBackToLogin={switchToLogin}
+      <AuthModals
+        activeModal={activeModal}
+        onClose={closeModal}
+        onSwitch={switchModal}
       />
     </>
   );
