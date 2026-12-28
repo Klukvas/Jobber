@@ -70,11 +70,17 @@ export default function Home() {
     navigate(authPathFor("/register", location.search));
   // A public page that opened the modal is rebuilt on close and hands focus
   // back to its opener. Kept from arrival: switching modals drops the state.
+  // Read from the store, not this render: a successful sign-in closes the
+  // modal right after setAuth and goes on to the app, and Back from there
+  // must not land on an entry that still asks for focus.
   const [authOpener] = useState(() => readAuthOpener(location.state));
-  const closeModal = () =>
+  const closeModal = () => {
+    const returnsFocus =
+      authOpener && !useAuthStore.getState().isAuthenticated;
     navigate(readAuthCloseReturn(location.search), {
-      state: authOpener ? authOpenerState(authOpener) : undefined,
+      state: returnsFocus ? authOpenerState(authOpener) : undefined,
     });
+  };
   const switchToRegister = () =>
     navigate(authPathFor("/register", location.search));
   const switchToLogin = () => navigate(authPathFor("/login", location.search));

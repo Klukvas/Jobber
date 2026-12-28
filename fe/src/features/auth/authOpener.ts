@@ -21,3 +21,16 @@ export function readAuthOpener(state: unknown): AuthOpener | null {
   const value: unknown = (state as Record<string, unknown>)[STATE_KEY];
   return value === "login" || value === "register" ? value : null;
 }
+
+/**
+ * `state` without the opener, for replacing the entry once it has been used:
+ * history keeps state across reloads and Back, and a revisit must not move
+ * focus with no modal involved. Null when nothing else was carried.
+ */
+export function withoutAuthOpener(state: unknown): unknown {
+  if (typeof state !== "object" || state === null) return state;
+  const rest = Object.fromEntries(
+    Object.entries(state).filter(([key]) => key !== STATE_KEY),
+  );
+  return Object.keys(rest).length > 0 ? rest : null;
+}

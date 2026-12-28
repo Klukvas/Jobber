@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { cn } from "@/shared/lib/utils";
@@ -6,6 +6,7 @@ import { authPathFor } from "@/shared/lib/loginReturn";
 import {
   authOpenerState,
   readAuthOpener,
+  withoutAuthOpener,
   type AuthOpener,
 } from "@/features/auth/authOpener";
 import { scrollToSection } from "@/shared/lib/scrollToSection";
@@ -79,6 +80,19 @@ export function PublicPageShell({
   // Read once: this page is rebuilt when the auth modal closes back onto it.
   const [returnFocusTo] = useState(() => readAuthOpener(location.state));
   useInPageAnchorScroll(inPageAnchors);
+
+  // The navbar (a child, so its effect has run) has used the opener; drop it
+  // from the entry so a reload or a Back to this page does not focus again.
+  // Same URL, so page tracking and scroll-to-top leave it alone.
+  const arrival = useRef({ location, returnFocusTo });
+  useEffect(() => {
+    const { location: entry, returnFocusTo: opener } = arrival.current;
+    if (!opener) return;
+    navigate(
+      { pathname: entry.pathname, search: entry.search, hash: entry.hash },
+      { replace: true, state: withoutAuthOpener(entry.state) },
+    );
+  }, [navigate]);
 
   const goToAuth = (opener: AuthOpener) =>
     navigate(authPathFor(`/${opener}`, authSearch, returnPath), {
