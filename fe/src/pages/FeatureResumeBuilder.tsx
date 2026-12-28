@@ -47,7 +47,7 @@ const THUMBNAILS = [
   {
     alt: "Resume version 2",
     position: "top center",
-    frame: "left-16 top-16 ring-2 ring-primary",
+    frame: "left-1/2 top-16 z-10 -translate-x-1/2 ring-2 ring-primary",
     lines: ["w-28", "w-20"],
   },
   {
@@ -151,10 +151,14 @@ function FeatureRow({ feature, visual }: FeatureRowProps) {
   );
 }
 
-/** Three stacked resume versions, drawn from the same screenshot. */
+/**
+ * Three stacked resume versions, drawn from the same screenshot. Pinned to the
+ * left edge, the centre and the right edge of a capped strip, so the overlap
+ * between neighbours is the same at every width.
+ */
 function ResumeThumbnails() {
   return (
-    <div className="relative h-80 w-full min-w-0">
+    <div className="relative mx-auto h-80 w-full min-w-0 max-w-[480px]">
       {THUMBNAILS.map(({ alt, position, frame, lines }) => (
         <div
           key={alt}
