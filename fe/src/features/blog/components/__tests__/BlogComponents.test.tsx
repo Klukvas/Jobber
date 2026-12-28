@@ -6,11 +6,11 @@ import uk from "@/shared/locales/uk.json";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { BlogHeader } from "../BlogHeader";
-import { BlogPostCard } from "../BlogPostCard";
+import { BlogPostListItem } from "../BlogPostListItem";
 import { BlogArticle } from "../BlogArticle";
 import { ContentLanguageNotice } from "@/shared/ui/ContentLanguageNotice";
 
-/** The interface language, switched per test — the card dates from it. */
+/** The interface language, switched per test — the list item dates from it. */
 const uiLanguage = vi.hoisted(() => ({ value: "en" }));
 
 vi.mock("react-i18next", () => ({
@@ -75,7 +75,7 @@ describe("BlogHeader", () => {
   });
 });
 
-describe("BlogPostCard", () => {
+describe("BlogPostListItem", () => {
   const mockPost = {
     slug: "test-post",
     title: "Test Post Title",
@@ -87,23 +87,22 @@ describe("BlogPostCard", () => {
   };
 
   it("renders post title", () => {
-    render(<BlogPostCard post={mockPost} />);
+    render(<BlogPostListItem post={mockPost} />);
     expect(screen.getByText("Test Post Title")).toBeInTheDocument();
   });
 
   it("renders post description", () => {
-    render(<BlogPostCard post={mockPost} />);
+    render(<BlogPostListItem post={mockPost} />);
     expect(screen.getByText("A test description")).toBeInTheDocument();
   });
 
-  it("renders tags", () => {
-    render(<BlogPostCard post={mockPost} />);
-    expect(screen.getByText("React")).toBeInTheDocument();
-    expect(screen.getByText("Testing")).toBeInTheDocument();
+  it("leaves tags off the index row", () => {
+    render(<BlogPostListItem post={mockPost} />);
+    expect(screen.queryByText("React")).not.toBeInTheDocument();
   });
 
   it("links to blog post", () => {
-    render(<BlogPostCard post={mockPost} />);
+    render(<BlogPostListItem post={mockPost} />);
     const link = screen.getByText("Test Post Title").closest("a");
     expect(link).toHaveAttribute("href", "/blog/test-post");
   });
@@ -112,8 +111,8 @@ describe("BlogPostCard", () => {
     uiLanguage.value = "en";
   });
 
-  it("dates the card in English by default", () => {
-    render(<BlogPostCard post={mockPost} />);
+  it("dates the post in English by default", () => {
+    render(<BlogPostListItem post={mockPost} />);
     expect(screen.getByText(/January 15th, 2025/)).toBeInTheDocument();
   });
 
@@ -124,9 +123,9 @@ describe("BlogPostCard", () => {
    * date. Nothing caught it, because asserting on the month name alone passes
    * whichever order it lands in.
    */
-  it("dates the card the way Russian writes a date, day first", () => {
+  it("dates the post the way Russian writes a date, day first", () => {
     uiLanguage.value = "ru";
-    render(<BlogPostCard post={mockPost} />);
+    render(<BlogPostListItem post={mockPost} />);
 
     expect(screen.getByText(/15 января 2025/)).toBeInTheDocument();
     expect(screen.queryByText(/января 15/)).not.toBeInTheDocument();
@@ -134,9 +133,9 @@ describe("BlogPostCard", () => {
 
   // date-fns writes the Ukrainian day as an ordinal — "15-е січня 2025 р." —
   // so the assertion is on the order, not on an exact spacing.
-  it("dates the card the way Ukrainian writes a date, day first", () => {
+  it("dates the post the way Ukrainian writes a date, day first", () => {
     uiLanguage.value = "uk";
-    render(<BlogPostCard post={mockPost} />);
+    render(<BlogPostListItem post={mockPost} />);
 
     expect(screen.getByText(/15.{0,3} січня 2025/)).toBeInTheDocument();
     expect(screen.queryByText(/січня 15/)).not.toBeInTheDocument();
