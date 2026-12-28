@@ -50,13 +50,12 @@ describe("ThemedImage", () => {
     expect(dark).toHaveStyle({ objectFit: "cover" });
   });
 
-  it("fetches only the light twin early for the hero, at high priority", () => {
+  it("keeps both hero twins lazy so the hidden one is never fetched, at high priority", () => {
     render(<ThemedImage {...props} priority />);
-    const [light, dark] = screen.getAllByAltText("Product screenshot");
-    expect(light).toHaveAttribute("loading", "eager");
-    expect(light).toHaveAttribute("fetchpriority", "high");
-    expect(dark).toHaveAttribute("loading", "lazy");
-    expect(dark).not.toHaveAttribute("fetchpriority");
+    for (const img of screen.getAllByAltText("Product screenshot")) {
+      expect(img).toHaveAttribute("loading", "lazy");
+      expect(img).toHaveAttribute("fetchpriority", "high");
+    }
   });
 
   it("offers the 1280px variant of each twin through srcset", () => {

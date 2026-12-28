@@ -12,7 +12,7 @@ interface ThemedImageProps {
   readonly height?: number;
   readonly className?: string;
   readonly style?: CSSProperties;
-  /** The above-the-fold hero image: fetch it early instead of lazily. */
+  /** The above-the-fold hero image: fetched at high priority. */
   readonly priority?: boolean;
 }
 
@@ -22,11 +22,11 @@ interface ThemedImageProps {
  * JS would flash the light shot and then download the second one. Both are
  * lazy, and the browser skips the hidden (`display: none`) one.
  *
- * `priority` makes only the light twin eager: which twin is visible is decided
- * by a class set from localStorage, and the HTML cannot pick an eager image by
- * it. Light is the default theme, so it gets the early fetch; the dark twin
- * stays lazy, so a light-theme visitor never downloads it. A dark-theme visitor
- * also fetches the light one.
+ * `priority` (the above-the-fold hero) raises both twins to
+ * `fetchpriority="high"` but keeps them lazy. Which twin is visible is decided
+ * by a class set from localStorage, so the HTML cannot make only that one
+ * eager, and an eager hidden twin would be downloaded for nothing. A lazy image
+ * in the viewport is fetched right after layout, the hidden one never is.
  *
  * Both keep the alt text: `display: none` already drops the hidden image from
  * the accessibility tree, so screen readers announce one image in either
@@ -57,7 +57,7 @@ export function ThemedImage({
         height={height}
         className={cn(className, "dark:hidden")}
         style={style}
-        loading={priority ? "eager" : "lazy"}
+        loading="lazy"
         fetchPriority={priority ? "high" : undefined}
         decoding="async"
       />
@@ -71,6 +71,7 @@ export function ThemedImage({
         className={cn(className, "hidden dark:block")}
         style={style}
         loading="lazy"
+        fetchPriority={priority ? "high" : undefined}
         decoding="async"
       />
     </>

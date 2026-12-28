@@ -44,10 +44,10 @@ describe("BrowserMockup", () => {
     expect(dark).toHaveClass("hidden", "dark:block");
   });
 
-  it("loads a priority shot eagerly at high priority", () => {
+  it("loads a priority shot at high priority", () => {
     render(<BrowserMockup {...defaultProps} priority />);
     const img = screen.getByAltText("Screenshot");
-    expect(img).toHaveAttribute("loading", "eager");
+    expect(img).toHaveAttribute("loading", "lazy");
     expect(img).toHaveAttribute("fetchpriority", "high");
   });
 
@@ -63,9 +63,9 @@ describe("BrowserMockup", () => {
       />,
     );
     const [light, dark] = screen.getAllByAltText("Screenshot");
-    expect(light).toHaveAttribute("loading", "eager");
+    expect(light).toHaveAttribute("fetchpriority", "high");
     expect(light).toHaveAttribute("srcset", "/s@1280.png 1280w, /s.png 2560w");
-    expect(dark).toHaveAttribute("loading", "lazy");
+    expect(dark).toHaveAttribute("fetchpriority", "high");
     expect(dark).toHaveAttribute("srcset", "/s.dark@1280.png 1280w, /s.dark.png 2560w");
     expect(dark).toHaveAttribute("sizes", "100vw");
   });

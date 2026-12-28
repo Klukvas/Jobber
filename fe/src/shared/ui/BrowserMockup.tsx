@@ -14,7 +14,7 @@ interface BrowserMockupProps {
   readonly width?: number;
   readonly height?: number;
   readonly className?: string;
-  /** The above-the-fold hero shot: fetched eagerly with high priority. */
+  /** The above-the-fold hero shot: fetched at high priority (still lazy, see ThemedImage). */
   readonly priority?: boolean;
 }
 
@@ -66,7 +66,7 @@ export function BrowserMockup({
           width={width}
           height={height}
           className="block h-auto w-full dark:brightness-[.92]"
-          loading={priority ? "eager" : "lazy"}
+          loading="lazy"
           fetchPriority={priority ? "high" : undefined}
         />
       )}
