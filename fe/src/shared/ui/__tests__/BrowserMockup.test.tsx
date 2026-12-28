@@ -44,6 +44,32 @@ describe("BrowserMockup", () => {
     expect(dark).toHaveClass("hidden", "dark:block");
   });
 
+  it("loads a priority shot eagerly at high priority", () => {
+    render(<BrowserMockup {...defaultProps} priority />);
+    const img = screen.getByAltText("Screenshot");
+    expect(img).toHaveAttribute("loading", "eager");
+    expect(img).toHaveAttribute("fetchpriority", "high");
+  });
+
+  it("passes priority and srcset through to the themed twins", () => {
+    render(
+      <BrowserMockup
+        {...defaultProps}
+        darkSrc="/screenshot.dark.png"
+        srcSet="/s@1280.png 1280w, /s.png 2560w"
+        darkSrcSet="/s.dark@1280.png 1280w, /s.dark.png 2560w"
+        sizes="100vw"
+        priority
+      />,
+    );
+    const [light, dark] = screen.getAllByAltText("Screenshot");
+    expect(light).toHaveAttribute("loading", "eager");
+    expect(light).toHaveAttribute("srcset", "/s@1280.png 1280w, /s.png 2560w");
+    expect(dark).toHaveAttribute("loading", "lazy");
+    expect(dark).toHaveAttribute("srcset", "/s.dark@1280.png 1280w, /s.dark.png 2560w");
+    expect(dark).toHaveAttribute("sizes", "100vw");
+  });
+
   it("frames the screenshot in a themed card with the caller's classes", () => {
     const { container } = render(
       <BrowserMockup {...defaultProps} className="min-w-0" />,

@@ -12,8 +12,16 @@
 //   node scripts/capture-promo-screenshots.mjs
 //
 // Writes public/screenshots/<name>.png and <name>.dark.png: a 1280×800
-// viewport at DPR 2 (2560×1600). Bump PROMO_SCREENSHOT_VERSION in
-// src/shared/lib/promoScreenshots.ts afterwards so caches refresh.
+// viewport at DPR 2 (2560×1600). Then make the 1280px variants that phones and
+// 1x screens get through `srcset` (macOS `sips`, built in):
+//
+//   cd public/screenshots && for f in *.png; do
+//     case "$f" in *@1280.png) continue;; esac
+//     sips --resampleWidth 1280 "$f" --out "${f%.png}@1280.png"
+//   done
+//
+// Bump PROMO_SCREENSHOT_VERSION in src/shared/lib/promoScreenshots.ts
+// afterwards so caches refresh.
 // Uses the Playwright Chromium already installed; set PLAYWRIGHT_BROWSERS_PATH
 // if the cached revision differs from the one @playwright/test expects.
 
