@@ -14,6 +14,7 @@ import {
   PUBLIC_HERO,
   PUBLIC_INLINE_LINK,
   PUBLIC_LEAD,
+  PUBLIC_READING_MEASURE,
   PUBLIC_SECTION,
   PUBLIC_SMALL,
 } from "@/features/home/lib/publicStyles";
@@ -76,14 +77,14 @@ function Hero({ onCta }: CtaProps) {
 
 interface FeatureRowProps {
   readonly feature: "feature1" | "feature2";
-  readonly visual: ReactNode;
-  readonly isVisualFirst?: boolean;
+  /** Without a visual the text runs alone at reading width. */
+  readonly visual?: ReactNode;
 }
 
-function FeatureRow({ feature, visual, isVisualFirst = false }: FeatureRowProps) {
+function FeatureRow({ feature, visual }: FeatureRowProps) {
   const { t } = useTranslation();
   const text = (
-    <div className="min-w-0">
+    <div className={cn("min-w-0", !visual && PUBLIC_READING_MEASURE)}>
       <h2 className={PUBLIC_H2}>{t(`${NS}.${feature}.title`)}</h2>
       <p className={cn(PUBLIC_BODY, "mt-4")}>{t(`${NS}.${feature}.desc`)}</p>
       <ul className="mt-6 space-y-3">
@@ -101,6 +102,13 @@ function FeatureRow({ feature, visual, isVisualFirst = false }: FeatureRowProps)
       </ul>
     </div>
   );
+  if (!visual) {
+    return (
+      <section className={PUBLIC_SECTION}>
+        <div className={PUBLIC_CONTAINER}>{text}</div>
+      </section>
+    );
+  }
   return (
     <section className={PUBLIC_SECTION}>
       <div
@@ -109,8 +117,8 @@ function FeatureRow({ feature, visual, isVisualFirst = false }: FeatureRowProps)
           "grid items-center gap-12 lg:grid-cols-2 lg:gap-16",
         )}
       >
-        {isVisualFirst ? visual : text}
-        {isVisualFirst ? text : visual}
+        {text}
+        {visual}
       </div>
     </section>
   );
@@ -165,19 +173,7 @@ export default function FeatureApplications() {
   return (
     <PublicPageShell returnPath={returnPath} platformPath={PLATFORM_PATH}>
       <Hero onCta={handleCta} />
-      <FeatureRow
-        feature="feature1"
-        isVisualFirst
-        visual={
-          <BrowserMockup
-            className="min-w-0"
-            url="cursopus.com/app/jobs"
-            {...promoScreenshot("01_applications_list.png")}
-            sizes={PROMO_SIZES_HALF}
-            alt="Applications list view"
-          />
-        }
-      />
+      <FeatureRow feature="feature1" />
       <FeatureRow
         feature="feature2"
         visual={
