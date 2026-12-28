@@ -100,8 +100,8 @@ const rows = [
     `<tr data-plan-row="${id}"><th scope="row">${label}</th><td>${free}</td><td>${pro}</td></tr>`,
 );
 
-function pricing(enabled) {
-  return `<section id="pricing">
+function pricing(enabled, home = true) {
+  return `<section id="pricing" aria-labelledby="${home ? "pricing-title" : "pricing-page-title"}">
     <table data-testid="pricing-table">
       <caption>Free and Pro plans compared</caption>
       <thead><tr><td></td>
@@ -123,6 +123,7 @@ function fixture(home, enabled = false) {
     ? "AI suggests resume edits for each job. Compare each with your current text, keep only what you approve, and track applications in one place."
     : "Compare Cursopus Free and Pro for your job search. Track 25 or 100 jobs and get 30 AI credits once per account or 500 per confirmed paid billing period. Pro includes the AI assistant connector for $24/month.";
   const url = home ? "https://cursopus.com" : "https://cursopus.com/pricing";
+  const lead = "Free is enough to try it on your first applications. Pro is for an active search.";
   return `<!doctype html><html><head><title>${title}</title><link rel="canonical" href="${url}">
     <meta name="description" content="${description}">
     <meta property="og:url" content="${url}"><meta property="og:type" content="website">
@@ -136,7 +137,7 @@ function fixture(home, enabled = false) {
       home
         ? `<h1>Tailor your resume to each job and approve every change yourself</h1>
          <section id="how-it-works">${panels.join("")}<table></table></section>${pricing(enabled)}${faq}`
-        : `<main data-testid="pricing-page"><h1>${title}</h1><p>${description}</p>${pricing(enabled)}</main>`
+        : `<main data-testid="pricing-page"><h1 id="pricing-page-title">${title}</h1><p>${lead}</p>${pricing(enabled, false)}</main>`
     }
     </body></html>`;
 }
@@ -275,7 +276,9 @@ describe("validateLandingSnapshot", () => {
     ["hidden legal", legal, `<div style="display:none">${legal}</div>`],
     ["modified legal", "14 days", "30 days"],
     ["wrong metadata period", "$24/month", "$24/year"],
-    ["missing introduction period", "$24/month.</p>", "$24.</p>"],
+    ["metadata as the introduction", "<p>Free is enough to try it on your first applications. Pro is for an active search.</p>", "<p>Compare Cursopus Free and Pro.</p>"],
+    ["a section intro under the H1", "<table data-testid", "<h2>Start free</h2><table data-testid"],
+    ["an unlabelled section", 'aria-labelledby="pricing-page-title"', ""],
     ["unresolved metadata", "$24/month", "{{price}}/month"],
     ["wrong CTA", "disabled>", ">"],
     ["stale script", "</head>", faqScript + "</head>"],
@@ -309,7 +312,7 @@ describe("validateLandingSnapshot", () => {
 
   it.each([
     ['<button data-testid="pricing-free-cta"', 'aria-label="home.pricing.freeCta"'],
-    ['<section id="pricing"', 'aria-description="Compare {{plans}}"'],
+    ["<caption", 'aria-description="Compare {{plans}}"'],
     ['<a href="/refund"', 'title="common.save"'],
     ["<img", 'alt="home.hero.picture.label"'],
     ["<input", 'placeholder="Enter {{name}}"'],

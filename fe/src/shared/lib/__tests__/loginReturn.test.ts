@@ -37,6 +37,38 @@ describe("loginReturn", () => {
     ).toBe(destination);
   });
 
+  it.each(["/terms", "/privacy", "/refund"])("returns to the legal page %s when closing", (path) => {
+    expect(readAuthCloseReturn("?returnTo=" + encodeURIComponent(path))).toBe(path);
+    expect(authPathFor("/login", "", path)).toBe("/login?returnTo=" + encodeURIComponent(path));
+  });
+
+  it("keeps the post-login destination independent of a legal close page", () => {
+    const url = authPathFor("/login", "?next=%2Fapp%2Fjobs", "/terms");
+    expect(readReturnTo(url.slice(url.indexOf("?")))).toBe("/app/jobs");
+    expect(readReturnTo("?returnTo=%2Fterms")).toBeNull();
+  });
+
+  it.each([
+    "/terms/../x",
+    "/x/../terms",
+    "//terms",
+    "/termsX",
+    "/terms/",
+    "/terms?x",
+    "/terms#x",
+    "/Terms",
+    "/%74erms",
+    "/terms%2F",
+    "/terms%3Fx",
+    "%2Fterms",
+    "/privacy/extra",
+    "/refunds",
+    "/refund/%2e%2e/app",
+  ])("rejects the legal-page lookalike %s", (path) => {
+    expect(readAuthCloseReturn("?returnTo=" + encodeURIComponent(path))).toBe("/");
+    expect(authPathFor("/login", "", path)).toBe("/login");
+  });
+
   it("returns only the blog pathname and search", () => {
     const destination = "/blog/some-slug?ref=home#section";
     expect(readAuthCloseReturn("?returnTo=" + encodeURIComponent(destination))).toBe("/blog/some-slug?ref=home");

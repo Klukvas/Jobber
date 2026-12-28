@@ -76,6 +76,52 @@ describe("PricingSection", () => {
     });
   });
 
+  it("shows its own intro by default", () => {
+    setup();
+    const section = screen.getByRole("region", { name: "home.pricing.title" });
+    expect(section).toHaveAttribute("id", "pricing");
+    expect(within(section).getByRole("heading", { level: 2 })).toHaveTextContent(
+      "home.pricing.title",
+    );
+    expect(within(section).getByText("home.pricing.subtitle")).toBeVisible();
+  });
+
+  it("drops its intro and takes its name from the page heading when asked", () => {
+    render(
+      <MemoryRouter>
+        <h1 id="page-title">Pricing page</h1>
+        <PricingSection
+          showIntro={false}
+          labelledBy="page-title"
+          isAuthenticated={false}
+          onRegister={vi.fn()}
+          onGoPlatform={vi.fn()}
+          onChoosePlan={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    const section = screen.getByRole("region", { name: "Pricing page" });
+    expect(section).toHaveAttribute("id", "pricing");
+    expect(within(section).queryByRole("heading")).toBeNull();
+    expect(screen.queryByText("home.pricing.title")).toBeNull();
+    expect(screen.queryByText("home.pricing.subtitle")).toBeNull();
+    expect(within(section).getByRole("table")).toHaveAccessibleName("home.pricing.caption");
+  });
+
+  it("keeps table roles explicit for the stacked mobile layout", () => {
+    setup();
+    const table = screen.getByRole("table");
+    expect(table).toHaveAttribute("role", "table");
+    for (const row of within(table).getAllByRole("row")) {
+      expect(row).toHaveAttribute("role", "row");
+      expect(row.children).toHaveLength(3);
+    }
+    for (const header of within(table).getAllByRole("rowheader")) {
+      expect(header).toHaveAttribute("role", "rowheader");
+    }
+    expect(within(table).getAllByRole("cell")).toHaveLength(15);
+  });
+
   it("discloses costs separately from the visible saved-copy and legal notes", () => {
     setup();
     const details = screen.getByTestId("pricing-credits");

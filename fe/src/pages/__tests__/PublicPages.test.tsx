@@ -93,17 +93,22 @@ vi.mock("@/features/home/components/FooterSection", () => ({
   FooterSection: () => <footer data-testid="footer-section" />,
 }));
 
+const blogPosts = vi.hoisted(() => ({ list: [] as { slug: string }[] }));
 vi.mock("@/features/blog/lib/blogLoader", () => ({
-  getAllPosts: () => [],
+  getAllPosts: () => blogPosts.list,
   getPostBySlug: () => undefined,
+}));
+
+vi.mock("@/features/blog/components/BlogIndexJsonLd", () => ({
+  BlogIndexJsonLd: () => null,
 }));
 
 vi.mock("@/features/blog/components/BlogHeader", () => ({
   BlogHeader: () => <div data-testid="blog-header" />,
 }));
 
-vi.mock("@/features/blog/components/BlogPostCard", () => ({
-  BlogPostCard: () => null,
+vi.mock("@/features/blog/components/BlogPostListItem", () => ({
+  BlogPostListItem: () => null,
 }));
 
 vi.mock("@/features/blog/components/BlogArticle", () => ({
@@ -127,7 +132,14 @@ describe("Pricing", () => {
     expect(page.closest(".landing")).not.toBeNull();
     expect(screen.getByTestId("pricing-legal")).toBeVisible();
     expect(screen.getByTestId("pricing-table")).toHaveTextContent("$24");
-    expect(screen.getByText("pricingPage.description")).toBeVisible();
+    expect(screen.getByText("home.pricing.subtitle")).toBeVisible();
+    expect(screen.queryByText("pricingPage.description")).toBeNull();
+    expect(screen.queryByText("home.pricing.title")).toBeNull();
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+    expect(screen.getByRole("region", { name: "pricingPage.title" })).toHaveAttribute(
+      "id",
+      "pricing",
+    );
     expect(translate).toHaveBeenCalledWith("pricingPage.description", {
       freeJobs: 25, proJobs: 100, freeCredits: 30, proCredits: 500, price: 24,
     });
@@ -213,6 +225,16 @@ describe("Blog", () => {
   it("shows no posts message when empty", () => {
     render(<Blog />);
     expect(screen.getByText("blog.noPosts")).toBeInTheDocument();
+  });
+
+  it("keeps an explicit list role on the unstyled post list", () => {
+    blogPosts.list = [{ slug: "a" }, { slug: "b" }];
+    try {
+      const { container } = render(<Blog />);
+      expect(container.querySelector("ol")).toHaveAttribute("role", "list");
+    } finally {
+      blogPosts.list = [];
+    }
   });
 });
 

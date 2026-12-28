@@ -6,7 +6,7 @@ import { FileText } from "lucide-react";
 import { usePageMeta } from "@/shared/lib/usePageMeta";
 import { getAllPosts } from "@/features/blog/lib/blogLoader";
 import { BlogHeader } from "@/features/blog/components/BlogHeader";
-import { BlogPostCard } from "@/features/blog/components/BlogPostCard";
+import { BlogPostListItem } from "@/features/blog/components/BlogPostListItem";
 import { BlogIndexJsonLd } from "@/features/blog/components/BlogIndexJsonLd";
 import { PublicPageShell } from "@/features/home/components/PublicPageShell";
 import {
@@ -39,11 +39,12 @@ export default function Blog() {
         <BlogIndexJsonLd posts={posts} />
         <BlogHeader />
         {posts.length > 0 ? (
-          <div className="space-y-5">
+          // role="list" because Safari drops list semantics once list-style is none.
+          <ol role="list" className="border-b border-[hsl(var(--landing-line-soft))]">
             {posts.map((post) => (
-              <BlogPostCard key={post.slug} post={post} />
+              <BlogPostListItem key={post.slug} post={post} />
             ))}
-          </div>
+          </ol>
         ) : (
           <div className="py-20 text-center">
             <FileText className="mx-auto h-12 w-12 text-muted-foreground" />

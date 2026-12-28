@@ -1,5 +1,5 @@
 ---
-title: "Top 5 Resume Tips for 2026"
+title: "Top 5 Resume Tips"
 slug: "top-5-resume-tips"
 translationKey: "resume-tips-2026"
 cluster: "resumes"
@@ -9,7 +9,7 @@ tags: ["resume", "career advice", "tips"]
 lang: "en"
 ---
 
-# Top 5 Resume Tips for 2026
+# Top 5 Resume Tips
 
 Your resume is often the first impression you make on a potential employer. In a competitive job market, every detail matters. Here are five proven tips to make your resume stand out.
 
@@ -60,4 +60,4 @@ Typos and grammatical errors signal carelessness. Before submitting:
 
 ---
 
-*Track which resumes perform best with [Cursopus](https://cursopus.com) — see response rates and interview conversions for each resume version.*
+*Track which resumes perform best with [Cursopus](https://cursopus.com) — see the response rate and number of interviews for each uploaded resume you attach to applications.*

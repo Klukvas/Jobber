@@ -20,8 +20,6 @@ Every company runs technical interviews differently. Before you walk in:
 - **Know the rounds** — phone screen, take-home, live coding, system design, or behavioral
 - **Ask the recruiter** — they want you to succeed and will often share the format upfront
 
-> "The best candidates aren't the smartest — they're the most prepared."
-
 ## 2. Master Data Structures & Algorithms
 
 Most coding interviews test foundational CS concepts. Focus on:
@@ -66,4 +64,4 @@ The interview doesn't end when you close the laptop:
 
 ---
 
-*Track your interview stages and follow-ups with [Cursopus](https://cursopus.com) — never miss a deadline in your job search.*
+*Track your interview stages and keep a follow-up date on each application with [Cursopus](https://cursopus.com).*

@@ -22,8 +22,6 @@ Three excellent projects beat ten mediocre ones:
 - **Include at least one real-world project** — something that solves an actual problem, not just a tutorial clone
 - **Remove outdated work** — a project from five years ago with deprecated libraries does more harm than good
 
-> "Your portfolio is curated, not exhaustive. Only show work you'd be proud to discuss in an interview."
-
 ## 2. Tell the Story Behind Each Project
 
 Recruiters and hiring managers want to understand your thinking process:
@@ -71,4 +69,4 @@ Set a quarterly reminder to review your portfolio. Treat it like a product that 
 
 ---
 
-*Track which portfolio version performs best with [Cursopus](https://cursopus.com) — compare response rates across different applications.*
+*Track every application and the stage it has reached with [Cursopus](https://cursopus.com) — one board from saved job to offer.*

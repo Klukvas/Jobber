@@ -3,6 +3,8 @@ import en from "../src/shared/locales/en.json" with { type: "json" };
 import { RUNTIME_BODY_CLASSES } from "./shellHtml.mjs";
 
 // These English release expectations are independent of the app's locale bundle.
+const PRICING_LEAD =
+  "Free is enough to try it on your first applications. Pro is for an active search.";
 const slides = {
   track: [
     "Keep track of every application",
@@ -161,8 +163,15 @@ function metadata(doc, home) {
   } else {
     const page = one(doc, '[data-testid="pricing-page"]');
     check(page.contains(heading) && copy(heading) === title, "Incorrect pricing H1");
-    one(page, "#pricing");
-    check(copy(one(page, "h1 + p")) === description, "Incorrect pricing introduction");
+    const section = one(page, "#pricing");
+    // The page H1 introduces the plans; the section drops its own heading and lead.
+    check(
+      Boolean(heading.id) &&
+        section.getAttribute("aria-labelledby") === heading.id &&
+        !section.querySelector("h2"),
+      "Duplicate pricing introduction",
+    );
+    check(copy(one(page, "h1 + p")) === PRICING_LEAD, "Incorrect pricing introduction");
   }
 }
 

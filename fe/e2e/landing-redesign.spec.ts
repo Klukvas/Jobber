@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { loadEnv } from "vite";
 
@@ -11,6 +13,26 @@ const tablet = { width: 768, height: 1024 };
 const mobile = { width: 390, height: 844 };
 const payments =
   loadEnv("development", process.cwd(), "VITE_FEATURE_PAYMENTS").VITE_FEATURE_PAYMENTS === "true";
+
+// The plan numbers the /pricing meta description is rendered with (publicPlans.ts).
+const DESCRIPTION_VALUES: Record<string, number> = {
+  freeJobs: 25,
+  proJobs: 100,
+  freeCredits: 30,
+  proCredits: 500,
+  price: 24,
+};
+
+/** The /pricing lead and meta description, straight from the locale bundle. */
+function pricingCopy(language: string) {
+  const file = path.resolve(process.cwd(), `src/shared/locales/${language}.json`);
+  const bundle = JSON.parse(readFileSync(file, "utf8"));
+  const description = (bundle.pricingPage.description as string).replace(
+    /{{(\w+)}}/g,
+    (_, name: string) => String(DESCRIPTION_VALUES[name]),
+  );
+  return { lead: bundle.home.pricing.subtitle as string, description };
+}
 
 async function seedVisitor(page: Page, language = "en") {
   await page.addInitScript((language) => {
@@ -131,10 +153,14 @@ async function checkLayout(page: Page, home: boolean, language: string) {
     await expectNavbarRowFits(page);
     await expectTokenFooter(page);
     await expect(page.locator("#jobber-jsonld, #jobber-faq-jsonld")).toHaveCount(0);
+    // The page H1 is the only intro: the lead positions the plans, the numbers stay in the meta.
+    const copy = pricingCopy(language);
+    await expect(page.locator("h1 + p")).toHaveText(copy.lead);
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       "content",
-      await page.locator("h1 + p").innerText(),
+      copy.description,
     );
+    await expect(page.locator("#pricing h2")).toHaveCount(0);
   }
   await expect(page.locator("#pricing table")).toHaveCount(1);
   await expect(page.locator("#pricing tbody > tr")).toHaveCount(7);
@@ -449,7 +475,10 @@ for (const [id, label] of [
       .filter({ visible: true })
       .click();
     await expect(page).toHaveURL(new RegExp(id === "pricing" ? "/pricing#pricing$" : `/#${id}$`));
-    await expect(heading).toBeInViewport();
+    // /pricing's section has no H2 of its own; its table is the anchor target.
+    await expect(
+      id === "pricing" ? page.locator("#pricing table") : heading,
+    ).toBeInViewport();
   });
 }
 
