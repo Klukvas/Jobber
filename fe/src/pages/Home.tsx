@@ -1,8 +1,9 @@
 import { authPathFor, readAuthCloseReturn } from "@/shared/lib/loginReturn";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/stores/authStore";
 import { getAuthModalRoute } from "@/features/auth/authModalRoutes";
+import { authOpenerState, readAuthOpener } from "@/features/auth/authOpener";
 import { CHOOSE_PLAN_PATH } from "@/features/subscription/choosePlanLink";
 import { usePageMeta } from "@/shared/lib/usePageMeta";
 import { scrollToSection } from "@/shared/lib/scrollToSection";
@@ -67,7 +68,13 @@ export default function Home() {
   const openLogin = () => navigate(authPathFor("/login", location.search));
   const openRegister = () =>
     navigate(authPathFor("/register", location.search));
-  const closeModal = () => navigate(readAuthCloseReturn(location.search));
+  // A public page that opened the modal is rebuilt on close and hands focus
+  // back to its opener. Kept from arrival: switching modals drops the state.
+  const [authOpener] = useState(() => readAuthOpener(location.state));
+  const closeModal = () =>
+    navigate(readAuthCloseReturn(location.search), {
+      state: authOpener ? authOpenerState(authOpener) : undefined,
+    });
   const switchToRegister = () =>
     navigate(authPathFor("/register", location.search));
   const switchToLogin = () => navigate(authPathFor("/login", location.search));

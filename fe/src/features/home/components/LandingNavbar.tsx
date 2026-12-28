@@ -6,6 +6,8 @@ import { Button } from "@/shared/ui/Button";
 import { LogoMark } from "@/shared/ui/Logo";
 import { LanguageSwitcher } from "@/shared/ui/LanguageSwitcher";
 import { cn } from "@/shared/lib/utils";
+import { isRendered } from "@/shared/lib/visibility";
+import type { AuthOpener } from "@/features/auth/authOpener";
 import {
   LANDING_CHIP_ACTIVE,
   LANDING_CHIP_IDLE,
@@ -24,6 +26,8 @@ interface LandingNavbarProps {
   readonly onGoPlatform: () => void;
   /** Anchor ids that exist on the current page. Others link to "/#id". */
   readonly inPageAnchors?: readonly LandingAnchorId[];
+  /** The control to focus on mount: an auth modal it opened just closed. */
+  readonly returnFocusTo?: AuthOpener | null;
 }
 
 /** The mobile menu the hamburger opens, named so it can point `aria-controls` at it. */
@@ -54,12 +58,31 @@ export function LandingNavbar({
   onRegister,
   onGoPlatform,
   inPageAnchors = [],
+  returnFocusTo = null,
 }: LandingNavbarProps) {
   const { t, i18n } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
   const barRef = useRef<HTMLDivElement>(null);
   const menuToggleRef = useRef<HTMLButtonElement>(null);
+  const loginRef = useRef<HTMLButtonElement>(null);
+  const headerCtaRef = useRef<HTMLButtonElement>(null);
   useTopInset(barRef);
+
+  // Mount only: the page was rebuilt under a closing auth modal. Below md the
+  // desktop controls are hidden and the modal was opened from the menu, whose
+  // toggle is what the landing page's own dialog returns to as well.
+  const initialReturnFocus = useRef(returnFocusTo);
+  useEffect(() => {
+    const opener = initialReturnFocus.current;
+    if (!opener) return;
+    const desktopTrigger =
+      opener === "login" ? loginRef.current : headerCtaRef.current;
+    const target =
+      desktopTrigger && isRendered(desktopTrigger)
+        ? desktopTrigger
+        : menuToggleRef.current;
+    target?.focus({ preventScroll: true });
+  }, []);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -138,11 +161,20 @@ export function LandingNavbar({
             />
             <ThemeIconToggle />
             {!isAuthenticated && (
-              <button type="button" onClick={onLogin} className={LANDING_LINK}>
+              <button
+                ref={loginRef}
+                type="button"
+                onClick={onLogin}
+                className={LANDING_LINK}
+              >
                 {t("home.nav.login")}
               </button>
             )}
-            <Button className={LANDING_HEADER_CTA} onClick={primaryAction}>
+            <Button
+              ref={headerCtaRef}
+              className={LANDING_HEADER_CTA}
+              onClick={primaryAction}
+            >
               {ctaLabel}
             </Button>
           </div>

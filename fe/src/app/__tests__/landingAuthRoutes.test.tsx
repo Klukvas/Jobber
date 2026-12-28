@@ -181,6 +181,64 @@ describe("auth modal routes", () => {
     );
   });
 
+  // A public page is not the landing page: opening the modal swaps the whole
+  // page for Home, and closing it builds the public page again. The opener
+  // that had focus is gone, so the page has to hand focus back itself.
+  it.each([
+    ["Escape", "{Escape}"],
+    ["the close button", null],
+  ])(
+    "returns focus to the public-page Log in after %s closes the modal",
+    async (_how, key) => {
+      const user = userEvent.setup();
+      const router = renderRouter("/docs/mcp");
+
+      await user.click(
+        within(screen.getByTestId("landing-nav")).getByRole("button", {
+          name: "home.nav.login",
+        }),
+      );
+      const dialog = screen.getByRole("dialog");
+      if (key) await user.keyboard(key);
+      else
+        await user.click(
+          within(dialog).getByRole("button", { name: "common.close" }),
+        );
+
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(router.state.location.pathname).toBe("/docs/mcp");
+      expect(document.activeElement).toBe(
+        within(screen.getByTestId("landing-nav")).getByRole("button", {
+          name: "home.nav.login",
+        }),
+      );
+    },
+  );
+
+  it("returns focus to the public-page Start free after the register modal closes", async () => {
+    const user = userEvent.setup();
+    renderRouter("/pricing");
+    // The header CTA, not the persistent mobile one with the same label.
+    const desktopCta = () => {
+      const [cta] = within(screen.getByTestId("landing-nav"))
+        .getAllByRole("button", { name: "home.hero.cta" })
+        .filter((button) => !button.dataset.testid);
+      return cta;
+    };
+
+    await user.click(desktopCta());
+    // Login → register inside the modal must not lose who opened it.
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "auth.login",
+      }),
+    );
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(desktopCta());
+  });
+
   it("keeps the auth dialogs outside the light Home wrapper", async () => {
     const user = userEvent.setup();
     const navbar = renderLanding();

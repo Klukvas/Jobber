@@ -1,8 +1,13 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { cn } from "@/shared/lib/utils";
 import { authPathFor } from "@/shared/lib/loginReturn";
+import {
+  authOpenerState,
+  readAuthOpener,
+  type AuthOpener,
+} from "@/features/auth/authOpener";
 import { scrollToSection } from "@/shared/lib/scrollToSection";
 import { useAuthStore } from "@/stores/authStore";
 import { FooterSection } from "./FooterSection";
@@ -70,20 +75,26 @@ export function PublicPageShell({
   const { i18n } = useTranslation();
   const navigate = useNavigate();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const location = useLocation();
+  // Read once: this page is rebuilt when the auth modal closes back onto it.
+  const [returnFocusTo] = useState(() => readAuthOpener(location.state));
   useInPageAnchorScroll(inPageAnchors);
 
-  const goToAuth = (path: "/login" | "/register") =>
-    navigate(authPathFor(path, authSearch, returnPath));
+  const goToAuth = (opener: AuthOpener) =>
+    navigate(authPathFor(`/${opener}`, authSearch, returnPath), {
+      state: authOpenerState(opener),
+    });
 
   return (
     <div className="landing flex min-h-screen flex-col" data-testid={testId}>
       <div className="contents" lang={i18n.language}>
         <LandingNavbar
           isAuthenticated={isAuthenticated}
-          onLogin={() => goToAuth("/login")}
-          onRegister={() => goToAuth("/register")}
+          onLogin={() => goToAuth("login")}
+          onRegister={() => goToAuth("register")}
           onGoPlatform={() => navigate(platformPath)}
           inPageAnchors={inPageAnchors}
+          returnFocusTo={returnFocusTo}
         />
       </div>
       <main
