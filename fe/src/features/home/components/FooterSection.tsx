@@ -10,10 +10,11 @@ import { cn } from "@/shared/lib/utils";
 const [SUPPORT_EMAIL_LOCAL, SUPPORT_EMAIL_DOMAIN] = SUPPORT_EMAIL.split("@");
 
 // 44px until `lg`: a touch device at 640-767px still taps these with a finger.
+// The vertical padding keeps a wrapped two-line link from touching its neighbours.
 const LANDING_FOOTER_LINK = cn(
-  "inline-flex min-h-11 min-w-11 items-center lg:min-h-0 lg:min-w-0",
+  "inline-flex min-h-11 min-w-11 items-center py-2.5 lg:min-h-0 lg:min-w-0 lg:py-0",
   // Touch screens of any width keep the full target.
-  "[@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11",
+  "[@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11 [@media(pointer:coarse)]:py-2.5",
   "max-w-full justify-start rounded-sm text-[15px] [overflow-wrap:break-word] max-sm:[hyphens:auto] sm:text-base text-[hsl(var(--landing-ink-secondary))] hover:text-foreground hover:underline",
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-muted",
 );
@@ -90,7 +91,7 @@ export function FooterSection() {
                 </Link>
               </li>
               <li>
-                <Link to="/#pricing" className={LANDING_FOOTER_LINK}>
+                <Link to="/pricing" className={LANDING_FOOTER_LINK}>
                   {t("home.footer.pricing")}
                 </Link>
               </li>
@@ -107,11 +108,6 @@ export function FooterSection() {
               <li>
                 <Link to="/#faq" className={LANDING_FOOTER_LINK}>
                   {t("home.nav.faq")}
-                </Link>
-              </li>
-              <li>
-                <Link to="/pricing" className={LANDING_FOOTER_LINK}>
-                  {t("home.footer.pricing")}
                 </Link>
               </li>
               <li>
