@@ -29,6 +29,21 @@ describe("BrowserMockup", () => {
     expect(img).toHaveAttribute("loading", "lazy");
   });
 
+  it("dims the light screenshot in the dark theme when there is no dark one", () => {
+    render(<BrowserMockup {...defaultProps} />);
+    expect(screen.getByAltText("Screenshot")).toHaveClass("dark:brightness-[.92]");
+  });
+
+  it("shows the dark screenshot instead of dimming when one is given", () => {
+    render(<BrowserMockup {...defaultProps} darkSrc="/screenshot.dark.png" />);
+    const [light, dark] = screen.getAllByAltText("Screenshot");
+    expect(light).toHaveAttribute("src", "/screenshot.png");
+    expect(light).toHaveClass("dark:hidden");
+    expect(light).not.toHaveClass("dark:brightness-[.92]");
+    expect(dark).toHaveAttribute("src", "/screenshot.dark.png");
+    expect(dark).toHaveClass("hidden", "dark:block");
+  });
+
   it("frames the screenshot in a themed card with the caller's classes", () => {
     const { container } = render(
       <BrowserMockup {...defaultProps} className="min-w-0" />,

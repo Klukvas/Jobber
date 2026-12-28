@@ -1,0 +1,51 @@
+import { describe, it, expect } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { ThemedImage } from "../ThemedImage";
+
+describe("ThemedImage", () => {
+  const props = {
+    src: "/shot.png",
+    darkSrc: "/shot.dark.png",
+    alt: "Product screenshot",
+    width: 2560,
+    height: 1600,
+  };
+
+  it("renders a light image hidden in the dark theme and a dark one shown only there", () => {
+    render(<ThemedImage {...props} />);
+    const [light, dark] = screen.getAllByAltText("Product screenshot");
+
+    expect(light).toHaveAttribute("src", "/shot.png");
+    expect(light).toHaveClass("dark:hidden");
+    expect(light).not.toHaveClass("hidden");
+
+    expect(dark).toHaveAttribute("src", "/shot.dark.png");
+    expect(dark).toHaveClass("hidden", "dark:block");
+  });
+
+  it("gives both images the same size, lazy loading and async decoding", () => {
+    render(<ThemedImage {...props} />);
+    for (const img of screen.getAllByAltText("Product screenshot")) {
+      expect(img).toHaveAttribute("width", "2560");
+      expect(img).toHaveAttribute("height", "1600");
+      expect(img).toHaveAttribute("loading", "lazy");
+      expect(img).toHaveAttribute("decoding", "async");
+      expect(img).not.toHaveAttribute("aria-hidden");
+    }
+  });
+
+  it("lets the dark theme override a caller's display class", () => {
+    render(
+      <ThemedImage
+        {...props}
+        className="block w-full"
+        style={{ objectFit: "cover" }}
+      />,
+    );
+    const [light, dark] = screen.getAllByAltText("Product screenshot");
+    expect(light).toHaveClass("block", "w-full", "dark:hidden");
+    expect(dark).toHaveClass("w-full", "hidden", "dark:block");
+    expect(dark).not.toHaveClass("block");
+    expect(dark).toHaveStyle({ objectFit: "cover" });
+  });
+});

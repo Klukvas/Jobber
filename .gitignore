@@ -103,6 +103,8 @@ files/
 files 2/
 files 3/
 screenshots/
+# Product shots served on the public feature pages (scripts/capture-promo-screenshots.mjs).
+!fe/public/screenshots/
 # Vitest's sentinel `build.outDir`. Unanchored on purpose: it is resolved
 # against whatever root the run uses, so it can land in more than one place.
 dummy-non-existing-folder/
