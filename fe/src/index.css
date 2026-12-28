@@ -299,19 +299,6 @@ body:has(.landing) [data-placement="fixed"] {
 
 /* ── Scroll-driven landing animations ─────────────────── */
 
-/* Sections fade up once they enter the viewport (see Reveal.tsx) */
-.landing-reveal {
-  opacity: 0;
-  transform: translateY(18px);
-  transition:
-    opacity 0.6s ease var(--reveal-delay, 0s),
-    transform 0.6s ease var(--reveal-delay, 0s);
-}
-.landing-reveal.is-visible {
-  opacity: 1;
-  transform: none;
-}
-
 /* Company logo strip marquee (content is rendered twice) */
 @keyframes landingMarquee {
   to { transform: translateX(-50%); }
@@ -332,7 +319,6 @@ body:has(.landing) [data-placement="fixed"] {
 
 /* Respect reduced motion preference */
 @media (prefers-reduced-motion: reduce) {
-  .landing-reveal,
   .landing-line-draw {
     transition: none;
     opacity: 1;
