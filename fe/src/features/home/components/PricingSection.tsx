@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { cn } from "@/shared/lib/utils";
@@ -5,12 +6,22 @@ import { FEATURES } from "@/shared/lib/features";
 import { Button } from "@/shared/ui/Button";
 import { AI_ACTION_COSTS, PUBLIC_PLANS, type PublicPlanId } from "../lib/publicPlans";
 
-interface PricingSectionProps {
+interface PricingActions {
   readonly isAuthenticated: boolean;
   readonly onRegister: () => void;
   readonly onGoPlatform: () => void;
   readonly onChoosePlan: () => void;
 }
+
+/**
+ * A page that already introduces the plans with its own heading hides the
+ * section intro and names the region by that heading instead.
+ */
+type PricingIntro =
+  | { readonly showIntro?: true; readonly labelledBy?: never }
+  | { readonly showIntro: false; readonly labelledBy: string };
+
+type PricingSectionProps = PricingActions & PricingIntro;
 
 const rows = ["jobs", "board", "resumes", "builders", "letters", "credits", "assistant"] as const;
 const plans = ["free", "pro"] as const;
@@ -28,8 +39,9 @@ function PlanHeader({
   return (
     <th
       scope="col"
+      role="columnheader"
       className={cn(
-        "w-[31%] align-top md:w-[29%]",
+        "align-top md:w-[29%]",
         isPro && proColumn,
         isPro && "shadow-[inset_0_3px_0_hsl(var(--primary))]",
       )}
@@ -47,7 +59,7 @@ function PlanHeader({
       <Button
         data-testid={`pricing-${plan}-cta`}
         variant={isPro ? "default" : "outline"}
-        className="mt-4 h-auto min-h-11 w-full whitespace-normal rounded-lg px-0.5 text-xs font-semibold max-md:[hyphens:manual] md:px-5 md:text-base disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 max-sm:h-auto md:w-auto"
+        className="mt-4 h-auto min-h-11 w-full whitespace-normal rounded-lg px-2 text-base font-semibold md:w-auto md:px-5 disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 max-sm:h-auto"
         onClick={onClick}
         disabled={!onClick}
       >
@@ -91,37 +103,57 @@ function PlanValue({
   );
 }
 
+// Below md each row label sits on its own line above the two plan values, so the
+// plan columns get half the width and the CTAs fit at 16px. That needs grid rows,
+// and Safari drops table semantics from a table whose parts are not
+// display:table, hence the explicit ARIA roles on every part.
+const MOBILE_STACK =
+  "max-md:block max-md:[&>*]:block max-md:[&_tr]:grid max-md:[&_tr]:grid-cols-2";
+
 function ComparisonTable({
   isAuthenticated,
   onRegister,
   onGoPlatform,
   onChoosePlan,
-}: PricingSectionProps) {
+  className,
+}: PricingActions & { readonly className?: string }) {
   const { t } = useTranslation();
+  const captionId = useId();
   const proAction = isAuthenticated ? onChoosePlan : onRegister;
   return (
     <table
       data-testid="pricing-table"
+      role="table"
+      aria-labelledby={captionId}
       className={cn(
-        "mt-10 w-full table-fixed overflow-hidden rounded-[18px] bg-card text-left shadow-sm ring-1 ring-border md:mt-12",
-        "text-sm [overflow-wrap:break-word] max-md:[hyphens:auto] md:text-base [&_td]:font-semibold [&_th]:font-medium",
+        "w-full table-fixed overflow-hidden rounded-[18px] bg-card text-left shadow-sm ring-1 ring-border",
+        "text-sm [overflow-wrap:break-word] md:text-base [&_td]:font-semibold [&_th]:font-medium",
         "[&_tr>*]:px-1.5 [&_tr>*]:py-3 md:[&_tr>*]:px-7 md:[&_tr>*]:py-4",
+        MOBILE_STACK,
+        className,
       )}
     >
-      <caption className="sr-only">{t("home.pricing.caption")}</caption>
-      <thead>
-        <tr className="border-b">
-          <td />
+      <caption id={captionId} className="sr-only">
+        {t("home.pricing.caption")}
+      </caption>
+      <thead role="rowgroup">
+        <tr role="row" className="border-b">
+          {/* Kept for screen readers so header columns line up with body columns. */}
+          <td role="cell" className="max-md:sr-only" />
           <PlanHeader plan="free" onClick={isAuthenticated ? onGoPlatform : onRegister} />
           <PlanHeader plan="pro" onClick={FEATURES.PAYMENTS ? proAction : undefined} />
         </tr>
       </thead>
-      <tbody className="divide-y [&_td]:tabular-nums">
+      <tbody role="rowgroup" className="divide-y [&_td]:tabular-nums">
         {rows.map((row) => {
           const label = t(`home.pricing.rows.${row}`);
           return (
-            <tr key={row} data-plan-row={row}>
-              <th scope="row">
+            <tr key={row} role="row" data-plan-row={row}>
+              <th
+                scope="row"
+                role="rowheader"
+                className="max-md:col-span-2 max-md:!pb-0 max-md:text-[13px] max-md:text-muted-foreground"
+              >
                 {row === "assistant" ? (
                   <Link
                     className="inline-flex min-h-11 max-w-full items-center underline underline-offset-4"
@@ -134,7 +166,7 @@ function ComparisonTable({
                 )}
               </th>
               {plans.map((plan) => (
-                <td key={plan} className={plan === "pro" ? proColumn : undefined}>
+                <td key={plan} role="cell" className={plan === "pro" ? proColumn : undefined}>
                   <PlanValue row={row} plan={plan} />
                 </td>
               ))}
@@ -146,24 +178,35 @@ function ComparisonTable({
   );
 }
 
-export function PricingSection(props: PricingSectionProps): React.JSX.Element {
+export function PricingSection({
+  showIntro = true,
+  labelledBy,
+  ...actions
+}: PricingSectionProps): React.JSX.Element {
   const { t } = useTranslation();
   return (
     <section
       id="pricing"
-      aria-labelledby="pricing-title"
-      className="mx-auto max-w-[1180px] px-6 py-16 md:py-24"
+      aria-labelledby={showIntro ? "pricing-title" : labelledBy}
+      className={cn(
+        "mx-auto max-w-[1180px] px-6",
+        showIntro ? "py-16 md:py-24" : "pb-16 pt-8 md:pb-24 md:pt-10",
+      )}
     >
-      <h2
-        id="pricing-title"
-        className="max-w-[680px] text-[clamp(28px,3vw,40px)] font-bold leading-tight tracking-tight"
-      >
-        {t("home.pricing.title")}
-      </h2>
-      <p className="mt-3 max-w-[640px] text-lg text-muted-foreground">
-        {t("home.pricing.subtitle")}
-      </p>
-      <ComparisonTable {...props} />
+      {showIntro && (
+        <>
+          <h2
+            id="pricing-title"
+            className="max-w-[680px] text-[clamp(28px,3vw,40px)] font-bold leading-tight tracking-tight"
+          >
+            {t("home.pricing.title")}
+          </h2>
+          <p className="mt-3 max-w-[640px] text-lg text-muted-foreground">
+            {t("home.pricing.subtitle")}
+          </p>
+        </>
+      )}
+      <ComparisonTable {...actions} className={showIntro ? "mt-10 md:mt-12" : undefined} />
       <div className="mt-5 max-w-[820px] leading-relaxed text-muted-foreground">
         <p data-testid="pricing-copy-limit">{t("home.pricing.copyLimit")}</p>
         <details data-testid="pricing-credits" className="mt-3">

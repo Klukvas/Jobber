@@ -16,6 +16,8 @@ import { cn } from "@/shared/lib/utils";
 import { PUBLIC_PLANS } from "@/features/home/lib/publicPlans";
 import { useAuthStore } from "@/stores/authStore";
 
+const TITLE_ID = "pricing-page-title";
+
 export default function Pricing() {
   const { t } = useTranslation();
   const location = useLocation();
@@ -46,10 +48,15 @@ export default function Pricing() {
       inPageAnchors={["pricing"]}
     >
       <header className={cn(PUBLIC_CONTAINER, PUBLIC_HERO, "pb-0 md:pb-0")}>
-        <h1 className={PUBLIC_H1}>{t("pricingPage.title")}</h1>
-        <p className={cn(PUBLIC_LEAD, "mt-4 max-w-[680px]")}>{description}</p>
+        <h1 id={TITLE_ID} className={PUBLIC_H1}>
+          {t("pricingPage.title")}
+        </h1>
+        {/* The numbers are in the table below; the lead only positions the plans. */}
+        <p className={cn(PUBLIC_LEAD, "mt-4 max-w-[680px]")}>{t("home.pricing.subtitle")}</p>
       </header>
       <PricingSection
+        showIntro={false}
+        labelledBy={TITLE_ID}
         isAuthenticated={isAuthenticated}
         onRegister={onRegister}
         onGoPlatform={onGoPlatform}
