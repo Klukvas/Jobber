@@ -44,7 +44,7 @@ Generic applications get generic results. For each position:
 
 After a few weeks, review your analytics:
 
-- Which job sources yield the most interviews?
+- Which job sources bring the most responses?
 - What's your response rate?
 - How long does each stage typically take?
 

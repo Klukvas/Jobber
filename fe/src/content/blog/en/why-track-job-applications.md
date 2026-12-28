@@ -62,7 +62,7 @@ Moving cards across columns gives you a clear visual of where your energy is goi
 
 Once you have a few weeks of data, patterns emerge:
 
-- **Response rate by source** - Are referrals getting 3x more responses than cold applications?
+- **Response rate by source** - Are referrals getting more responses than cold applications?
 - **Time in stage** - Are you consistently stalling at the technical interview stage?
 - **Resume performance** - Is version A of your resume outperforming version B?
 

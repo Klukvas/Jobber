@@ -24,7 +24,7 @@ A cover letter lets you:
 - Connect your experience directly to the role's needs
 - Let your personality come through beyond bullet points
 
-Even if only 30% of hiring managers read them, those are often the ones making the final call.
+Not every hiring manager reads them, but the ones who do are often the ones making the final call.
 
 ## 2. The Classic Cover Letter Structure
 

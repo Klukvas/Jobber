@@ -102,8 +102,8 @@ vi.mock("@/features/blog/components/BlogHeader", () => ({
   BlogHeader: () => <div data-testid="blog-header" />,
 }));
 
-vi.mock("@/features/blog/components/BlogPostCard", () => ({
-  BlogPostCard: () => null,
+vi.mock("@/features/blog/components/BlogPostListItem", () => ({
+  BlogPostListItem: () => null,
 }));
 
 vi.mock("@/features/blog/components/BlogArticle", () => ({
