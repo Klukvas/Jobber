@@ -58,6 +58,7 @@ export function BlogArticle({ content }: BlogArticleProps) {
         prose-a:font-medium prose-a:underline prose-a:underline-offset-2 hover:prose-a:text-primary-ink
         prose-blockquote:border-l-primary prose-blockquote:bg-muted prose-blockquote:py-1 prose-blockquote:px-4 prose-blockquote:rounded-r-lg prose-blockquote:not-italic
         [&_blockquote>p]:my-3
+        [&_blockquote_p]:before:content-none [&_blockquote_p]:after:content-none
         [&_:is(pre,table):focus-visible]:outline-none
         [&_:is(pre,table):focus-visible]:shadow-[0_0_0_2px_hsl(var(--background)),0_0_0_4px_hsl(var(--ring))]
         prose-li:marker:text-primary-ink
