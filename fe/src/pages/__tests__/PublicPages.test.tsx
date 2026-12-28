@@ -150,7 +150,14 @@ describe("Pricing", () => {
       for (const plan of ["free", "pro"]) {
         navigate.mockClear();
         fireEvent.click(screen.getByTestId(`pricing-${plan}-cta`));
-        expect(navigate).toHaveBeenCalledWith(destination);
+        // The modal opens over this page, so the page rides along in state.
+        expect(navigate).toHaveBeenCalledWith(destination, {
+          state: {
+            authBackground: expect.objectContaining({
+              location: expect.objectContaining({ pathname: "/pricing", search }),
+            }),
+          },
+        });
       }
     } finally {
       flags.PAYMENTS = false;
@@ -313,8 +320,11 @@ describe("FeatureResumeTailoring", () => {
               name: `featurePages.resumeTailoring.${key}`,
             }),
           );
-          expect(navigate).toHaveBeenCalledWith(
-            expect.stringMatching(new RegExp(`^${destination}(?:[?]|$)`)),
+          const [to, options] = navigate.mock.calls[0];
+          expect(to).toMatch(new RegExp(`^${destination}(?:[?]|$)`));
+          // Only the auth modal is drawn over the page.
+          expect(options?.state?.authBackground !== undefined).toBe(
+            !authenticated,
           );
         }
       } finally {

@@ -17,6 +17,12 @@ import { routes } from "../router";
 import { scrollToSection } from "@/shared/lib/scrollToSection";
 import { useAuthStore } from "@/stores/authStore";
 
+// Reads i18n.language, which the test i18n instance does not set; the blog
+// teaser plays no part in the auth routes.
+vi.mock("@/features/blog/components/FromTheBlog", () => ({
+  FromTheBlog: () => null,
+}));
+
 vi.mock("@/shared/lib/scrollToSection", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/shared/lib/scrollToSection")>()),
   scrollToSection: vi.fn(),
@@ -182,9 +188,8 @@ describe("auth modal routes", () => {
     );
   });
 
-  // A public page is not the landing page: opening the modal swaps the whole
-  // page for Home, and closing it builds the public page again. The opener
-  // that had focus is gone, so the page has to hand focus back itself.
+  // A public page keeps itself under the modal it opened, so the control that
+  // opened it is still there to take focus back.
   it.each([
     ["Escape", "{Escape}"],
     ["the close button", null],
@@ -290,6 +295,200 @@ describe("auth modal routes", () => {
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(document.activeElement).toBe(desktopCta());
+  });
+
+  describe("opened from a public page", () => {
+    const pricingLogin = () =>
+      within(screen.getByTestId("pricing-page")).getAllByRole("button", {
+        name: "home.nav.login",
+      })[0];
+
+    it("draws the modal over the page that opened it, not over Home", async () => {
+      const user = userEvent.setup();
+      const router = renderRouter("/pricing");
+      const page = screen.getByTestId("pricing-page");
+
+      await user.click(pricingLogin());
+
+      expect(router.state.location.pathname).toBe("/login");
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      // The same node: the page was not rebuilt, so it kept its scroll.
+      expect(screen.getByTestId("pricing-page")).toBe(page);
+      expect(screen.queryByTestId("landing-home")).not.toBeInTheDocument();
+    });
+
+    it.each([
+      [
+        "Escape",
+        async (user: ReturnType<typeof userEvent.setup>) =>
+          user.keyboard("{Escape}"),
+      ],
+      [
+        "the close button",
+        async (user: ReturnType<typeof userEvent.setup>) =>
+          user.click(
+            within(screen.getByRole("dialog")).getByRole("button", {
+              name: "common.close",
+            }),
+          ),
+      ],
+      [
+        "Back",
+        async (
+          _user: ReturnType<typeof userEvent.setup>,
+          router: ReturnType<typeof renderRouter>,
+        ) => act(() => router.navigate(-1)),
+      ],
+    ])(
+      "goes back to the same page without scrolling it on %s",
+      async (_how, close) => {
+        const user = userEvent.setup();
+        const scrollTo = vi
+          .spyOn(window, "scrollTo")
+          .mockImplementation(() => {});
+        const router = renderRouter("/pricing");
+        const page = screen.getByTestId("pricing-page");
+
+        await user.click(pricingLogin());
+        await close(user, router);
+
+        await waitFor(() =>
+          expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+        );
+        expect(router.state.location.pathname).toBe("/pricing");
+        // Back to the page's own entry, not a new one pushed on top.
+        expect(router.state.historyAction).toBe("POP");
+        expect(screen.getByTestId("pricing-page")).toBe(page);
+        expect(scrollTo).not.toHaveBeenCalled();
+        expect(document.activeElement).toBe(pricingLogin());
+      },
+    );
+
+    it("keeps the page under the modal through login → register → forgot password", async () => {
+      const user = userEvent.setup();
+      const router = renderRouter("/pricing");
+      const page = screen.getByTestId("pricing-page");
+
+      await user.click(pricingLogin());
+      await user.click(
+        within(screen.getByRole("dialog")).getByRole("button", {
+          name: "auth.forgotPassword",
+        }),
+      );
+      expect(router.state.location.pathname).toBe("/forgot-password");
+      expect(router.state.location.search).toBe("?returnTo=%2Fpricing");
+      expect(screen.getByTestId("pricing-page")).toBe(page);
+
+      await user.keyboard("{Escape}");
+
+      await waitFor(() =>
+        expect(router.state.location.pathname).toBe("/pricing"),
+      );
+      expect(screen.getByTestId("pricing-page")).toBe(page);
+    });
+
+    // In-page calls to action open the modal the same way the navbar does.
+    it.each([
+      [
+        "the pricing table's Start free",
+        "/pricing",
+        () => screen.findByTestId("pricing-free-cta"),
+      ],
+      [
+        "a comparison page's account link",
+        "/compare/huntr-alternative",
+        async () =>
+          (
+            await screen.findAllByRole("link", {
+              name: "Create a Cursopus account",
+            })
+          )[0],
+      ],
+      [
+        "a feature page's hero CTA",
+        "/features/cover-letters",
+        () =>
+          screen.findByRole("button", {
+            name: "featurePages.coverLetters.hero.cta",
+          }),
+      ],
+    ])("opens register over the page from %s", async (_name, path, cta) => {
+      const user = userEvent.setup();
+      const router = renderRouter(path);
+      const opener = await cta();
+      const page = screen.getByRole("main");
+
+      await user.click(opener);
+
+      expect(router.state.location.pathname).toBe("/register");
+      expect(router.state.location.search).toBe(
+        `?returnTo=${encodeURIComponent(path)}`,
+      );
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      expect(screen.getByRole("main")).toBe(page);
+      expect(screen.queryByTestId("landing-home")).not.toBeInTheDocument();
+
+      await user.keyboard("{Escape}");
+
+      await waitFor(() =>
+        expect(router.state.location.pathname).toBe(path),
+      );
+      expect(screen.getByRole("main")).toBe(page);
+      expect(document.activeElement).toBe(opener);
+    });
+
+    it("reopens over the page on Forward", async () => {
+      const user = userEvent.setup();
+      const router = renderRouter("/pricing");
+      const page = screen.getByTestId("pricing-page");
+
+      await user.click(pricingLogin());
+      await act(() => router.navigate(-1));
+      await act(() => router.navigate(1));
+
+      expect(router.state.location.pathname).toBe("/login");
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      expect(screen.getByTestId("pricing-page")).toBe(page);
+    });
+  });
+
+  it("draws a direct visit to /login over Home", () => {
+    renderRouter("/login");
+
+    expect(screen.getByTestId("landing-home")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  // History state outlives a reload, but the reloaded document was served the
+  // prerendered Home with the modal, and has to keep showing it.
+  it("draws /login over Home when the page under it was saved by another page load", () => {
+    const router = createMemoryRouter(routes, {
+      initialEntries: [
+        {
+          pathname: "/login",
+          search: "?returnTo=%2Fpricing",
+          state: {
+            authBackground: {
+              location: {
+                pathname: "/pricing",
+                search: "",
+                hash: "",
+                key: "k",
+              },
+              document: "an-earlier-load",
+            },
+          },
+        },
+      ],
+    });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByTestId("landing-home")).toBeInTheDocument();
+    expect(screen.queryByTestId("pricing-page")).not.toBeInTheDocument();
   });
 
   it("keeps the auth dialogs outside the light Home wrapper", async () => {

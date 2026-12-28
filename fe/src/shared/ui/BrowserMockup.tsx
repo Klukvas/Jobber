@@ -7,10 +7,15 @@ interface BrowserMockupProps {
   readonly src: string;
   /** A dark-theme shot; without it the light one is dimmed in the dark theme. */
   readonly darkSrc?: string;
+  readonly srcSet?: string;
+  readonly darkSrcSet?: string;
+  readonly sizes?: string;
   readonly alt: string;
   readonly width?: number;
   readonly height?: number;
   readonly className?: string;
+  /** The above-the-fold hero shot: fetched at high priority (still lazy, see ThemedImage). */
+  readonly priority?: boolean;
 }
 
 const WINDOW_DOTS = ["close", "minimize", "zoom"] as const;
@@ -20,10 +25,14 @@ export function BrowserMockup({
   url,
   src,
   darkSrc,
+  srcSet,
+  darkSrcSet,
+  sizes,
   alt,
   width,
   height,
   className,
+  priority = false,
 }: BrowserMockupProps) {
   return (
     <div className={cn(PUBLIC_CARD, "overflow-hidden", className)}>
@@ -39,6 +48,10 @@ export function BrowserMockup({
         <ThemedImage
           src={src}
           darkSrc={darkSrc}
+          srcSet={srcSet}
+          darkSrcSet={darkSrcSet}
+          sizes={sizes}
+          priority={priority}
           alt={alt}
           width={width}
           height={height}
@@ -47,11 +60,14 @@ export function BrowserMockup({
       ) : (
         <img
           src={src}
+          srcSet={srcSet}
+          sizes={srcSet ? sizes : undefined}
           alt={alt}
           width={width}
           height={height}
           className="block h-auto w-full dark:brightness-[.92]"
           loading="lazy"
+          fetchPriority={priority ? "high" : undefined}
         />
       )}
     </div>

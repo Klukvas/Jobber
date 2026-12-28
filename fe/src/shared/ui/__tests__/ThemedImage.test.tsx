@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { promoScreenshot } from "@/shared/lib/promoScreenshots";
 import { ThemedImage } from "../ThemedImage";
 
 describe("ThemedImage", () => {
@@ -47,5 +48,34 @@ describe("ThemedImage", () => {
     expect(dark).toHaveClass("w-full", "hidden", "dark:block");
     expect(dark).not.toHaveClass("block");
     expect(dark).toHaveStyle({ objectFit: "cover" });
+  });
+
+  it("keeps both hero twins lazy so the hidden one is never fetched, at high priority", () => {
+    render(<ThemedImage {...props} priority />);
+    for (const img of screen.getAllByAltText("Product screenshot")) {
+      expect(img).toHaveAttribute("loading", "lazy");
+      expect(img).toHaveAttribute("fetchpriority", "high");
+    }
+  });
+
+  it("offers the 1280px variant of each twin through srcset", () => {
+    render(
+      <ThemedImage
+        {...promoScreenshot("07_cover_letters.png")}
+        sizes="100vw"
+        alt="Product screenshot"
+      />,
+    );
+    const [light, dark] = screen.getAllByAltText("Product screenshot");
+    expect(light.getAttribute("srcset")).toMatch(
+      /^\/screenshots\/07_cover_letters@1280\.png\?v=\w+ 1280w, \/screenshots\/07_cover_letters\.png\?v=\w+ 2560w$/,
+    );
+    expect(dark.getAttribute("srcset")).toMatch(
+      /^\/screenshots\/07_cover_letters\.dark@1280\.png\?v=\w+ 1280w, \/screenshots\/07_cover_letters\.dark\.png\?v=\w+ 2560w$/,
+    );
+    for (const img of [light, dark]) {
+      expect(img).toHaveAttribute("sizes", "100vw");
+      expect(img).toHaveAttribute("width", "2560");
+    }
   });
 });

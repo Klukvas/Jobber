@@ -1,4 +1,5 @@
-// Saved theme on <html> before first paint; providers.tsx keeps it in sync afterwards.
+// Saved theme on <html> (and the theme-color meta, which must come before this script)
+// before first paint; providers.tsx and themeStore.ts keep them in sync afterwards.
 // A same-origin file, not an inline script: the production CSP has no 'unsafe-inline'
 // for scripts, so an inline copy is blocked and dark-theme users get a light flash.
 // It is cached for a year (nginx), so index.html pins it with `?v=<first 8 hex of
@@ -14,4 +15,7 @@
   var root = document.documentElement;
   root.classList.remove("light", "dark");
   root.classList.add(theme);
+  // The mobile browser bar follows the page background (themeStore.ts THEME_COLOR).
+  var themeColor = document.querySelector('meta[name="theme-color"]');
+  if (themeColor) themeColor.setAttribute("content", theme === "dark" ? "#0e121b" : "#fcfcfc");
 })();

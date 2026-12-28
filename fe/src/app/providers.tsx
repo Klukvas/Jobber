@@ -10,8 +10,20 @@ import { AuthProvider } from "./providers/AuthProvider";
 import { GlobalErrorBoundary } from "@/shared/ui/GlobalErrorBoundary";
 import { ConsentHost } from "@/shared/ui/CookieConsent";
 import { isHomeSurface } from "./landingBodyClass";
+import { getAuthModalRoute } from "@/features/auth/authModalRoutes";
+import { readAuthBackground } from "@/features/auth/authBackground";
 import { Toaster } from "sonner";
 import { getQueryClient } from "@/shared/lib/queryClient";
+
+/**
+ * The pathname of the page on screen. An auth modal a public page opened is
+ * drawn over that page, not over Home.
+ */
+function shownPathname(): string {
+  const { pathname, state } = router.state.location;
+  if (!getAuthModalRoute(pathname)) return pathname;
+  return readAuthBackground(state)?.pathname ?? pathname;
+}
 
 // Written by the Home page (JsonLd, FaqJsonLd) and baked into its prerender.
 const HOME_JSON_LD_IDS = ["jobber-jsonld", "jobber-faq-jsonld"] as const;
@@ -28,7 +40,8 @@ export function Providers() {
     () => router.state.location.key,
   );
   const isResumePrint = pathname.replace(/\/$/, "") === "/print/resume";
-  const homeSurface = isHomeSurface(pathname);
+  const shownPage = useSyncExternalStore(router.subscribe, shownPathname);
+  const homeSurface = isHomeSurface(shownPage);
   const theme = useThemeStore((state) => state.theme);
 
   // The prerendered Home page is also the SPA fallback, so its structured data

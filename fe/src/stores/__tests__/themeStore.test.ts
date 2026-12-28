@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { act } from "@testing-library/react";
-import { useThemeStore } from "../themeStore";
+import { THEME_COLOR, useThemeStore } from "../themeStore";
 
 describe("themeStore", () => {
   beforeEach(() => {
@@ -81,6 +81,23 @@ describe("themeStore", () => {
         useThemeStore.getState().toggleTheme();
       });
       expect(useThemeStore.getState().theme).toBe("dark");
+    });
+  });
+
+  describe("theme-color meta", () => {
+    it("follows the theme so the mobile browser bar matches the page", () => {
+      const meta = document.createElement("meta");
+      meta.name = "theme-color";
+      meta.content = THEME_COLOR.light;
+      document.head.appendChild(meta);
+      try {
+        act(() => useThemeStore.getState().toggleTheme());
+        expect(meta.content).toBe(THEME_COLOR.dark);
+        act(() => useThemeStore.getState().setTheme("light"));
+        expect(meta.content).toBe(THEME_COLOR.light);
+      } finally {
+        meta.remove();
+      }
     });
   });
 });

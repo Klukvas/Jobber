@@ -73,12 +73,11 @@ describe("FooterSection", () => {
     }
   });
 
-  it("links Pricing both to the Home section and to the standalone page", () => {
+  it("links Pricing once, to the standalone page", () => {
     render(<FooterSection />);
-    const hrefs = screen
-      .getAllByRole("link", { name: "home.footer.pricing" })
-      .map((link) => link.getAttribute("href"));
-    expect(hrefs).toEqual(expect.arrayContaining(["/#pricing", "/pricing"]));
+    const links = screen.getAllByRole("link", { name: "home.footer.pricing" });
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAttribute("href", "/pricing");
   });
 
   it("links the FAQ anchor and the support address", () => {

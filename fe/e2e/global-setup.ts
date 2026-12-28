@@ -28,7 +28,7 @@ setup("authenticate", async ({ page }) => {
 
   await page.locator("#login-email").fill(EMAIL);
   await page.locator("#login-password").fill(PASSWORD);
-  // Scope to the login dialog: the navbar also has a "Login" button, so an
+  // Scope to the login dialog: the navbar also has a "Log in" button, so an
   // unscoped role locator matches two elements (strict-mode violation).
   await page
     .getByRole("dialog")

@@ -1,4 +1,5 @@
 {
+  "skipToContent": "Skip to content",
   "tailorOnboarding": {
     "resume": "Choose your resume",
     "job": "Add a job to tailor your resume",
@@ -73,7 +74,7 @@
     "revokeError": "Could not disconnect this app. Check your connection and try again."
   },
   "common": {
-    "loading": "Loading...",
+    "loading": "Loading…",
     "error": "An error occurred",
     "save": "Save",
     "cancel": "Cancel",
@@ -123,7 +124,7 @@
     }
   },
   "auth": {
-    "login": "Login",
+    "login": "Log in",
     "register": "Create account",
     "passwordHint": "At least 8 characters",
     "signInInstead": "Sign in instead",
@@ -133,7 +134,7 @@
     "email": "Email",
     "password": "Password",
     "confirmPassword": "Confirm Password",
-    "forgotPassword": "Forgot Password?",
+    "forgotPassword": "Forgot password?",
     "dontHaveAccount": "Don't have an account?",
     "alreadyHaveAccount": "Already have an account?",
     "loginSuccess": "Login successful",
@@ -1071,7 +1072,7 @@
       "subtitle": "For any job, from nursing to retail. Plus one board for all your applications, cover letters and interview prep.",
       "cta": "Start free",
       "ctaGoPlatform": "Go to Platform",
-      "demo": "Product preview · sample data",
+      "demo": "Product preview with sample data",
       "title": "Tailor your resume to each job and approve every change yourself",
       "priceLine": "Free to start, with {{freeCredits}} AI credits, enough for about {{freeRuns}} tailoring runs. <0>{{proLink}}.</0>",
       "proLink": "Pro is ${{price}}/month",
@@ -1178,7 +1179,6 @@
     },
     "footer": {
       "copyright": "Cursopus. Built with ♥ for engineers.",
-      "tagline": "Your job search, organized.",
       "terms": "Terms",
       "privacy": "Privacy",
       "refund": "Refunds",
@@ -1216,7 +1216,6 @@
       "experienceBefore": "Built marketing pages. Led the design system used by three product teams.",
       "experienceAfter": "Led the design system used by three product teams. Built marketing pages.",
       "experienceReason": "Emphasize existing source evidence relevant to this job.",
-      "proposedEyebrow": "Proposed",
       "proposedTitle": "Suggested version",
       "framesLabel": "Product frames",
       "frames": {
@@ -2135,24 +2134,14 @@
         "subtitle": "Keep saved jobs, application stages and follow-up notes together in your own workspace.",
         "cta": "Start for free"
       },
-      "stats": {
-        "users": "saved in your workspace",
-        "responseRate": "your own pipeline",
-        "timeSaved": "from your activity",
-        "jobsValue": "Jobs",
-        "stagesValue": "Stages",
-        "analyticsValue": "Insights"
-      },
       "feature1": {
-        "label": "Applications",
         "title": "See every application at a glance",
-        "desc": "List and Kanban views let you organize by status or custom stage. Filter, sort, and search across all your applications in seconds.",
+        "desc": "List and Kanban views let you organize by status or custom stage. Filter, sort, and search across all your applications.",
         "point1": "List view with sortable columns and inline status badges",
         "point2": "Kanban board grouped by status or custom pipeline stage",
         "point3": "Filter by company, role, status, date, and attached resume"
       },
       "feature2": {
-        "label": "Analytics",
         "title": "Understand where applications go",
         "desc": "See your full pipeline as a funnel — from applied to offer. Identify where you drop off and spot the patterns that lead to interviews.",
         "point1": "Application funnel with conversion rates at each stage",
@@ -2190,29 +2179,19 @@
         "subtitle": "Use editable templates, AI suggestions and PDF export to prepare your resume. Check every suggestion against your actual experience.",
         "cta": "Build your resume free"
       },
-      "stats": {
-        "templates": "your resume content",
-        "atsScore": "suggestions to review",
-        "timeToResume": "document export",
-        "templatesValue": "Edit",
-        "atsValue": "AI",
-        "exportValue": "PDF"
-      },
       "feature1": {
-        "label": "AI writing",
         "title": "Draft with AI, review with care",
         "desc": "Use AI to draft bullets or a summary from your experience. Review every claim, remove anything unsupported and edit the result before applying.",
         "point1": "Generate bullet points tailored to your role and seniority",
-        "point2": "AI-powered professional summary in seconds",
+        "point2": "A draft professional summary based on your experience",
         "point3": "AI resume check with suggestions, not ATS certification"
       },
       "feature2": {
-        "label": "Multiple versions",
         "title": "One resume doesn't fit all jobs",
         "desc": "Create tailored versions for different roles and track which one you sent to each company. Never send the wrong resume again.",
         "point1": "Duplicate and customize for every target role",
         "point2": "Track which resume is linked to which application",
-        "point3": "Export any version as a polished PDF instantly"
+        "point3": "Export any version as a PDF"
       },
       "cta": {
         "title": "Prepare your next resume",
@@ -2245,23 +2224,15 @@
         "subtitle": "Draft a letter from your resume and job details, review its claims, then edit and export it. AI output may need corrections.",
         "cta": "Write your first letter free"
       },
-      "stats": {
-        "generated": "AI-powered generation",
-        "timeToWrite": "review your draft",
-        "formats": "export formats (PDF, DOCX)",
-        "editorValue": "Edit"
-      },
       "feature1": {
-        "label": "AI generation",
         "title": "Draft for the role you choose",
         "desc": "Select your resume and job details to request a draft. Review the result for accuracy and suitability before sending it.",
         "point1": "Extracts key requirements from the job description automatically",
-        "point2": "Matches tone to the company culture — formal or conversational",
+        "point2": "Works from a saved job or a job description you paste",
         "point3": "Uses your actual experience to personalize every letter"
       },
       "feature2": {
-        "label": "Export & apply",
-        "title": "Ready to send in one click",
+        "title": "Edit the draft, then export it",
         "desc": "Edit the generated letter to add your personal touch, then export as PDF or DOCX. Attach directly to your application in Cursopus.",
         "point1": "Inline editor — click any sentence to edit",
         "point2": "Export as PDF or DOCX, formatted and ready to attach",
@@ -2269,13 +2240,14 @@
       },
       "mockLetter": {
         "title": "Software Engineer — TechNova",
-        "company": "Illustrative draft · review before use",
-        "badge": "AI Generated",
+        "company": "Example draft, review before use",
+        "greeting": "Dear TechNova hiring team,",
+        "excerpt": "I'm applying for the Software Engineer role. For the past four years I have built and maintained backend services in Go and TypeScript, most recently a billing API used by several internal teams. Your posting asks for on-call ownership and clear documentation, and both are part of my everyday work.",
         "editBtn": "Edit"
       },
       "cta": {
-        "title": "Stop dreading cover letters",
-        "subtitle": "Let AI write the first draft. You make it yours in minutes.",
+        "title": "Start your next cover letter from a draft",
+        "subtitle": "AI drafts a letter from your resume and the job. You check it and edit it.",
         "button": "Try it for free"
       },
       "faq": {
@@ -2311,7 +2283,6 @@
         "source": "The parts of your resume it's built from"
       },
       "feature1": {
-        "label": "What it suggests",
         "title": "Specific changes you can check",
         "desc": "Suggestions cover your summary, the descriptions of relevant roles in your experience, and the order of your skills. Each one points to lines already in your resume, and you can open them to compare.",
         "point1": "A summary built from your most relevant existing lines",
@@ -2319,7 +2290,6 @@
         "point3": "Your existing skills reordered by relevance"
       },
       "feature2": {
-        "label": "Your original stays",
         "title": "Keep what you approve, nothing else",
         "desc": "Select edits one by one or all at once. Saving creates a separate resume linked to the job. Your source resume is not changed.",
         "point1": "Edit the saved copy in the builder and export a PDF",

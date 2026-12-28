@@ -59,6 +59,25 @@ describe("PublicPageShell", () => {
     expect(root).toContainElement(screen.getByTestId("landing-footer"));
   });
 
+  it("starts the tab order with a skip link that moves focus into <main>", () => {
+    renderShell();
+    const skip = screen.getByRole("link", { name: "skipToContent" });
+    const firstFocusable = screen
+      .getByTestId("landing-footer")
+      .ownerDocument.querySelector<HTMLElement>("a[href], button");
+    expect(firstFocusable).toBe(skip);
+    expect(skip).toHaveClass("sr-only", "focus:not-sr-only");
+
+    fireEvent.click(skip);
+
+    const main = screen.getByRole("main");
+    expect(skip).toHaveAttribute("href", `#${main.id}`);
+    expect(main).toHaveAttribute("tabindex", "-1");
+    expect(document.activeElement).toBe(main);
+    // Focus moved by hand: the URL keeps no #main-content.
+    expect(url()).toBe("/pricing");
+  });
+
   it("sets lang on <main> only when contentLang is given", () => {
     const { unmount } = renderShell();
     expect(screen.getByRole("main")).not.toHaveAttribute("lang");

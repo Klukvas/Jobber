@@ -14,16 +14,16 @@ import {
   PUBLIC_H2,
   PUBLIC_HERO,
   PUBLIC_INLINE_LINK,
-  PUBLIC_LABEL,
   PUBLIC_LEAD,
+  PUBLIC_READING_MEASURE,
   PUBLIC_SECTION,
-  PUBLIC_SECTION_BAND,
   PUBLIC_SMALL,
 } from "@/features/home/lib/publicStyles";
+import { authBackgroundState } from "@/features/auth/authBackground";
 import { authPathFor } from "@/shared/lib/loginReturn";
 import {
-  promoScreenshotDarkSrc,
-  promoScreenshotSrc,
+  PROMO_SIZES_FULL,
+  promoScreenshot,
 } from "@/shared/lib/promoScreenshots";
 import { usePageMeta } from "@/shared/lib/usePageMeta";
 import { cn } from "@/shared/lib/utils";
@@ -36,11 +36,6 @@ const NS = "featurePages.resumeBuilder";
 const PLATFORM_PATH = "/app/resumes";
 
 const POINTS = ["point1", "point2", "point3"] as const;
-const STATS = [
-  ["templatesValue", "templates"],
-  ["atsValue", "atsScore"],
-  ["exportValue", "timeToResume"],
-] as const;
 
 const THUMBNAILS = [
   {
@@ -52,7 +47,7 @@ const THUMBNAILS = [
   {
     alt: "Resume version 2",
     position: "top center",
-    frame: "left-16 top-16 ring-2 ring-primary",
+    frame: "left-1/2 top-16 z-10 -translate-x-1/2 ring-2 ring-primary",
     lines: ["w-28", "w-20"],
   },
   {
@@ -64,6 +59,12 @@ const THUMBNAILS = [
 ] as const;
 
 const THUMBNAIL_IMAGE_HEIGHT = "120px";
+/**
+ * The hero's `sizes`, not the thumbnails' own 192px: the same shot then
+ * resolves to the same file as the hero at every DPR, and the browser reuses
+ * it instead of downloading a second size.
+ */
+const THUMBNAIL_SIZES = PROMO_SIZES_FULL;
 
 /** CTA labels are long in some languages, so they wrap (centred) instead of overflowing. */
 const WRAPPING_CTA = cn(
@@ -94,11 +95,10 @@ function Hero({ onCta }: CtaProps) {
       <div className="mt-10">
         <p className={cn(PUBLIC_SMALL, "mb-3")}>{t("home.hero.demo")}</p>
         <BrowserMockup
-          width={2560}
-          height={1600}
           url="cursopus.com/app/resumes"
-          src={promoScreenshotSrc("04_resumes.png")}
-          darkSrc={promoScreenshotDarkSrc("04_resumes.png")}
+          {...promoScreenshot("04_resumes.png")}
+          sizes={PROMO_SIZES_FULL}
+          priority
           alt="Cursopus resume builder"
         />
       </div>
@@ -106,38 +106,17 @@ function Hero({ onCta }: CtaProps) {
   );
 }
 
-function StatsBand() {
-  const { t } = useTranslation();
-  return (
-    <section className={PUBLIC_SECTION_BAND}>
-      <dl className={cn(PUBLIC_CONTAINER, "grid gap-8 sm:grid-cols-3")}>
-        {STATS.map(([value, label]) => (
-          <div key={label} className="flex min-w-0 flex-col-reverse">
-            <dt className={cn(PUBLIC_BODY, "mt-1")}>
-              {t(`${NS}.stats.${label}`)}
-            </dt>
-            <dd className={cn(PUBLIC_H2, "break-words")}>
-              {t(`${NS}.stats.${value}`)}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
-}
-
 interface FeatureRowProps {
   readonly feature: "feature1" | "feature2";
-  readonly visual: ReactNode;
-  readonly isVisualFirst?: boolean;
+  /** Without a visual the text runs alone at reading width. */
+  readonly visual?: ReactNode;
 }
 
-function FeatureRow({ feature, visual, isVisualFirst = false }: FeatureRowProps) {
+function FeatureRow({ feature, visual }: FeatureRowProps) {
   const { t } = useTranslation();
   const text = (
-    <div className="min-w-0">
-      <p className={PUBLIC_LABEL}>{t(`${NS}.${feature}.label`)}</p>
-      <h2 className={cn(PUBLIC_H2, "mt-3")}>{t(`${NS}.${feature}.title`)}</h2>
+    <div className={cn("min-w-0", !visual && PUBLIC_READING_MEASURE)}>
+      <h2 className={PUBLIC_H2}>{t(`${NS}.${feature}.title`)}</h2>
       <p className={cn(PUBLIC_BODY, "mt-4")}>{t(`${NS}.${feature}.desc`)}</p>
       <ul className="mt-6 space-y-3">
         {POINTS.map((point) => (
@@ -154,6 +133,13 @@ function FeatureRow({ feature, visual, isVisualFirst = false }: FeatureRowProps)
       </ul>
     </div>
   );
+  if (!visual) {
+    return (
+      <section className={PUBLIC_SECTION}>
+        <div className={PUBLIC_CONTAINER}>{text}</div>
+      </section>
+    );
+  }
   return (
     <section className={PUBLIC_SECTION}>
       <div
@@ -162,27 +148,29 @@ function FeatureRow({ feature, visual, isVisualFirst = false }: FeatureRowProps)
           "grid items-center gap-12 lg:grid-cols-2 lg:gap-16",
         )}
       >
-        {isVisualFirst ? visual : text}
-        {isVisualFirst ? text : visual}
+        {text}
+        {visual}
       </div>
     </section>
   );
 }
 
-/** Three stacked resume versions, drawn from the same screenshot. */
+/**
+ * Three stacked resume versions, drawn from the same screenshot. Pinned to the
+ * left edge, the centre and the right edge of a capped strip, so the overlap
+ * between neighbours is the same at every width.
+ */
 function ResumeThumbnails() {
   return (
-    <div className="relative h-80 w-full min-w-0">
+    <div className="relative mx-auto h-80 w-full min-w-0 max-w-[480px]">
       {THUMBNAILS.map(({ alt, position, frame, lines }) => (
         <div
           key={alt}
           className={cn(PUBLIC_CARD, "absolute w-48 overflow-hidden", frame)}
         >
           <ThemedImage
-            src={promoScreenshotSrc("04_resumes.png")}
-            darkSrc={promoScreenshotDarkSrc("04_resumes.png")}
-            width={2560}
-            height={1600}
+            {...promoScreenshot("04_resumes.png")}
+            sizes={THUMBNAIL_SIZES}
             alt={alt}
             className="block w-full"
             style={{
@@ -243,29 +231,17 @@ export default function FeatureResumeBuilder() {
     if (isAuthenticated) {
       navigate(PLATFORM_PATH);
     } else {
-      navigate(authPathFor("/register", "", returnPath));
+      // Over this page, like the navbar's Start free: closing returns here.
+      navigate(authPathFor("/register", "", returnPath), {
+        state: authBackgroundState(location),
+      });
     }
   };
 
   return (
     <PublicPageShell returnPath={returnPath} platformPath={PLATFORM_PATH}>
       <Hero onCta={handleCta} />
-      <StatsBand />
-      <FeatureRow
-        feature="feature1"
-        isVisualFirst
-        visual={
-          <BrowserMockup
-            className="min-w-0"
-            width={2560}
-            height={1600}
-            url="cursopus.com/app/resumes"
-            src={promoScreenshotSrc("04_resumes.png")}
-            darkSrc={promoScreenshotDarkSrc("04_resumes.png")}
-            alt="Resume templates"
-          />
-        }
-      />
+      <FeatureRow feature="feature1" />
       <FeatureRow
         feature="feature2"
         visual={<ResumeThumbnails />}

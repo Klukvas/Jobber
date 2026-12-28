@@ -13,16 +13,16 @@ import {
   PUBLIC_H1,
   PUBLIC_H2,
   PUBLIC_HERO,
-  PUBLIC_LABEL,
   PUBLIC_LEAD,
+  PUBLIC_READING_MEASURE,
   PUBLIC_SECTION,
-  PUBLIC_SECTION_BAND,
   PUBLIC_SMALL,
 } from "@/features/home/lib/publicStyles";
+import { authBackgroundState } from "@/features/auth/authBackground";
 import { authPathFor } from "@/shared/lib/loginReturn";
 import {
-  promoScreenshotDarkSrc,
-  promoScreenshotSrc,
+  PROMO_SIZES_FULL,
+  promoScreenshot,
 } from "@/shared/lib/promoScreenshots";
 import { usePageMeta } from "@/shared/lib/usePageMeta";
 import { cn } from "@/shared/lib/utils";
@@ -34,11 +34,6 @@ const NS = "featurePages.coverLetters";
 const PLATFORM_PATH = "/app/cover-letters";
 
 const POINTS = ["point1", "point2", "point3"] as const;
-const LETTER_LINES = [
-  ["w-full", "w-5/6", "w-full", "w-4/5"],
-  ["w-full", "w-full", "w-3/4"],
-  ["w-full", "w-5/6", "w-2/3"],
-] as const;
 const EXPORT_FORMATS = ["PDF", "DOCX"] as const;
 const MOCK_CHIP = "rounded px-3 py-1.5 text-xs font-medium";
 
@@ -71,11 +66,10 @@ function Hero({ onCta }: CtaProps) {
       <div className="mt-10">
         <p className={cn(PUBLIC_SMALL, "mb-3")}>{t("home.hero.demo")}</p>
         <BrowserMockup
-          width={2560}
-          height={1600}
           url="cursopus.com/app/cover-letters"
-          src={promoScreenshotSrc("07_cover_letters.png")}
-          darkSrc={promoScreenshotDarkSrc("07_cover_letters.png")}
+          {...promoScreenshot("07_cover_letters.png")}
+          sizes={PROMO_SIZES_FULL}
+          priority
           alt="Cursopus cover letters"
         />
       </div>
@@ -83,39 +77,17 @@ function Hero({ onCta }: CtaProps) {
   );
 }
 
-function StatsBand() {
-  const { t } = useTranslation();
-  const stats = [
-    { value: "AI", label: t(`${NS}.stats.generated`) },
-    { value: t(`${NS}.stats.editorValue`), label: t(`${NS}.stats.timeToWrite`) },
-    { value: "2", label: t(`${NS}.stats.formats`) },
-  ];
-  return (
-    <section className={PUBLIC_SECTION_BAND}>
-      <dl className={cn(PUBLIC_CONTAINER, "grid gap-8 sm:grid-cols-3")}>
-        {stats.map(({ value, label }) => (
-          <div key={label} className="flex min-w-0 flex-col-reverse">
-            <dt className={cn(PUBLIC_BODY, "mt-1")}>{label}</dt>
-            <dd className={cn(PUBLIC_H2, "break-words")}>{value}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
-}
-
 interface FeatureRowProps {
   readonly feature: "feature1" | "feature2";
-  readonly visual: ReactNode;
-  readonly isVisualFirst?: boolean;
+  /** Without a visual the text runs alone at reading width. */
+  readonly visual?: ReactNode;
 }
 
-function FeatureRow({ feature, visual, isVisualFirst = false }: FeatureRowProps) {
+function FeatureRow({ feature, visual }: FeatureRowProps) {
   const { t } = useTranslation();
   const text = (
-    <div className="min-w-0">
-      <p className={PUBLIC_LABEL}>{t(`${NS}.${feature}.label`)}</p>
-      <h2 className={cn(PUBLIC_H2, "mt-3")}>{t(`${NS}.${feature}.title`)}</h2>
+    <div className={cn("min-w-0", !visual && PUBLIC_READING_MEASURE)}>
+      <h2 className={PUBLIC_H2}>{t(`${NS}.${feature}.title`)}</h2>
       <p className={cn(PUBLIC_BODY, "mt-4")}>{t(`${NS}.${feature}.desc`)}</p>
       <ul className="mt-6 space-y-3">
         {POINTS.map((point) => (
@@ -132,6 +104,13 @@ function FeatureRow({ feature, visual, isVisualFirst = false }: FeatureRowProps)
       </ul>
     </div>
   );
+  if (!visual) {
+    return (
+      <section className={PUBLIC_SECTION}>
+        <div className={PUBLIC_CONTAINER}>{text}</div>
+      </section>
+    );
+  }
   return (
     <section className={PUBLIC_SECTION}>
       <div
@@ -140,47 +119,34 @@ function FeatureRow({ feature, visual, isVisualFirst = false }: FeatureRowProps)
           "grid items-center gap-12 lg:grid-cols-2 lg:gap-16",
         )}
       >
-        {isVisualFirst ? visual : text}
-        {isVisualFirst ? text : visual}
+        {text}
+        {visual}
       </div>
     </section>
   );
 }
 
-/** A drawn cover letter: header, placeholder paragraphs, edit and export chips. */
+/** A drawn cover letter: header, a short example excerpt, edit and export chips. */
 function MockLetter() {
   const { t } = useTranslation();
   return (
     <div className={cn(PUBLIC_CARD, "min-w-0 p-6")}>
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[hsl(var(--landing-lime-tint))] text-sm font-bold text-foreground">
-            AI
-          </div>
-          <div className="min-w-0">
-            <div className="text-sm font-semibold">
-              {t(`${NS}.mockLetter.title`)}
-            </div>
-            <div className="text-xs text-muted-foreground">
-              {t(`${NS}.mockLetter.company`)}
-            </div>
-          </div>
+      <div className="mb-4 flex min-w-0 items-center gap-2">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[hsl(var(--landing-lime-tint))] text-sm font-bold text-foreground">
+          AI
         </div>
-        <div className="rounded-md bg-[hsl(var(--landing-lime-tint))] px-2 py-0.5 text-xs font-medium text-foreground">
-          {t(`${NS}.mockLetter.badge`)}
+        <div className="min-w-0">
+          <div className="text-sm font-semibold">
+            {t(`${NS}.mockLetter.title`)}
+          </div>
+          <div className="text-xs text-muted-foreground">
+            {t(`${NS}.mockLetter.company`)}
+          </div>
         </div>
       </div>
-      <div className="space-y-4">
-        {LETTER_LINES.map((paragraph) => (
-          <div key={paragraph.join(" ")} className="space-y-2">
-            {paragraph.map((width, index) => (
-              <div
-                key={`${width}-${index}`}
-                className={cn("h-2.5 rounded bg-accent", width)}
-              />
-            ))}
-          </div>
-        ))}
+      <div className="space-y-3 text-[15px] leading-[1.6] text-foreground">
+        <p>{t(`${NS}.mockLetter.greeting`)}</p>
+        <p>{t(`${NS}.mockLetter.excerpt`)}</p>
       </div>
       <div className="mt-4 flex gap-2">
         <div
@@ -245,30 +211,18 @@ export default function FeatureCoverLetters() {
     if (isAuthenticated) {
       navigate(PLATFORM_PATH);
     } else {
-      navigate(authPathFor("/register", "", returnPath));
+      // Over this page, like the navbar's Start free: closing returns here.
+      navigate(authPathFor("/register", "", returnPath), {
+        state: authBackgroundState(location),
+      });
     }
   };
 
   return (
     <PublicPageShell returnPath={returnPath} platformPath={PLATFORM_PATH}>
       <Hero onCta={handleCta} />
-      <StatsBand />
       <FeatureRow feature="feature1" visual={<MockLetter />} />
-      <FeatureRow
-        feature="feature2"
-        isVisualFirst
-        visual={
-          <BrowserMockup
-            className="min-w-0"
-            width={2560}
-            height={1600}
-            url="cursopus.com/app/cover-letters"
-            src={promoScreenshotSrc("07_cover_letters.png")}
-            darkSrc={promoScreenshotDarkSrc("07_cover_letters.png")}
-            alt="Cover letters library"
-          />
-        }
-      />
+      <FeatureRow feature="feature2" />
       <FeatureFaq ns={NS} path="/features/cover-letters" />
       <FromTheBlog clusters={["cover-letters"]} />
       <FinalCta onCta={handleCta} />

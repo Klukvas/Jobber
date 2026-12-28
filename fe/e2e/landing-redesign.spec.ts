@@ -107,7 +107,11 @@ async function checkLayout(page: Page, home: boolean, language: string) {
         for (const item of items) item.setAttribute("open", "");
       });
       await page.getByTestId("landing-menu-toggle").click();
-      const links = page.locator(".landing a:visible, #how-it-works a");
+      // The skip link is sr-only (1×1 px) until it takes focus, so it is not a
+      // tap target; it is the only sr-only link on the page.
+      const links = page.locator(
+        ".landing a:visible:not(.sr-only), #how-it-works a",
+      );
       for (const link of await links.all()) {
         // Inactive panels retain their layout while hidden.
         const { width, height } = await link.evaluate((node) => {

@@ -16,6 +16,7 @@ import {
   CONSENT_RESET_EVENT,
   type CookieConsent as Consent,
 } from "@/shared/lib/consent";
+import { LANDING_FOCUS } from "@/features/home/lib/publicStyles";
 import { BOTTOM_INSET_VAR } from "@/shared/lib/scrollToSection";
 import { FEATURES } from "@/shared/lib/features";
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
@@ -182,7 +183,10 @@ export function CookieConsent({
                 ? "cookieConsent.messageEssentialOnly"
                 : "cookieConsent.messageEssentialOnlyNoPayments",
             )}{" "}
-        <a href="/privacy" className="text-primary-ink underline">
+        <a
+          href="/privacy"
+          className={`rounded-sm text-primary-ink underline ${LANDING_FOCUS}`}
+        >
           {t("cookieConsent.privacyLink")}
         </a>
       </p>

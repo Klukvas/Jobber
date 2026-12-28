@@ -234,7 +234,7 @@ describe("AI assistants settings", () => {
     service.list.mockImplementationOnce(() => new Promise((_, reject) => { failTokens = reject; }));
     service.activity.mockImplementationOnce(() => new Promise((_, reject) => { failActivity = reject; }));
     mount();
-    expect(screen.getAllByRole("status", { name: "Loading..." })).toHaveLength(2);
+    expect(screen.getAllByRole("status", { name: "Loading…" })).toHaveLength(2);
     await act(async () => { failTokens?.(new Error()); failActivity?.(new Error()); });
     expect(await screen.findByText("Could not load tokens.")).toBeInTheDocument();
     expect(screen.getByText("Could not load recent activity.")).toBeInTheDocument();

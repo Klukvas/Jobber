@@ -56,7 +56,7 @@ describe("OAuth consent", () => {
     let fail: ((error: Error) => void) | undefined;
     service.preview.mockImplementationOnce(() => new Promise((_, reject) => { fail = reject; }));
     mount();
-    expect(screen.getByRole("status", { name: "Loading..." })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Loading…" })).toBeInTheDocument();
     await act(async () => { fail?.(new ApiError("unsafe details", "INVALID_CLIENT", 400)); });
     expect(await screen.findByRole("alert")).toHaveTextContent(en.oauth.previewError);
     expect(assign).not.toHaveBeenCalled();
@@ -121,10 +121,10 @@ describe("OAuth consent", () => {
   it("requests authentication again after a 401 and reloads preview after login", async () => {
     service.preview.mockRejectedValueOnce(new ApiError("", "UNAUTHORIZED", 401));
     mount();
-    const dialog = await screen.findByRole("dialog", { name: "Login" });
+    const dialog = await screen.findByRole("dialog", { name: "Log in" });
     await userEvent.type(screen.getByLabelText("Email"), account.email);
     await userEvent.type(screen.getByLabelText("Password"), "password123");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Login" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Log in" }));
     expect(await screen.findByRole("button", { name: "Allow" })).toBeEnabled();
     expect(service.preview).toHaveBeenCalledTimes(2);
   });
@@ -144,16 +144,16 @@ describe("OAuth consent", () => {
     expect(options.signal.aborted).toBe(true);
     await act(async () => { finish?.({ redirect_to: "https://assistant.example/cb?code=test" }); });
     expect(assign).not.toHaveBeenCalled();
-    expect(screen.getByRole("dialog", { name: "Login" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Log in" })).toBeInTheDocument();
   });
   it("reuses login and retains the exact consent URL on authentication", async () => {
     useAuthStore.setState({ user: null, isAuthenticated: false });
     mount();
-    expect(screen.getByRole("dialog", { name: "Login" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Log in" })).toBeInTheDocument();
     expect(service.preview).not.toHaveBeenCalled();
     await userEvent.type(screen.getByLabelText("Email"), account.email);
     await userEvent.type(screen.getByLabelText("Password"), "password123");
-    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Login" }));
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Log in" }));
     expect(await screen.findByRole("button", { name: "Allow" })).toBeInTheDocument();
     expect(screen.getByTestId("location")).toHaveTextContent(`/oauth/authorize${search}`);
   });

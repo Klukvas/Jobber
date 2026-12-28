@@ -9,6 +9,7 @@ import {
   PUBLIC_LEAD,
 } from "@/features/home/lib/publicStyles";
 import { CHOOSE_PLAN_PATH } from "@/features/subscription/choosePlanLink";
+import { authBackgroundState } from "@/features/auth/authBackground";
 import { authPathFor } from "@/shared/lib/loginReturn";
 import { usePageMeta } from "@/shared/lib/usePageMeta";
 import { cn } from "@/shared/lib/utils";
@@ -22,7 +23,9 @@ export default function Pricing() {
   const navigate = useNavigate();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const register = authPathFor("/register", location.search, closeReturn);
-  const onRegister = () => navigate(register);
+  // Over this page, like the navbar's Start free: closing returns to the table.
+  const onRegister = () =>
+    navigate(register, { state: authBackgroundState(location) });
   const onGoPlatform = () => navigate("/app/jobs");
   const { free, pro } = PUBLIC_PLANS;
   const description = t("pricingPage.description", {
