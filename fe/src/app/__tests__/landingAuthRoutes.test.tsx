@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
+  act,
   cleanup,
   render,
   screen,
@@ -179,6 +180,116 @@ describe("auth modal routes", () => {
     expect(document.activeElement).toBe(
       navbar.getByTestId("landing-menu-toggle"),
     );
+  });
+
+  // A public page is not the landing page: opening the modal swaps the whole
+  // page for Home, and closing it builds the public page again. The opener
+  // that had focus is gone, so the page has to hand focus back itself.
+  it.each([
+    ["Escape", "{Escape}"],
+    ["the close button", null],
+  ])(
+    "returns focus to the public-page Log in after %s closes the modal",
+    async (_how, key) => {
+      const user = userEvent.setup();
+      const router = renderRouter("/docs/mcp");
+
+      await user.click(
+        within(screen.getByTestId("landing-nav")).getByRole("button", {
+          name: "home.nav.login",
+        }),
+      );
+      const dialog = screen.getByRole("dialog");
+      if (key) await user.keyboard(key);
+      else
+        await user.click(
+          within(dialog).getByRole("button", { name: "common.close" }),
+        );
+
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(router.state.location.pathname).toBe("/docs/mcp");
+      expect(document.activeElement).toBe(
+        within(screen.getByTestId("landing-nav")).getByRole("button", {
+          name: "home.nav.login",
+        }),
+      );
+    },
+  );
+
+  // History keeps state across reloads and Back. The opener has to be used
+  // once, or every revisit of the entry would pull focus with no modal shown.
+  it("consumes the opener so a revisit of the same entry does not focus again", async () => {
+    const user = userEvent.setup();
+    const router = renderRouter("/docs/mcp");
+    const navLogin = () =>
+      within(screen.getByTestId("landing-nav")).getByRole("button", {
+        name: "home.nav.login",
+      });
+
+    await user.click(navLogin());
+    await user.keyboard("{Escape}");
+    expect(document.activeElement).toBe(navLogin());
+    expect(router.state.location.pathname).toBe("/docs/mcp");
+    expect(router.state.location.state).toBeNull();
+
+    (document.activeElement as HTMLElement).blur();
+    await act(() => router.navigate("/pricing"));
+    await act(() => router.navigate(-1));
+
+    expect(router.state.location.pathname).toBe("/docs/mcp");
+    expect(router.state.location.state).toBeNull();
+    expect(document.activeElement).not.toBe(navLogin());
+  });
+
+  it("does not leave the opener on the entry before the app after a sign-in", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(authService, "login").mockResolvedValue({
+      user: { id: "u1", email: "reader@example.org" },
+    } as Awaited<ReturnType<typeof authService.login>>);
+    const router = renderRouter("/docs/mcp");
+
+    await user.click(
+      within(screen.getByTestId("landing-nav")).getByRole("button", {
+        name: "home.nav.login",
+      }),
+    );
+    const dialog = within(screen.getByRole("dialog"));
+    await user.type(dialog.getByLabelText("auth.email"), "reader@example.org");
+    await user.type(dialog.getByLabelText("auth.password"), "examplepassword");
+    await user.click(dialog.getByRole("button", { name: "auth.login" }));
+    // /app redirects on to /app/jobs; going Back before that lands would
+    // race the redirect.
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/app/jobs"),
+    );
+
+    await act(() => router.navigate(-1));
+    expect(router.state.location.pathname).toBe("/docs/mcp");
+    expect(router.state.location.state).toBeNull();
+  });
+
+  it("returns focus to the public-page Start free after the register modal closes", async () => {
+    const user = userEvent.setup();
+    renderRouter("/pricing");
+    // The header CTA, not the persistent mobile one with the same label.
+    const desktopCta = () => {
+      const [cta] = within(screen.getByTestId("landing-nav"))
+        .getAllByRole("button", { name: "home.hero.cta" })
+        .filter((button) => !button.dataset.testid);
+      return cta;
+    };
+
+    await user.click(desktopCta());
+    // Login → register inside the modal must not lose who opened it.
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "auth.login",
+      }),
+    );
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(desktopCta());
   });
 
   it("keeps the auth dialogs outside the light Home wrapper", async () => {

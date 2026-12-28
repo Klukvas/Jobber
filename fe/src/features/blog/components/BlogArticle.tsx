@@ -31,6 +31,8 @@ export function BlogArticle({ content }: BlogArticleProps) {
     [content],
   );
 
+  // Table rules take the code border (3.43:1 light, 3.70:1 dark): --border
+  // is decorative at 1.27:1 and 1.96:1, too faint to follow a row by.
   return (
     <article
       className={cn(PUBLIC_PROSE_CODE, `prose prose-lg max-w-none [overflow-wrap:anywhere]
@@ -47,8 +49,8 @@ export function BlogArticle({ content }: BlogArticleProps) {
         [--tw-prose-captions:hsl(var(--muted-foreground))]
         [--tw-prose-code:hsl(var(--foreground))]
         [--tw-prose-pre-code:hsl(var(--foreground))]
-        [--tw-prose-th-borders:hsl(var(--border))]
-        [--tw-prose-td-borders:hsl(var(--border))]
+        [--tw-prose-th-borders:hsl(var(--landing-code-border))]
+        [--tw-prose-td-borders:hsl(var(--landing-code-border))]
         prose-headings:font-semibold prose-headings:tracking-tight
         prose-h2:mt-10 prose-h2:mb-4 prose-h2:text-[28px] prose-h2:leading-[1.2] prose-h2:border-b prose-h2:pb-2 prose-h2:border-border
         prose-h3:mt-8 prose-h3:mb-3 prose-h3:text-[20px]

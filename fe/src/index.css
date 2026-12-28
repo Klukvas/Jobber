@@ -282,6 +282,21 @@ body:has(.landing) [data-placement="fixed"] {
   box-shadow: var(--landing-shadow);
 }
 
+/* A shadow at whichever edge of a horizontal scroller still has content past
+   it. The page-coloured covers scroll with the content and hide a shadow once
+   that end is reached; a table that fits shows no shadow at all. */
+.landing .scroll-edge-cue {
+  background:
+    linear-gradient(to right, hsl(var(--background)) 30%, hsl(var(--background) / 0))
+      left center / 40px 100% no-repeat local,
+    linear-gradient(to left, hsl(var(--background)) 30%, hsl(var(--background) / 0))
+      right center / 40px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, hsl(var(--foreground) / 0.2), transparent)
+      left center / 14px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, hsl(var(--foreground) / 0.2), transparent)
+      right center / 14px 100% no-repeat scroll;
+}
+
 /* ── Scroll-driven landing animations ─────────────────── */
 
 /* Sections fade up once they enter the viewport (see Reveal.tsx) */

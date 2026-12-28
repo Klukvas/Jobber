@@ -120,13 +120,16 @@ function ConnectorGuide() {
             write, so an assistant that follows the protocol asks you before it
             runs one. Some tools use AI credits from your plan.
           </p>
+          {/* Below about 640px the four columns would squeeze into one-word
+              lines, so the table keeps its width and scrolls, with a shadow
+              at the edge that has more. */}
           <div
-            className="overflow-x-auto"
+            className="scroll-edge-cue overflow-x-auto"
             tabIndex={0}
             role="region"
             aria-labelledby="mcp-tools-heading"
           >
-            <table className="w-full border-collapse text-left text-sm">
+            <table className="w-full min-w-[600px] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b">
                   <th scope="col" className="py-2 pr-4 font-semibold text-foreground">Tool</th>
