@@ -14,28 +14,31 @@
 }
 
 @layer base {
+  /* The neutrals (surfaces, text, borders) match the public site's `.landing`
+     palette below, so the app and the site read as one product. The app keeps
+     its own lime --ring and status colours. */
   :root {
     color-scheme: light;
     --background: 0 0% 99%;
-    --foreground: 220 35% 7%;
+    --foreground: 222 30% 12%;
     --card: 0 0% 100%;
-    --card-foreground: 220 35% 7%;
+    --card-foreground: 222 30% 12%;
     --popover: 0 0% 100%;
-    --popover-foreground: 220 35% 7%;
+    --popover-foreground: 222 30% 12%;
     --primary: 83 78% 44%;
     --primary-foreground: 220 35% 7%;
     /* Lime as text. --primary is a fill colour: as type on the light
        background it measured 2:1, so text uses this darker step (5.2:1). */
     --primary-ink: 83 78% 26%;
-    --secondary: 220 14% 94%;
-    --secondary-foreground: 220 35% 7%;
-    --muted: 220 14% 94%;
-    --muted-foreground: 215 14% 46%;
-    --accent: 220 14% 94%;
-    --accent-foreground: 220 35% 7%;
+    --secondary: 220 20% 97%;
+    --secondary-foreground: 222 30% 12%;
+    --muted: 220 20% 97%;
+    --muted-foreground: 220 9% 42%;
+    --accent: 220 20% 94%;
+    --accent-foreground: 222 30% 12%;
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
-    --border: 220 13% 90%;
+    --border: 220 14% 89%;
     --input: 215 16% 53%;
     --ring: 83 78% 36%;
     --radius: 0.5rem;
@@ -43,27 +46,28 @@
 
   .dark {
     color-scheme: dark;
-    --background: 220 35% 7%;
-    --foreground: 210 40% 96%;
-    --card: 221 39% 11%;
-    --card-foreground: 210 40% 96%;
-    --popover: 221 39% 11%;
-    --popover-foreground: 210 40% 96%;
+    --background: 222 30% 8%;
+    --foreground: 210 30% 95%;
+    --card: 222 24% 14%;
+    --card-foreground: 210 30% 95%;
+    --popover: 222 24% 14%;
+    --popover-foreground: 210 30% 95%;
     --primary: 83 78% 55%;
     --primary-foreground: 220 35% 7%;
     --primary-ink: 83 78% 55%;
-    --secondary: 222 30% 16%;
-    --secondary-foreground: 210 40% 96%;
-    --muted: 222 30% 16%;
-    --muted-foreground: 215 20% 65%;
-    --accent: 222 30% 16%;
-    --accent-foreground: 210 40% 96%;
+    --secondary: 222 26% 11%;
+    --secondary-foreground: 210 30% 95%;
+    --muted: 222 26% 11%;
+    --muted-foreground: 218 12% 63%;
+    --accent: 222 22% 19%;
+    --accent-foreground: 210 30% 95%;
     /* The old 30% red read at 1.9:1 as error text on this background. At 62%
-       it is 5.3:1 as text, and the destructive button switches to dark type
-       (5.3:1) because white on a red this light would not pass. */
+       it is 5.2:1 as text (4.5:1 on a card), and the destructive button
+       switches to dark type (5.3:1) because white on a red this light would
+       not pass. */
     --destructive: 0 84% 62%;
     --destructive-foreground: 220 35% 7%;
-    --border: 220 15% 15%;
+    --border: 222 16% 29%;
     --input: 215 16% 50%;
     --ring: 83 78% 55%;
   }
