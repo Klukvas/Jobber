@@ -20,7 +20,10 @@ import {
   PUBLIC_SMALL,
 } from "@/features/home/lib/publicStyles";
 import { authPathFor } from "@/shared/lib/loginReturn";
-import { promoScreenshotSrc } from "@/shared/lib/promoScreenshots";
+import {
+  promoScreenshotDarkSrc,
+  promoScreenshotSrc,
+} from "@/shared/lib/promoScreenshots";
 import { usePageMeta } from "@/shared/lib/usePageMeta";
 import { cn } from "@/shared/lib/utils";
 import { BrowserMockup } from "@/shared/ui/BrowserMockup";
@@ -70,6 +73,7 @@ function Hero({ onCta }: CtaProps) {
           height={1600}
           url="cursopus.com/app/jobs"
           src={promoScreenshotSrc("01_applications_list.png")}
+          darkSrc={promoScreenshotDarkSrc("01_applications_list.png")}
           alt="Cursopus applications list"
         />
       </div>
@@ -200,6 +204,7 @@ export default function FeatureApplications() {
             height={1600}
             url="cursopus.com/app/jobs"
             src={promoScreenshotSrc("01_applications_list.png")}
+            darkSrc={promoScreenshotDarkSrc("01_applications_list.png")}
             alt="Applications list view"
           />
         }
@@ -213,6 +218,7 @@ export default function FeatureApplications() {
             height={1600}
             url="cursopus.com/app/analytics"
             src={promoScreenshotSrc("09_analytics_top.png")}
+            darkSrc={promoScreenshotDarkSrc("09_analytics_top.png")}
             alt="Analytics dashboard"
           />
         }

@@ -20,7 +20,10 @@ import {
   PUBLIC_SMALL,
 } from "@/features/home/lib/publicStyles";
 import { authPathFor } from "@/shared/lib/loginReturn";
-import { promoScreenshotSrc } from "@/shared/lib/promoScreenshots";
+import {
+  promoScreenshotDarkSrc,
+  promoScreenshotSrc,
+} from "@/shared/lib/promoScreenshots";
 import { usePageMeta } from "@/shared/lib/usePageMeta";
 import { cn } from "@/shared/lib/utils";
 import { BrowserMockup } from "@/shared/ui/BrowserMockup";
@@ -72,6 +75,7 @@ function Hero({ onCta }: CtaProps) {
           height={1600}
           url="cursopus.com/app/cover-letters"
           src={promoScreenshotSrc("07_cover_letters.png")}
+          darkSrc={promoScreenshotDarkSrc("07_cover_letters.png")}
           alt="Cursopus cover letters"
         />
       </div>
@@ -260,6 +264,7 @@ export default function FeatureCoverLetters() {
             height={1600}
             url="cursopus.com/app/cover-letters"
             src={promoScreenshotSrc("07_cover_letters.png")}
+            darkSrc={promoScreenshotDarkSrc("07_cover_letters.png")}
             alt="Cover letters library"
           />
         }

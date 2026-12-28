@@ -21,10 +21,14 @@ import {
   PUBLIC_SMALL,
 } from "@/features/home/lib/publicStyles";
 import { authPathFor } from "@/shared/lib/loginReturn";
-import { promoScreenshotSrc } from "@/shared/lib/promoScreenshots";
+import {
+  promoScreenshotDarkSrc,
+  promoScreenshotSrc,
+} from "@/shared/lib/promoScreenshots";
 import { usePageMeta } from "@/shared/lib/usePageMeta";
 import { cn } from "@/shared/lib/utils";
 import { BrowserMockup } from "@/shared/ui/BrowserMockup";
+import { ThemedImage } from "@/shared/ui/ThemedImage";
 import { Button } from "@/shared/ui/Button";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -94,6 +98,7 @@ function Hero({ onCta }: CtaProps) {
           height={1600}
           url="cursopus.com/app/resumes"
           src={promoScreenshotSrc("04_resumes.png")}
+          darkSrc={promoScreenshotDarkSrc("04_resumes.png")}
           alt="Cursopus resume builder"
         />
       </div>
@@ -173,13 +178,13 @@ function ResumeThumbnails() {
           key={alt}
           className={cn(PUBLIC_CARD, "absolute w-48 overflow-hidden", frame)}
         >
-          <img
+          <ThemedImage
             src={promoScreenshotSrc("04_resumes.png")}
+            darkSrc={promoScreenshotDarkSrc("04_resumes.png")}
             width={2560}
             height={1600}
             alt={alt}
             className="block w-full"
-            loading="lazy"
             style={{
               objectFit: "cover",
               objectPosition: position,
@@ -256,6 +261,7 @@ export default function FeatureResumeBuilder() {
             height={1600}
             url="cursopus.com/app/resumes"
             src={promoScreenshotSrc("04_resumes.png")}
+            darkSrc={promoScreenshotDarkSrc("04_resumes.png")}
             alt="Resume templates"
           />
         }
