@@ -1,5 +1,5 @@
 // Bump after retaking promo screenshots to refresh CDN and browser caches.
-const PROMO_SCREENSHOT_VERSION = "20261228b";
+const PROMO_SCREENSHOT_VERSION = "20261229";
 
 /** Captured at 1280×800 and DPR 2; `X@1280.png` is the same shot halved. */
 const FULL_WIDTH = 2560;
