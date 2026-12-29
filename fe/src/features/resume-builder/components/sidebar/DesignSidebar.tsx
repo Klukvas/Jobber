@@ -133,7 +133,7 @@ export function DesignSidebar({ layout = "vertical" }: DesignSidebarProps) {
   return (
     <div className="relative flex h-full">
       {/* Icon bar */}
-      <div className="flex w-14 flex-col items-center gap-1 border-r bg-muted/80 py-3">
+      <div className="flex w-14 flex-col items-center gap-1 border-r bg-accent/50 dark:bg-muted/80 py-3">
         {SIDEBAR_ITEMS.map(({ key, icon: Icon, tooltipKey }) => (
           <Tooltip key={key} content={t(tooltipKey)} side="right">
             <button
