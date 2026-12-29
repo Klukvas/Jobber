@@ -64,12 +64,16 @@ export function CreateResumeModal({
 
   // File upload mutation. The server verifies the stored object and activates
   // the resume in one step, so a spoofed file never leaves a half-created row.
+  // The title travels as a variable: useMutation adopts a new mutationFn only
+  // in a passive effect, so a closure over `title` can be a render behind.
   const uploadMutation = useSingleFlightMutation({
-    mutationFn: (file: File) =>
+    mutationFn: (upload: { file: File; title: string }) =>
       resumesService.uploadResume(
-        file,
+        upload.file,
         setUploadProgress,
-        title && title !== "Untitled Resume" ? title : undefined,
+        upload.title && upload.title !== "Untitled Resume"
+          ? upload.title
+          : undefined,
       ),
     onSuccess: async (data) => {
       await queryClient.invalidateQueries({ queryKey: ["resumes"] });
@@ -137,11 +141,10 @@ export function CreateResumeModal({
     }
 
     setSelectedFile(file);
-    // Auto-fill title from filename if empty
-    if (!title) {
-      const fileName = file.name.replace(/\.[^/.]+$/, ""); // Remove extension
-      setTitle(fileName);
-    }
+    // Auto-fill title from filename if empty. Functional update: the customer
+    // may have typed one while the file was being read.
+    const fileName = file.name.replace(/\.[^/.]+$/, ""); // Remove extension
+    setTitle((current) => current || fileName);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -153,7 +156,7 @@ export function CreateResumeModal({
       }
     } else {
       if (selectedFile) {
-        uploadMutation.mutate(selectedFile);
+        uploadMutation.mutate({ file: selectedFile, title });
       }
     }
   };
