@@ -97,7 +97,7 @@ export function JobMobileAccordion({
         return (
           <div
             key={col.id}
-            className="rounded-lg border border-l-4 border-l-primary/60 bg-muted/30"
+            className="rounded-lg border border-l-4 border-l-primary/60 bg-accent/50 dark:bg-muted/30"
           >
             <button
               id={headerId}

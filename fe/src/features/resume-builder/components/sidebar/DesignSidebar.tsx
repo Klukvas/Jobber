@@ -88,7 +88,7 @@ export function DesignSidebar({ layout = "vertical" }: DesignSidebarProps) {
                 "flex flex-col items-center gap-2 rounded-lg border p-4 transition-colors",
                 activePopover === key
                   ? "border-primary bg-primary/10 text-primary-ink"
-                  : "border-border text-muted-foreground hover:bg-muted hover:text-foreground",
+                  : "border-border text-muted-foreground hover:bg-accent dark:hover:bg-muted hover:text-foreground",
               )}
             >
               <Icon className="h-6 w-6" />
@@ -143,7 +143,7 @@ export function DesignSidebar({ layout = "vertical" }: DesignSidebarProps) {
                 "flex h-10 w-10 items-center justify-center rounded-lg transition-colors",
                 activePopover === key
                   ? "bg-primary/10 text-primary-ink"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  : "text-muted-foreground hover:bg-accent dark:hover:bg-muted hover:text-foreground",
               )}
               aria-label={t(tooltipKey)}
             >

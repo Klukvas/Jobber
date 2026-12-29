@@ -42,7 +42,7 @@ export function QuestionContent({ question }: { question: PrepQuestion }) {
       </p>
       <Evidence items={question.evidence} />
       {question.star && (
-        <div className="space-y-2 rounded-md bg-muted p-3 text-sm">
+        <div className="space-y-2 rounded-md bg-accent dark:bg-muted p-3 text-sm">
           <p className="font-medium">{t("jobs.interview.star")}</p>
           {(["situation", "task", "action", "result"] as const).map((key) => (
             <p key={key}>

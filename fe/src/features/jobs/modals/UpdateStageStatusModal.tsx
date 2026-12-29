@@ -102,7 +102,7 @@ export function UpdateStageStatusModal({
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label>{t("jobs.currentStatus")}</Label>
-              <div className="rounded-md bg-muted px-3 py-2 text-sm">
+              <div className="rounded-md bg-accent dark:bg-muted px-3 py-2 text-sm">
                 {stage.status.charAt(0).toUpperCase() + stage.status.slice(1)}
               </div>
             </div>

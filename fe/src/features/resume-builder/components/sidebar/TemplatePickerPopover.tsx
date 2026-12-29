@@ -62,7 +62,7 @@ export function TemplatePickerPopover({
           </h2>
           <button
             onClick={onClose}
-            className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-muted"
+            className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-accent dark:hover:bg-muted"
             aria-label={t("common.close")}
           >
             <X className="h-4 w-4" />

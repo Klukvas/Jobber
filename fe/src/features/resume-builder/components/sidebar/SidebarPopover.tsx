@@ -78,7 +78,7 @@ export function SidebarPopover({
             <h3 id={titleId} className="text-lg font-semibold">{title}</h3>
             <button
               onClick={onClose}
-              className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-muted"
+              className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-accent dark:hover:bg-muted"
               aria-label={t("common.close")}
             >
               <X className="h-4 w-4" />
@@ -102,7 +102,7 @@ export function SidebarPopover({
         <h3 className="text-sm font-semibold">{title}</h3>
         <button
           onClick={onClose}
-          className="flex h-6 w-6 items-center justify-center rounded hover:bg-muted"
+          className="flex h-6 w-6 items-center justify-center rounded hover:bg-accent dark:hover:bg-muted"
           aria-label={t("common.close")}
         >
           <X className="h-3.5 w-3.5" />

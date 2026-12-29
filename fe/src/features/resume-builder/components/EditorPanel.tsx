@@ -105,7 +105,7 @@ export function EditorPanel() {
                 "flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-sm transition-colors",
                 isActive
                   ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  : "text-muted-foreground hover:bg-accent dark:hover:bg-muted hover:text-foreground",
               )}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -119,7 +119,7 @@ export function EditorPanel() {
             "flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-sm transition-colors",
             activeSection === ("design" as SectionKey)
               ? "bg-primary text-primary-foreground"
-              : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              : "text-muted-foreground hover:bg-accent dark:hover:bg-muted hover:text-foreground",
           )}
         >
           <LayoutList className="h-3.5 w-3.5" />
