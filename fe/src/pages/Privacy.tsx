@@ -166,7 +166,8 @@ export default function Privacy() {
               came from, how long a page was visible, and your browser, operating system and device
               type, without your account ID. It sets no cookies and stores nothing on your device. To
               count visitors, it turns your IP address and browser details into a code that changes
-              every day; it does not store the IP address itself.
+              every day; it does not store the IP address itself. The data and its backups are
+              stored in Germany.
             </li>
             <li>
               <strong>Sentry</strong> — error monitoring. When something breaks, an error report is
@@ -201,6 +202,11 @@ export default function Privacy() {
             to be retained for legal obligations or service security; provider retention is governed
             by the applicable provider terms. We do not promise immediate deletion from every
             provider or backup.
+          </p>
+          <p className="mt-3">
+            Metrilark keeps individual page views for up to 13 months and aggregated statistics for
+            up to 25 months. Deleted or expired data can remain in its encrypted backups for up to 35
+            days.
           </p>
         </section>
 

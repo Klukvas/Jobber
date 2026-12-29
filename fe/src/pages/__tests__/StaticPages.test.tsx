@@ -54,6 +54,9 @@ describe("Privacy", () => {
     expect(text).toContain("your browser, operating system and device type");
     expect(text).toContain("It sets no cookies and stores nothing on your device.");
     expect(text).toContain("no usage data is sent to Google Analytics, PostHog or Metrilark");
+    expect(text).toContain("The data and its backups are stored in Germany.");
+    expect(text).toContain("page views for up to 13 months and aggregated statistics for up to 25 months");
+    expect(text).toContain("encrypted backups for up to 35 days");
   });
   it("renders without crash and shows heading", () => {
     render(<Privacy />);
