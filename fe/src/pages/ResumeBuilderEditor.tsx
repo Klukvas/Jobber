@@ -215,10 +215,10 @@ export default function ResumeBuilderEditorPage() {
   return (
     <div className="flex h-[calc(100vh-8rem)] min-w-0 flex-col">
       <MovablePanel node={sidePanelNode}>{activePanelContent}</MovablePanel>
-      {recognitionJob && recognitionId && <div className="shrink-0 space-y-2 border-b bg-muted/30 p-3 text-sm">
+      {recognitionJob && recognitionId && <div className="shrink-0 space-y-2 border-b bg-accent dark:bg-muted/30 p-3 text-sm">
         <p className="font-medium">{t("jobs.tailoring.pdf.reviewTitle")}</p>
         <p>{t("jobs.tailoring.pdf.reviewHint")}</p>
-        {recognitionError && <p role="alert" className="text-destructive">{t(`jobs.tailoring.errors.${recognitionError}`)}</p>}
+        {recognitionError && <p role="alert" className="text-red-700 dark:text-destructive">{t(`jobs.tailoring.errors.${recognitionError}`)}</p>}
         <div className="flex flex-wrap gap-2">
           <Button disabled={isConfirmingRecognition} onClick={() => void confirmRecognition()}>{isConfirmingRecognition && <Loader2 className="h-4 w-4 animate-spin" />}{t("jobs.tailoring.pdf.confirmRecognition")}</Button>
           <Button variant="outline" disabled={isConfirmingRecognition} onClick={() => navigate(`/app/jobs/${recognitionJob}`)}>{t("jobs.tailoring.pdf.returnWithoutConfirm")}</Button>
