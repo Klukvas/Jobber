@@ -145,7 +145,7 @@ function ImportResumeForm({
         ) : (
           <div>
             <div
-              className="flex h-32 cursor-pointer flex-col items-center justify-center rounded-md border-2 border-dashed transition-colors hover:border-primary hover:bg-muted/50"
+              className="flex h-32 cursor-pointer flex-col items-center justify-center rounded-md border-2 border-dashed transition-colors hover:border-primary hover:bg-accent dark:hover:bg-muted/50"
               onClick={() => fileInputRef.current?.click()}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ")

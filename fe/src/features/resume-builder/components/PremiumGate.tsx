@@ -23,7 +23,7 @@ export function PremiumGate({ feature, children }: PremiumGateProps) {
   return (
     <Card className="border-dashed">
       <CardContent className="flex flex-col items-center gap-4 p-8 text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent dark:bg-muted">
           <Lock className="h-6 w-6 text-muted-foreground" />
         </div>
 

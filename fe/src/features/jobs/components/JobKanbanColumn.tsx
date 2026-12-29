@@ -41,7 +41,7 @@ export const JobKanbanColumn = memo(function JobKanbanColumn({
           <span className={`h-2 w-2 rounded-full ${stage.dot}`} aria-hidden />
           {label}
         </h3>
-        <span className="inline-flex items-center justify-center rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground min-w-[1.5rem]">
+        <span className="inline-flex items-center justify-center rounded-full bg-foreground/10 dark:bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground min-w-[1.5rem]">
           {jobs.length}
         </span>
       </div>
