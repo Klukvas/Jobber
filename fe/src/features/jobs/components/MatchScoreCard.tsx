@@ -78,7 +78,7 @@ export function MatchScoreCard({ data }: MatchScoreCardProps) {
                       {category.score}%
                     </span>
                   </div>
-                  <div className="w-full bg-muted rounded-full h-2">
+                  <div className="w-full bg-accent dark:bg-muted rounded-full h-2">
                     <div
                       className={`h-2 rounded-full transition-all ${getBarColor(category.score)}`}
                       style={{ width: `${category.score}%` }}

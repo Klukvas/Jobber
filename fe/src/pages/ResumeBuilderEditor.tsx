@@ -288,7 +288,7 @@ export default function ResumeBuilderEditorPage() {
         {/* Centered A4 document (the editor IS the document) */}
         <div
           className={cn(
-            "min-w-0 flex-1 overflow-y-auto bg-muted/30",
+            "min-w-0 flex-1 overflow-y-auto bg-accent dark:bg-muted/30",
             activePanel && isDesktop && "flex-initial w-[calc(100%-320px)]",
           )}
         >

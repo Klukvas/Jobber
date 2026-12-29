@@ -38,7 +38,7 @@ export function AdminUserDetail({
       <div
         role="status"
         aria-label={t("admin.loadingDetail")}
-        className="h-96 animate-pulse motion-reduce:animate-none rounded-lg bg-muted"
+        className="h-96 animate-pulse motion-reduce:animate-none rounded-lg bg-accent dark:bg-muted"
       />
     );
   if (!detail.data)

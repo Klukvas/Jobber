@@ -120,7 +120,7 @@ export function UploadedResumeCard({
               {t("common.active")}
             </div>
           ) : (
-            <div className="flex items-center gap-1 text-xs font-medium text-muted-foreground bg-muted px-2 py-1 rounded">
+            <div className="flex items-center gap-1 text-xs font-medium text-muted-foreground bg-accent dark:bg-muted px-2 py-1 rounded">
               <XCircle className="h-3 w-3" />
               {t("common.inactive")}
             </div>

@@ -140,7 +140,7 @@ export function LayoutConfigurator() {
                     className={`rounded-full px-2.5 py-0.5 text-[10px] font-medium transition-colors ${
                       entry.column === "sidebar"
                         ? "bg-primary/10 text-primary-ink"
-                        : "bg-muted text-muted-foreground"
+                        : "bg-accent dark:bg-muted text-muted-foreground"
                     }`}
                   >
                     {entry.column === "sidebar"

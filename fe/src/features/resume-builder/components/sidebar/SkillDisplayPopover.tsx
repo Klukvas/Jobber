@@ -276,7 +276,7 @@ export function SkillDisplayPopover({
                 "flex flex-col gap-1.5 rounded-lg border p-3 text-left transition-colors",
                 isActive
                   ? "border-primary bg-primary/5"
-                  : "border-border hover:bg-muted",
+                  : "border-border hover:bg-accent dark:hover:bg-muted",
               )}
             >
               <div className="flex items-center justify-between">

@@ -160,7 +160,7 @@ function ImportResumeForm({
                   <span className="text-sm">{selectedFile.name}</span>
                   <button
                     type="button"
-                    className="rounded-full p-0.5 hover:bg-muted"
+                    className="rounded-full p-0.5 hover:bg-accent dark:hover:bg-muted"
                     onClick={(e) => {
                       e.stopPropagation();
                       setSelectedFile(null);

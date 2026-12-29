@@ -33,7 +33,7 @@ function TokenRow({ token, now, onRevoke }: TokenRowProps) {
     ["expires", token.expires_at],
   ] as const;
   return (
-    <li className={`rounded-lg border p-4 ${status === "revoked" ? "bg-muted/30 text-muted-foreground" : ""}`}>
+    <li className={`rounded-lg border p-4 ${status === "revoked" ? "bg-accent dark:bg-muted/30 text-muted-foreground" : ""}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 max-w-full space-y-1">
           <p className="break-words font-medium">{token.name}</p>
