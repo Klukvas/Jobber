@@ -247,6 +247,64 @@ describe("CreateResumeModal — file mode", () => {
     expect(mockUploadResume).not.toHaveBeenCalled();
   });
 
+  // The selection renders before React flushes passive effects, which is where
+  // useMutation picks up a new mutationFn. Submitting from a MutationObserver
+  // lands in exactly that gap, every time.
+  it("uploads with the filename title when submitted as soon as it renders", async () => {
+    mockUploadResume.mockResolvedValue(makeResume({ id: "up-1" }));
+    const { container } = renderWithClient(
+      <CreateResumeModal open={true} onOpenChange={vi.fn()} />,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "resumes.uploadPdfOption" }),
+    );
+    const observer = new MutationObserver(() => {
+      if (!screen.queryByText("resumes.selectedFile:resume.pdf")) return;
+      observer.disconnect();
+      container.ownerDocument
+        .querySelector("form")!
+        .dispatchEvent(
+          new Event("submit", { bubbles: true, cancelable: true }),
+        );
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    fireEvent.change(screen.getByLabelText(/resumes\.pdfFileLabel/), {
+      target: {
+        files: [
+          new File(["%PDF-1.4"], "resume.pdf", { type: "application/pdf" }),
+        ],
+      },
+    });
+
+    await waitFor(() => expect(mockUploadResume).toHaveBeenCalledTimes(1));
+    expect(mockUploadResume.mock.calls[0][2]).toBe("resume");
+  });
+
+  it("keeps a title typed while the picked file is still being checked", async () => {
+    const user = userEvent.setup();
+    let finishCheck: (isPdf: boolean) => void = () => {};
+    mockLooksLikePdf.mockReturnValueOnce(
+      new Promise<boolean>((resolve) => {
+        finishCheck = resolve;
+      }),
+    );
+    renderWithClient(<CreateResumeModal open={true} onOpenChange={vi.fn()} />);
+    await user.click(
+      screen.getByRole("button", { name: "resumes.uploadPdfOption" }),
+    );
+    await user.upload(
+      screen.getByLabelText(/resumes\.pdfFileLabel/),
+      new File(["%PDF-1.4"], "resume.pdf", { type: "application/pdf" }),
+    );
+
+    await user.type(screen.getByLabelText(/resumes\.titleLabel/), "My CV");
+    finishCheck(true);
+
+    await screen.findByText("resumes.selectedFile:resume.pdf");
+    expect(screen.getByLabelText(/resumes\.titleLabel/)).toHaveValue("My CV");
+  });
+
   /**
    * Reading the picked file can fail outright — it was moved, the volume was
    * unmounted, the browser refused. That rejection used to escape the change
