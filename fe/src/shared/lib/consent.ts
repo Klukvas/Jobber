@@ -23,7 +23,7 @@ export const CONSENT_RESET_EVENT = "jobber:cookie-consent-reset";
  * back and nothing loads until they answer it again. A *refusal* is not
  * re-asked — see `getStoredConsent`.
  */
-export const CONSENT_POLICY_VERSION = 2;
+export const CONSENT_POLICY_VERSION = 3;
 
 export type CookieConsent = "accepted" | "essential";
 

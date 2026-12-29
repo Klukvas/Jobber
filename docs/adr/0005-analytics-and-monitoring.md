@@ -77,7 +77,8 @@ when the visitor leaves those pages or withdraws consent. It writes no cookie an
 ## Consent
 
 `CONSENT_POLICY_VERSION` became 2. The banner used to say no analytics were in use, so an earlier
-acceptance was not informed; those visitors are asked again and refusals stand. Bump the version
+acceptance was not informed; those visitors are asked again and refusals stand. It became 3 when the banner and the policy started
+to name Metrilark. Bump the version
 again whenever the banner's description of what is collected changes, and keep
 `fe/src/pages/Privacy.tsx` in step.
 

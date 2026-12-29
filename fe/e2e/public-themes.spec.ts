@@ -28,7 +28,7 @@ const MIN_TARGET = 44;
 
 /** Copied from Caddyfile (Content-Security-Policy); update both together. No 'unsafe-inline' for scripts. */
 const PRODUCTION_CSP =
-  "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://nbg1.your-objectstorage.com https://o4511050131505152.ingest.de.sentry.io https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://eu.i.posthog.com; form-action 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
+  "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com https://in.metrilark.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://nbg1.your-objectstorage.com https://o4511050131505152.ingest.de.sentry.io https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://eu.i.posthog.com https://in.metrilark.com; form-action 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
 const payments =
   loadEnv("development", process.cwd(), "VITE_FEATURE_PAYMENTS").VITE_FEATURE_PAYMENTS === "true";
 

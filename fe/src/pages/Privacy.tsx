@@ -32,7 +32,7 @@ export default function Privacy() {
         </div>
         <h1 className={cn(PUBLIC_H1, "mb-8 text-foreground")}>Privacy Policy</h1>
         <p className="mb-4 text-sm text-muted-foreground">
-          Last updated: December 15, 2026
+          Last updated: December 29, 2026
         </p>
 
         <section className="mb-8">
@@ -87,7 +87,7 @@ export default function Privacy() {
             </li>
             <li>
               <strong>Browser usage data (only if you accept analytics cookies):</strong> the pages you
-              visit, whether you signed up, verified your email, started a checkout or bought a
+              visit, how long a public page was visible, whether you signed up, verified your email, started a checkout or bought a
               plan, your device and browser type, and your account ID once you sign in.
             </li>
             <li>
@@ -160,6 +160,15 @@ export default function Privacy() {
               use its session recording or automatic capture of what is on screen.
             </li>
             <li>
+              <strong>Metrilark</strong> — our own web analytics service. It loads only if you accept
+              analytics cookies, and only on our public pages, not inside your account. It receives
+              the public pages you visit, campaign and referral tags in their addresses, the site you
+              came from, how long a page was visible, and your browser, operating system and device
+              type, without your account ID. It sets no cookies and stores nothing on your device. To
+              count visitors, it turns your IP address and browser details into a code that changes
+              every day; it does not store the IP address itself.
+            </li>
+            <li>
               <strong>Sentry</strong> — error monitoring. When something breaks, an error report is
               sent to Sentry so we can fix it, whatever you chose in the cookie banner: it uses no
               cookies and is limited to the error report described above. If you accept analytics
@@ -176,7 +185,8 @@ export default function Privacy() {
             Addresses are cleaned before they reach Google Analytics, PostHog or Sentry: query
             parameters other than campaign tags, and private identifiers in paths, are removed. Your
             email address, name, contacts, job details, resumes and cover letters are not sent to
-            these three services.
+            these three services. Metrilark receives the addresses of public pages only, without
+            query parameters other than campaign and referral tags.
           </p>
         </section>
 
@@ -211,7 +221,8 @@ export default function Privacy() {
               <code>_ga_*</code>) and PostHog (<code>ph_*</code>) help us understand how the product
               is used so we can improve it. PostHog keeps the same identifier in your browser&apos;s
               local storage. If you choose &quot;Essential only&quot;, no analytics cookies are set
-              and no usage data is sent to Google Analytics or PostHog.
+              and no usage data is sent to Google Analytics, PostHog or Metrilark. Metrilark uses no
+              cookies, but it follows the same choice.
             </li>
           </ul>
           <p className="mt-3">
