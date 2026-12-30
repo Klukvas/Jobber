@@ -1,0 +1,16 @@
+[Unit]
+Description=Encrypted off-site PostgreSQL backup
+Wants=network-online.target
+After=network-online.target docker.service
+OnFailure=cursopus-db-backup-failure.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/cursopus-backup/backup.env
+RuntimeDirectory=cursopus-backup
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
+UMask=0077
+ExecStart=/opt/cursopus-backup/db-backup.sh --systemd
+TimeoutStartSec=1h
+TimeoutStopSec=90s

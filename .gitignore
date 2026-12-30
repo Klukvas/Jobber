@@ -61,6 +61,7 @@ temp/
 !docs/adr/0005-analytics-and-monitoring.md
 # QA regression plan and reports.
 !docs/qa/*.md
+!docs/ops/*.md
 
 # Terraform
 terraform/.terraform/
@@ -82,6 +83,7 @@ cors-config-fixed.json
 *.sh
 !scripts/release/*.sh
 !.github/scripts/*.sh
+!ops/backup/**/*.sh
 ext.zip
 
 # Playwright
