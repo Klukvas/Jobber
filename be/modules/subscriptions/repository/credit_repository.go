@@ -107,6 +107,7 @@ func (r *SubscriptionRepository) ReserveCreditAttempt(ctx context.Context, reque
 	if err != nil {
 		return "", err
 	}
+	before := allocated
 	allocated -= released
 	if request.MaxNanodollars > limit-allocated {
 		return "", model.ErrAIBudgetReached
@@ -175,7 +176,17 @@ func (r *SubscriptionRepository) ReserveCreditAttempt(ctx context.Context, reque
 	if _, err := tx.Exec(ctx, `UPDATE ai_provider_budget SET allocated_nanodollars=allocated_nanodollars+$1 WHERE provider='anthropic'`, request.MaxNanodollars); err != nil {
 		return "", err
 	}
-	return id, tx.Commit(ctx)
+	after := allocated + request.MaxNanodollars
+	crossings := budgetCrossings(before, after, limit)
+	if err := tx.Commit(ctx); err != nil {
+		return "", err
+	}
+	if r.budgetWarning != nil {
+		for _, percent := range crossings {
+			r.budgetWarning(percent, after, limit)
+		}
+	}
+	return id, nil
 }
 
 // DispatchCreditAttempt persists intent BEFORE the first byte can leave the app.

@@ -317,27 +317,14 @@ func (c *AnthropicClient) admitBudgetedMessage(ctx context.Context, params anthr
 		return nil, errors.Join(err, releaseErr, c.creditStore.AbortUnsentCreditAttempt(cleanup, id))
 	}
 	response, callErr := invoke(release)
-	// The source transaction must release its sole pool connection BEFORE any
-	// monetary settlement, block persistence or compensation needs PostgreSQL.
+	zeroCost := errors.Is(callErr, errNoGeneration)
+	// Release the source transaction's connection before settlement needs PostgreSQL.
 	callErr = errors.Join(callErr, release())
 	if response != nil {
 		slog.Info("AI provider response", "operation_id", op.Key, "kind", op.Kind, "stage", stage, "model", string(params.Model), "max_tokens", params.MaxTokens, "stop_reason", string(response.StopReason), "input_tokens", response.Usage.InputTokens, "output_tokens", response.Usage.OutputTokens, "response_bytes", len(extractTextFromResponse(response.Content)), "schema_version", 1)
 	}
-
-	if response != nil {
-		actual, usageErr := providerActualCost(params, response, reserve)
-		if usageErr != nil {
-			if errors.Is(usageErr, errProviderContract) {
-				block, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
-				blockErr := c.creditStore.BlockAIProvider(block, "response_contract")
-				cancel()
-				return nil, errors.Join(errProviderResponse, callErr, usageErr, blockErr)
-			}
-			return nil, errors.Join(errProviderResponse, callErr, usageErr)
-		}
-		settle, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
-		defer cancel()
-		if err := c.creditStore.SettleCreditAttempt(settle, id, actual); err != nil {
+	if response != nil || zeroCost {
+		if err := c.settleProviderOutcome(ctx, id, params, response, reserve); err != nil {
 			return nil, errors.Join(errProviderResponse, callErr, err)
 		}
 	}
@@ -348,6 +335,31 @@ func (c *AnthropicClient) admitBudgetedMessage(ctx context.Context, params anthr
 		return nil, errors.Join(errProviderResponse, subModel.ErrAIBudgetReached)
 	}
 	return response, nil
+}
+
+// A nil response is admitted here only for a proven zero-cost failure.
+// Non-streaming calls expose neither authoritative input counts nor how much
+// output was generated before a timeout or broken response. Estimating costs
+// without valid usage could breach the hard cap, so keep unknown reserves.
+func (c *AnthropicClient) settleProviderOutcome(ctx context.Context, id string, params anthropic.MessageNewParams, response *anthropic.Message, reserve int64) error {
+	cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+	defer cancel()
+	var actual int64
+	if response != nil {
+		var err error
+		actual, err = providerActualCost(params, response, reserve)
+		if errors.Is(err, errProviderContract) {
+			return errors.Join(err, c.creditStore.BlockAIProvider(cleanup, "response_contract"))
+		}
+		if err != nil {
+			return err
+		}
+	}
+	if err := c.creditStore.SettleCreditAttempt(cleanup, id, actual); err != nil {
+		slog.Error("AI provider settlement failed", "provider", "anthropic", "model", string(params.Model))
+		return err
+	}
+	return nil
 }
 
 func containsBudgetUnsupported(body []byte) bool {

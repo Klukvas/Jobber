@@ -305,7 +305,7 @@ func main() {
 	tagRepository := tagRepo.NewTagRepository(pgClient.Pool)
 	analyticsRepository := analyticsRepo.NewAnalyticsRepository(pgClient.Pool)
 	sharingRepository := sharingRepo.NewSharingRepository(pgClient.Pool)
-	subscriptionRepository := subRepo.NewSubscriptionRepository(pgClient.Pool)
+	subscriptionRepository := subRepo.NewSubscriptionRepository(pgClient.Pool).WithBudgetWarning(subService.BudgetWarningLogger(logger.Logger, sentryEnabled))
 	budgetConfigured := true
 	if err := subscriptionRepository.ConfigureAIBudget(ctx, cfg.AIProviderBudgetNanodollars); err != nil {
 		budgetConfigured = false

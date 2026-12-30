@@ -13,7 +13,8 @@ import (
 
 // SubscriptionRepository implements ports.SubscriptionRepository with PostgreSQL.
 type SubscriptionRepository struct {
-	pool PgxDB
+	pool          PgxDB
+	budgetWarning func(percent int, allocated, limit int64)
 }
 
 // NewSubscriptionRepository creates a new SubscriptionRepository.

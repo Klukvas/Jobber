@@ -1,8 +1,10 @@
 package handler
 
 import (
+	"context"
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/andreypavlenko/jobber/internal/platform/ai"
 	"github.com/andreypavlenko/jobber/internal/platform/auth"
@@ -59,7 +61,14 @@ func (h *AIHandler) Generate(c *gin.Context) {
 		return
 	}
 
-	result, err := h.aiService.Generate(c.Request.Context(), userID, coverLetterID, req.JobDescription)
+	ctx := c.Request.Context()
+	if ctx.Err() != nil {
+		return
+	}
+	// Let in-flight generation report usage even if the client disconnects.
+	work, cancel := context.WithTimeout(context.WithoutCancel(ctx), 60*time.Second)
+	defer cancel()
+	result, err := h.aiService.Generate(work, userID, coverLetterID, req.JobDescription)
 	if err != nil {
 		if httpPlatform.RespondAIError(c, err) {
 			return
