@@ -26,6 +26,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("gtag", () => {
@@ -60,5 +61,49 @@ describe("gtag", () => {
 
     const event = sentArguments().find(([, name]) => name === "begin_checkout");
     expect(event?.[2]).toMatchObject({ value: 24, transport_type: "beacon" });
+  });
+
+  it.each([
+    "/app",
+    "/app/",
+    "/app/jobs",
+    "/app/jobs/9f1c",
+    "/app/resume-builder/9f1c?search=Acme#notes",
+    "/APP/settings",
+  ])("reports %s as /app on a page view and an event", (path) => {
+    window.location.pathname = path.split(/[?#]/)[0] ?? path;
+    initGA4();
+
+    trackGA4PageView(path);
+    trackGA4Event("sign_up", {});
+
+    for (const name of ["page_view", "sign_up"]) {
+      const hit = sentArguments().find(([, sent]) => sent === name);
+      expect(hit?.[2]).toMatchObject({ page_location: `${origin}/app` });
+    }
+  });
+
+  it("starts on /app when the first load or the referrer is inside the app", () => {
+    window.location.href = `${origin}/app/jobs/9f1c?utm_source=mail`;
+    vi.spyOn(document, "referrer", "get").mockReturnValue(
+      `${origin}/app/cover-letters/9f1c`,
+    );
+
+    initGA4();
+
+    const config = sentArguments().find(([command]) => command === "config");
+    expect(config?.[2]).toMatchObject({
+      page_location: `${origin}/app?utm_source=mail`,
+      page_referrer: `${origin}/app`,
+    });
+  });
+
+  it("leaves a public page that only starts like the app alone", () => {
+    initGA4();
+
+    trackGA4PageView("/apply");
+
+    const view = sentArguments().find(([, name]) => name === "page_view");
+    expect(view?.[2]).toMatchObject({ page_location: `${origin}/apply` });
   });
 });

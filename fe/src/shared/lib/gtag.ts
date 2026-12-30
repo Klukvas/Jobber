@@ -11,6 +11,17 @@ declare global {
 /** Where gtag.js comes from; the only Google origin in the CSP's script-src. */
 const GA_SCRIPT_ORIGIN = "https://www.googletagmanager.com";
 
+/** A signed-in path in a cleaned address, with or without an origin before it. */
+const APP_PATH = /^((?:https?:\/\/[^/?]+)?)\/app(?=[/?]|$)[^?]*/i;
+
+/**
+ * The address as GA4 may see it. On top of `cleanUrl`, everything behind sign-in
+ * is one page, `/app`: GA4 counts that the product was used, not which part.
+ */
+function ga4Url(raw: string): string {
+  return cleanUrl(raw).replace(APP_PATH, "$1/app");
+}
+
 export function initGA4() {
   const measurementId = import.meta.env.VITE_GA4_MEASUREMENT_ID;
   const enabled = import.meta.env.VITE_FEATURE_GA4 === "true";
@@ -28,8 +39,8 @@ export function initGA4() {
     send_page_view: false, // we handle it manually via router
     // gtag reads the address bar and the referrer on its own unless told
     // otherwise, and a reset link's address holds an email and a one-time code.
-    page_location: cleanUrl(window.location.href),
-    page_referrer: cleanUrl(document.referrer),
+    page_location: ga4Url(window.location.href),
+    page_referrer: ga4Url(document.referrer),
     page_title: document.title,
     allow_google_signals: false,
     allow_ad_personalization_signals: false,
@@ -47,7 +58,7 @@ export function initGA4() {
 /** The page as every hit reports it; see the note in `initGA4`. */
 function currentPage(path: string) {
   return {
-    page_location: cleanUrl(`${window.location.origin}${path}`),
+    page_location: ga4Url(`${window.location.origin}${path}`),
     page_title: document.title,
   };
 }
