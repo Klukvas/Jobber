@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -259,7 +260,10 @@ func (f *stagedCreditFixture) assertAccounting(t *testing.T, kind string, tc sta
 		require.Equal(t, finished, attempt.operation)
 		require.True(t, attempt.dispatched)
 		require.Positive(t, attempt.reservedNanodollars, "provider liability is retained independently from the user's charge")
-		if attempt.settled {
+		// The fixture's HTTP 529 rules out generation only for the rejected stage.
+		if tc.failStage > 0 && attempt.stage == fmt.Sprintf(":%d", tc.failStage) {
+			require.Zero(t, attempt.actualNanodollars)
+		} else if attempt.settled {
 			require.Positive(t, attempt.actualNanodollars, "settled provider cost survives refunds")
 		}
 	}
@@ -273,7 +277,7 @@ func (f *stagedCreditFixture) assertAccounting(t *testing.T, kind string, tc sta
 	if !tc.insufficient && tc.refunded {
 		require.Empty(t, f.ledger.reserved)
 	}
-	if tc.calls == 2 && tc.failStage == 0 {
+	if tc.calls == 2 || tc.failStage > 0 {
 		for _, attempt := range f.ledger.attempts {
 			require.True(t, attempt.settled)
 		}
