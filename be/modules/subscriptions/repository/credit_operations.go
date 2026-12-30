@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/andreypavlenko/jobber/internal/platform/ai"
 	"github.com/andreypavlenko/jobber/modules/subscriptions/model"
@@ -106,15 +107,34 @@ func ContextCreditReservation(ctx context.Context, tx pgx.Tx, user, receipt stri
 // recoverUndispatchedCredits runs with the provider row and this user's quota
 // lock held. Expiry is safe only for reserved attempts: Dispatch's CAS fences any
 // late sender. Unknown/dispatched liability is deliberately excluded forever.
-func recoverUndispatchedCredits(ctx context.Context, tx pgx.Tx, user string) (int64, error) {
-	var released int64
-	err := tx.QueryRow(ctx, `WITH expired AS(UPDATE ai_credit_attempts a SET state='released' FROM ai_credit_operations o WHERE a.operation_id=o.id AND o.user_id=$1 AND a.state='reserved' AND a.created_at<now()-interval '5 minutes' RETURNING a.reserved_nanodollars) SELECT COALESCE(sum(reserved_nanodollars),0)::bigint FROM expired`, user).Scan(&released)
+func recoverUndispatchedCredits(ctx context.Context, tx pgx.Tx, user string, now time.Time) (int64, error) {
+	rows, err := tx.Query(ctx, `WITH expired AS (
+		UPDATE ai_credit_attempts a SET state='released' FROM ai_credit_operations o
+		WHERE a.operation_id=o.id AND o.user_id=$1 AND a.state='reserved' AND a.created_at<$2
+		RETURNING a.provider,a.created_at,a.reserved_nanodollars
+	)
+	SELECT provider,date_trunc('month',created_at AT TIME ZONE 'UTC')::date,
+		sum(reserved_nanodollars)::bigint FROM expired GROUP BY 1,2`, user, now.Add(-5*time.Minute))
 	if err != nil {
 		return 0, err
 	}
-	if released > 0 {
-		if _, err := tx.Exec(ctx, `UPDATE ai_provider_budget SET allocated_nanodollars=allocated_nanodollars-$1 WHERE provider='anthropic'`, released); err != nil {
+	type refund struct {
+		Provider string
+		Month    time.Time
+		Amount   int64
+	}
+	refunds, err := pgx.CollectRows(rows, pgx.RowToStructByPos[refund])
+	if err != nil {
+		return 0, err
+	}
+	// Only releases from this month can increase headroom for a replacement.
+	var released int64
+	for _, f := range refunds {
+		if err := adjustBudget(ctx, tx, f.Provider, f.Month, -f.Amount); err != nil {
 			return 0, err
+		}
+		if f.Provider == "anthropic" && f.Month.Equal(budgetMonth(now)) {
+			released = f.Amount
 		}
 	}
 	_, err = tx.Exec(ctx, `UPDATE ai_credit_operations o SET state='released',charge_state='released',charge_reason='expired_unsent',charge_finished_at=now() WHERE user_id=$1 AND state='reserved' AND created_at<now()-interval '5 minutes' AND NOT EXISTS(SELECT 1 FROM ai_credit_attempts a WHERE a.operation_id=o.id AND a.state<>'released')`, user)
@@ -124,6 +144,7 @@ func recoverUndispatchedCredits(ctx context.Context, tx pgx.Tx, user string) (in
 	_, err = tx.Exec(ctx, `UPDATE ai_credit_operations SET charge_state='released',charge_reason='result_timeout',charge_finished_at=now() WHERE user_id=$1 AND charge_state='reserved' AND created_at<now()-interval '5 minutes'`, user)
 	return released, err
 }
+
 func (r *SubscriptionRepository) CreditOperationDispatched(ctx context.Context, user, key string) (bool, error) {
 	var dispatched bool
 	err := r.pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM ai_credit_attempts a JOIN ai_credit_operations o ON o.id=a.operation_id WHERE o.user_id=$1 AND o.operation_key=$2 AND a.state IN ('dispatched','settled'))`, user, key).Scan(&dispatched)
@@ -143,15 +164,16 @@ func (r *SubscriptionRepository) AbortUnsentCreditAttempt(ctx context.Context, i
 		return err
 	}
 	var reserved int64
-	var operation string
-	err = tx.QueryRow(ctx, `UPDATE ai_credit_attempts SET state='released' WHERE id=$1 AND state='dispatched' AND actual_nanodollars IS NULL RETURNING reserved_nanodollars,operation_id::text`, id).Scan(&reserved, &operation)
+	var operation, provider string
+	var created time.Time
+	err = tx.QueryRow(ctx, `UPDATE ai_credit_attempts SET state='released' WHERE id=$1 AND state='dispatched' AND actual_nanodollars IS NULL RETURNING reserved_nanodollars,operation_id::text,provider,created_at`, id).Scan(&reserved, &operation, &provider, &created)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return model.ErrAIOperationConflict
 	}
 	if err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `UPDATE ai_provider_budget SET allocated_nanodollars=allocated_nanodollars-$1 WHERE provider='anthropic'`, reserved); err != nil {
+	if err := adjustBudget(ctx, tx, provider, budgetMonth(created), -reserved); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `UPDATE ai_credit_operations SET state='released',charge_state='released',charge_reason='not_dispatched',charge_finished_at=now() WHERE id=$1 AND NOT EXISTS(SELECT 1 FROM ai_credit_attempts WHERE operation_id=$1 AND state<>'released')`, operation); err != nil {

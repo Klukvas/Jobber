@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/andreypavlenko/jobber/modules/subscriptions/model"
 	"github.com/google/uuid"
@@ -48,7 +49,11 @@ func (r *SubscriptionRepository) CreditBalance(ctx context.Context, user string)
 	if err := lockAIQuota(ctx, tx, user); err != nil {
 		return model.CreditBalance{}, err
 	}
-	if _, err := recoverUndispatchedCredits(ctx, tx, user); err != nil {
+	now, err := r.budgetTime(ctx, tx)
+	if err != nil {
+		return model.CreditBalance{}, err
+	}
+	if _, err := recoverUndispatchedCredits(ctx, tx, user, now); err != nil {
 		return model.CreditBalance{}, err
 	}
 	if err := ensureFreeCredits(ctx, tx, user); err != nil {
@@ -70,17 +75,14 @@ func (r *SubscriptionRepository) CreditBalance(ctx context.Context, user string)
 	return balance, tx.Commit(ctx)
 }
 
-func lockCreditBudget(ctx context.Context, tx pgx.Tx) (int64, int64, error) {
-	var limit, allocated int64
+func lockCreditBudget(ctx context.Context, tx pgx.Tx) (int64, bool, error) {
+	var limit int64
 	var blocked bool
-	err := tx.QueryRow(ctx, `SELECT limit_nanodollars,allocated_nanodollars,blocked FROM ai_provider_budget WHERE provider='anthropic' FOR UPDATE`).Scan(&limit, &allocated, &blocked)
+	err := tx.QueryRow(ctx, `SELECT limit_nanodollars,blocked FROM ai_provider_budget WHERE provider='anthropic' FOR UPDATE`).Scan(&limit, &blocked)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return 0, 0, model.ErrAIBudgetReached
+		return 0, false, model.ErrAIBudgetReached
 	}
-	if blocked {
-		limit = 0
-	}
-	return limit, allocated, err
+	return limit, blocked, err
 }
 
 // ReserveCreditAttempt atomically acquires both the weighted user allowance and
@@ -96,19 +98,30 @@ func (r *SubscriptionRepository) ReserveCreditAttempt(ctx context.Context, reque
 		return "", err
 	}
 	defer tx.Rollback(ctx)
-	limit, allocated, err := lockCreditBudget(ctx, tx)
+	limit, blocked, err := lockCreditBudget(ctx, tx)
 	if err != nil {
 		return "", err
 	}
 	if err := lockAIQuota(ctx, tx, op.UserID); err != nil {
 		return "", err
 	}
-	released, err := recoverUndispatchedCredits(ctx, tx, op.UserID)
+	if blocked || limit == 0 {
+		return "", model.ErrAIBudgetReached
+	}
+	now, err := r.budgetTime(ctx, tx)
 	if err != nil {
 		return "", err
 	}
-	before := allocated
-	allocated -= released
+	month := budgetMonth(now)
+	before, err := openBudgetMonth(ctx, tx, month)
+	if err != nil {
+		return "", err
+	}
+	released, err := recoverUndispatchedCredits(ctx, tx, op.UserID, now)
+	if err != nil {
+		return "", err
+	}
+	allocated := before - released
 	if request.MaxNanodollars > limit-allocated {
 		return "", model.ErrAIBudgetReached
 	}
@@ -166,14 +179,14 @@ func (r *SubscriptionRepository) ReserveCreditAttempt(ctx context.Context, reque
 		return "", model.ErrAIBudgetReached
 	}
 	id := uuid.NewString()
-	tag, err := tx.Exec(ctx, `INSERT INTO ai_credit_attempts(id,operation_id,stage,model,provider,reserved_nanodollars,state) VALUES($1,$2,$3,$4,'anthropic',$5,'reserved') ON CONFLICT(operation_id,stage) DO NOTHING`, id, operationID, request.Stage, request.Model, request.MaxNanodollars)
+	tag, err := tx.Exec(ctx, `INSERT INTO ai_credit_attempts(id,operation_id,stage,model,provider,reserved_nanodollars,state,created_at) VALUES($1,$2,$3,$4,'anthropic',$5,'reserved',$6) ON CONFLICT(operation_id,stage) DO NOTHING`, id, operationID, request.Stage, request.Model, request.MaxNanodollars, now)
 	if err != nil {
 		return "", err
 	}
 	if tag.RowsAffected() != 1 {
 		return "", model.ErrAIOperationConflict
 	}
-	if _, err := tx.Exec(ctx, `UPDATE ai_provider_budget SET allocated_nanodollars=allocated_nanodollars+$1 WHERE provider='anthropic'`, request.MaxNanodollars); err != nil {
+	if err := adjustBudget(ctx, tx, "anthropic", month, request.MaxNanodollars); err != nil {
 		return "", err
 	}
 	after := allocated + request.MaxNanodollars
@@ -183,7 +196,7 @@ func (r *SubscriptionRepository) ReserveCreditAttempt(ctx context.Context, reque
 	}
 	if r.budgetWarning != nil {
 		for _, percent := range crossings {
-			r.budgetWarning(percent, after, limit)
+			r.budgetWarning(month.Format("2006-01"), percent, after, limit)
 		}
 	}
 	return id, nil
@@ -196,23 +209,25 @@ func (r *SubscriptionRepository) DispatchCreditAttempt(ctx context.Context, id s
 		return err
 	}
 	defer tx.Rollback(ctx)
-	limit, allocated, err := lockCreditBudget(ctx, tx)
+	limit, blocked, err := lockCreditBudget(ctx, tx)
 	if err != nil {
 		return err
 	}
-	if limit < allocated {
-		return model.ErrAIBudgetReached
-	}
-	var blocked bool
-	if err := tx.QueryRow(ctx, `SELECT blocked FROM ai_provider_budget WHERE provider='anthropic'`).Scan(&blocked); err != nil {
-		return err
-	}
-	if blocked {
+	if blocked || limit == 0 {
 		return model.ErrAIBudgetReached
 	}
 	var owner string
-	if err := tx.QueryRow(ctx, `SELECT o.user_id::text FROM ai_credit_operations o JOIN ai_credit_attempts a ON a.operation_id=o.id WHERE a.id=$1`, id).Scan(&owner); err != nil {
+	var allocated *int64
+	err = tx.QueryRow(ctx, `SELECT o.user_id::text, m.allocated_nanodollars
+		FROM ai_credit_attempts a JOIN ai_credit_operations o ON o.id=a.operation_id
+		LEFT JOIN ai_provider_budget_months m ON m.provider=a.provider
+			AND m.month=date_trunc('month', a.created_at AT TIME ZONE 'UTC')::date
+		WHERE a.id=$1 AND a.provider='anthropic'`, id).Scan(&owner, &allocated)
+	if err != nil {
 		return err
+	}
+	if allocated == nil || *allocated > limit {
+		return model.ErrAIBudgetReached
 	}
 	if err := lockAIQuota(ctx, tx, owner); err != nil {
 		return err
@@ -250,9 +265,10 @@ func (r *SubscriptionRepository) SettleCreditAttempt(ctx context.Context, id str
 		return err
 	}
 	var reserved int64
-	var operation, state string
+	var operation, state, provider string
+	var created time.Time
 	var previous *int64
-	err = tx.QueryRow(ctx, `SELECT reserved_nanodollars,operation_id::text,state,actual_nanodollars FROM ai_credit_attempts WHERE id=$1 FOR UPDATE`, id).Scan(&reserved, &operation, &state, &previous)
+	err = tx.QueryRow(ctx, `SELECT reserved_nanodollars,operation_id::text,state,actual_nanodollars,provider,created_at FROM ai_credit_attempts WHERE id=$1 FOR UPDATE`, id).Scan(&reserved, &operation, &state, &previous, &provider, &created)
 	if err != nil {
 		return err
 	}
@@ -265,7 +281,7 @@ func (r *SubscriptionRepository) SettleCreditAttempt(ctx context.Context, id str
 	if state != "dispatched" || actual > reserved {
 		return model.ErrAIBudgetReached
 	}
-	if _, err := tx.Exec(ctx, `UPDATE ai_provider_budget SET allocated_nanodollars=allocated_nanodollars-$1 WHERE provider='anthropic'`, reserved-actual); err != nil {
+	if err := adjustBudget(ctx, tx, provider, budgetMonth(created), actual-reserved); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `UPDATE ai_credit_attempts SET state='settled',actual_nanodollars=$2,settled_at=now() WHERE id=$1`, id, actual); err != nil {
@@ -277,8 +293,8 @@ func (r *SubscriptionRepository) SettleCreditAttempt(ctx context.Context, id str
 	return tx.Commit(ctx)
 }
 
-// ReleaseCreditAttempt is legal only before dispatch. There is intentionally no
-// time-based cleanup: timeouts and crashes do not prove that a provider was free.
+// ReleaseCreditAttempt is legal only before dispatch. A transport timeout
+// cannot prove that the provider was free.
 func (r *SubscriptionRepository) ReleaseCreditAttempt(ctx context.Context, id string) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -296,15 +312,16 @@ func (r *SubscriptionRepository) ReleaseCreditAttempt(ctx context.Context, id st
 	if err := lockAIQuota(ctx, tx, owner); err != nil {
 		return err
 	}
-	var operation string
-	err = tx.QueryRow(ctx, `UPDATE ai_credit_attempts SET state='released' WHERE id=$1 AND state='reserved' RETURNING reserved_nanodollars,operation_id::text`, id).Scan(&reserved, &operation)
+	var operation, provider string
+	var created time.Time
+	err = tx.QueryRow(ctx, `UPDATE ai_credit_attempts SET state='released' WHERE id=$1 AND state='reserved' RETURNING reserved_nanodollars,operation_id::text,provider,created_at`, id).Scan(&reserved, &operation, &provider, &created)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return model.ErrAIOperationConflict
 	}
 	if err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `UPDATE ai_provider_budget SET allocated_nanodollars=allocated_nanodollars-$1 WHERE provider='anthropic'`, reserved); err != nil {
+	if err := adjustBudget(ctx, tx, provider, budgetMonth(created), -reserved); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `UPDATE ai_credit_operations SET state='released',charge_state='released',charge_reason='not_dispatched',charge_finished_at=now() WHERE id=$1 AND NOT EXISTS(SELECT 1 FROM ai_credit_attempts WHERE operation_id=$1 AND state IN ('reserved','dispatched','settled'))`, operation); err != nil {

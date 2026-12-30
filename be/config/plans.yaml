@@ -24,6 +24,6 @@ enterprise:
   max_resume_builders: -1
   max_cover_letters: -1
 
-# User-approved finite lifetime application liability, never replenished by restart.
+# Proposed global provider budget of $10 per UTC calendar month.
 ai_budget:
-  global_lifetime_nanodollars: 10000000000
+  global_monthly_nanodollars: 10000000000
