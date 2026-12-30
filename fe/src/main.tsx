@@ -9,7 +9,7 @@ import "./index.css";
 
 captureFirstTouch();
 initSentry();
-// GA4/PostHog start only after the user opts in via the cookie banner
+// GA4/PostHog/Metrilark start only after the user opts in via the cookie banner
 // (consent.ts) — returning visitors who accepted get them right away.
 initAnalyticsIfConsented();
 

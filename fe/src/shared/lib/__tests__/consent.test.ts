@@ -5,6 +5,10 @@ const gtagMock = vi.hoisted(() => ({
   setGA4Disabled: vi.fn(),
   trackGA4PageView: vi.fn(),
 }));
+const metrilarkMock = vi.hoisted(() => ({
+  startMetrilark: vi.fn(),
+  stopMetrilark: vi.fn(),
+}));
 const posthogLibMock = vi.hoisted(() => ({
   initPostHog: vi.fn(),
   restorePostHogUser: vi.fn(),
@@ -20,6 +24,7 @@ const posthogClientMock = vi.hoisted(() => ({
 }));
 
 vi.mock("../gtag", () => gtagMock);
+vi.mock("../metrilark", () => metrilarkMock);
 vi.mock("../posthog", () => posthogLibMock);
 vi.mock("posthog-js", () => ({ default: posthogClientMock }));
 
@@ -227,6 +232,36 @@ describe("applyConsent(essential) and resetConsent", () => {
     expect(document.cookie).not.toContain("_ga=");
     expect(document.cookie).not.toContain("_ga_ABC123=");
     expect(document.cookie).toContain("other=keep");
+  });
+});
+
+describe("Metrilark", () => {
+  it("starts with the other trackers and stops on withdrawal", async () => {
+    const { applyConsent, resetConsent } = await freshConsent();
+
+    applyConsent("essential");
+    expect(metrilarkMock.startMetrilark).not.toHaveBeenCalled();
+
+    applyConsent("accepted");
+    expect(metrilarkMock.startMetrilark).toHaveBeenCalledOnce();
+
+    metrilarkMock.stopMetrilark.mockClear();
+    resetConsent();
+    expect(metrilarkMock.stopMetrilark).toHaveBeenCalledOnce();
+  });
+
+  it("counts as configured analytics only when its id is set", async () => {
+    const { isAnalyticsConfigured } = await freshConsent();
+    vi.stubEnv("VITE_FEATURE_GA4", "false");
+    vi.stubEnv("VITE_FEATURE_POSTHOG", "false");
+    try {
+      vi.stubEnv("VITE_METRILARK_PROJECT_ID", "");
+      expect(isAnalyticsConfigured()).toBe(false);
+      vi.stubEnv("VITE_METRILARK_PROJECT_ID", "mlk_prod_pk_test");
+      expect(isAnalyticsConfigured()).toBe(true);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 

@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { cleanUrl } from "./analyticsUrl";
 import { trackPageView } from "./posthog";
 import { trackGA4PageView } from "./gtag";
+import { trackMetrilarkPageView } from "./metrilark";
 
 export function usePageTracking() {
   const location = useLocation();
@@ -16,5 +17,6 @@ export function usePageTracking() {
     lastUrl.current = url;
     trackPageView(url);
     trackGA4PageView(url);
+    trackMetrilarkPageView();
   }, [location]);
 }

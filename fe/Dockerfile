@@ -24,6 +24,7 @@ ARG VITE_SENTRY_RELEASE=
 ARG VITE_GA4_MEASUREMENT_ID=
 ARG VITE_POSTHOG_KEY=
 ARG VITE_POSTHOG_HOST=
+ARG VITE_METRILARK_PROJECT_ID=
 # Toggle prerender (default on). Pass --build-arg PRERENDER=false to skip.
 # fe/nginx/default.conf has no SPA shell fallback for marketing routes.
 # PRERENDER=false serves 404 for /pricing, /blog, /features/* and /docs/mcp.

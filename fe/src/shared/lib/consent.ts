@@ -1,5 +1,6 @@
 import posthog from "posthog-js";
 import { initGA4, setGA4Disabled, trackGA4PageView } from "./gtag";
+import { startMetrilark, stopMetrilark } from "./metrilark";
 import { initPostHog, restorePostHogUser, trackPageView } from "./posthog";
 
 const STORAGE_KEY = "cookie-consent";
@@ -22,7 +23,7 @@ export const CONSENT_RESET_EVENT = "jobber:cookie-consent-reset";
  * back and nothing loads until they answer it again. A *refusal* is not
  * re-asked — see `getStoredConsent`.
  */
-export const CONSENT_POLICY_VERSION = 2;
+export const CONSENT_POLICY_VERSION = 3;
 
 export type CookieConsent = "accepted" | "essential";
 
@@ -32,8 +33,8 @@ let entryPageviewTracked = false;
 /**
  * Whether this build can load any analytics at all.
  *
- * Both trackers are opt-in per environment and are usually unconfigured, in
- * which case accepting cookies loads nothing. The consent copy has to say so:
+ * Every tracker is opt-in per environment and may be unconfigured, in which
+ * case accepting cookies loads nothing. The consent copy has to say so:
  * describing collection that cannot happen overstates what we do.
  */
 export function isAnalyticsConfigured(): boolean {
@@ -43,7 +44,8 @@ export function isAnalyticsConfigured(): boolean {
   const posthogConfigured =
     import.meta.env.VITE_FEATURE_POSTHOG === "true" &&
     !!import.meta.env.VITE_POSTHOG_KEY;
-  return ga4 || posthogConfigured;
+  const metrilark = !!import.meta.env.VITE_METRILARK_PROJECT_ID;
+  return ga4 || posthogConfigured || metrilark;
 }
 
 interface StoredDecision {
@@ -105,7 +107,7 @@ export function getStoredConsent(): CookieConsent | null {
   return decision.version === CONSENT_POLICY_VERSION ? "accepted" : null;
 }
 
-// Analytics (GA4, PostHog) load ONLY after explicit opt-in — the site must be
+// Analytics (GA4, PostHog, Metrilark) load ONLY after explicit opt-in — the site must be
 // fully usable without tracking cookies. Essential cookies (authentication) are
 // not gated: the service cannot function without them. Checkout happens on the
 // Creem hosted checkout, which sets its own cookies on its own domain.
@@ -205,6 +207,7 @@ function startAnalytics(): void {
     initGA4();
     initPostHog();
   }
+  startMetrilark();
 
   // Give PostHog its storage back before opting in — a client left with
   // persistence disabled would forget the visitor on every page load.
@@ -417,6 +420,7 @@ function stopAnalytics(): void {
   // An already-loaded gtag.js keeps sending router pageviews (and re-setting
   // the _ga cookies we just expired) unless Google's kill switch is set.
   setGA4Disabled(true);
+  stopMetrilark();
 
   if (posthog.__loaded) {
     // Order matters, and it is the opposite of what it looks like. reset()

@@ -46,6 +46,18 @@ describe("Privacy", () => {
     expect(container.textContent).not.toContain("delete your account and all associated data at any time from");
     expect(screen.getByRole("link", { name: "Creem's Privacy Policy" })).toHaveAttribute("href", "https://www.creem.io/privacy");
   });
+  it("says what Metrilark receives, where it runs and that it sets no cookies", () => {
+    const { container } = render(<Privacy />);
+    const text = container.textContent?.replace(/\s+/g, " ");
+    expect(text).toContain("Metrilark — our own web analytics service.");
+    expect(text).toContain("only on our public pages, not inside your account");
+    expect(text).toContain("your browser, operating system and device type");
+    expect(text).toContain("It sets no cookies and stores nothing on your device.");
+    expect(text).toContain("no usage data is sent to Google Analytics, PostHog or Metrilark");
+    expect(text).toContain("The data and its backups are stored in Germany.");
+    expect(text).toContain("page views for up to 13 months and aggregated statistics for up to 25 months");
+    expect(text).toContain("encrypted backups for up to 35 days");
+  });
   it("renders without crash and shows heading", () => {
     render(<Privacy />);
     expect(screen.getByText("Privacy Policy")).toBeInTheDocument();

@@ -481,6 +481,7 @@ jobs:
             VITE_FEATURE_POSTHOG=${{ vars.VITE_FEATURE_POSTHOG == 'true' && 'true' || 'false' }}
             VITE_POSTHOG_KEY=${{ vars.VITE_POSTHOG_KEY || '' }}
             VITE_POSTHOG_HOST=${{ vars.VITE_POSTHOG_HOST || '' }}
+            VITE_METRILARK_PROJECT_ID=${{ vars.VITE_METRILARK_PROJECT_ID || '' }}
             VITE_FEATURE_PAYMENTS=${{ env.VITE_FEATURE_PAYMENTS }}
             VITE_FEATURE_EMAIL_NOTIFICATIONS=${{ secrets.VITE_FEATURE_EMAIL_NOTIFICATIONS || 'true' }}
             GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }}
@@ -702,6 +703,7 @@ jobs:
 #
 #   VITE_FEATURE_PAYMENTS, VITE_FEATURE_SENTRY, VITE_FEATURE_GA4, VITE_FEATURE_POSTHOG
 #   VITE_SENTRY_DSN, VITE_GA4_MEASUREMENT_ID, VITE_POSTHOG_KEY, VITE_POSTHOG_HOST
+#   VITE_METRILARK_PROJECT_ID (empty: the script is not loaded)
 #
 # Application/runtime secrets (JWT, DB, S3, Resend, Anthropic, Creem, …) are NOT
 # needed here: they live only in ~/jobber/.env on the server, which this
