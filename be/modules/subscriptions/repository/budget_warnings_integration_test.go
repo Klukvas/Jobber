@@ -5,6 +5,7 @@ package repository
 import (
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/andreypavlenko/jobber/modules/subscriptions/model"
 	"github.com/google/uuid"
@@ -23,9 +24,12 @@ func TestIntegrationBudgetWarningsAfterCommitAndRearm(t *testing.T) {
 	repo, pool, owner := newCreditFixture(t)
 	ctx := t.Context()
 	var seen []int
-	report := func(percent int, allocated, limit int64) {
+	now := yearEnd.Add(-time.Hour)
+	setBudgetTime(repo, now)
+	report := func(month string, percent int, allocated, limit int64) {
+		require.Equal(t, now.Format("2006-01"), month)
 		require.EqualValues(t, 100, limit)
-		require.Equal(t, allocated, globalAllocation(t, pool), "callback must see committed liability")
+		require.Equal(t, allocated, monthlyAllocation(t, pool, now), "callback must see committed liability")
 		seen = append(seen, percent)
 	}
 	repo = repo.WithBudgetWarning(report)
@@ -41,6 +45,7 @@ func TestIntegrationBudgetWarningsAfterCommitAndRearm(t *testing.T) {
 	first := reserve(80)
 	require.Equal(t, []int{50, 80}, seen)
 	repo = NewSubscriptionRepository(pool).WithBudgetWarning(report)
+	setBudgetTime(repo, now)
 	require.NoError(t, repo.ConfigureAIBudget(ctx, 100))
 	reserve(1)
 	require.Equal(t, []int{50, 80}, seen)
@@ -50,17 +55,21 @@ func TestIntegrationBudgetWarningsAfterCommitAndRearm(t *testing.T) {
 	require.Equal(t, []int{50, 80, 80}, seen)
 	require.NoError(t, repo.ReleaseCreditAttempt(ctx, second))
 	// Expiry and replacement happen in one transaction. No committed dip below 50%.
-	_, err := pool.Exec(ctx, `UPDATE ai_credit_attempts SET created_at=now()-interval '6 minutes' WHERE state='reserved'`)
-	require.NoError(t, err)
+	now = now.Add(6 * time.Minute)
+	setBudgetTime(repo, now)
 	reserve(31)
 	require.Equal(t, []int{50, 80, 80, 80}, seen)
+	now = yearEnd.Add(time.Second)
+	setBudgetTime(repo, now)
+	reserve(80)
+	require.Equal(t, []int{50, 80, 80, 80, 50, 80}, seen)
 }
 
 func TestIntegrationBudgetWarningsIgnoreUncommittedCrossings(t *testing.T) {
 	repo, pool, owner := newCreditFixture(t)
 	ctx := t.Context()
 	var seen []int
-	repo = repo.WithBudgetWarning(func(percent int, _, _ int64) { seen = append(seen, percent) })
+	repo = repo.WithBudgetWarning(func(_ string, percent int, _, _ int64) { seen = append(seen, percent) })
 	require.NoError(t, repo.ConfigureAIBudget(ctx, 100))
 	a := creditAttempt(owner, uuid.NewString(), "generate", 1)
 	a.MaxNanodollars = 101
@@ -85,25 +94,47 @@ func TestIntegrationBudgetWarningsConcurrentRepositories(t *testing.T) {
 	second, err := pgxpool.NewWithConfig(ctx, pool.Config())
 	require.NoError(t, err)
 	t.Cleanup(second.Close)
-	var mu sync.Mutex
-	var seen []int
-	report := func(percent int, _, _ int64) {
-		mu.Lock()
-		defer mu.Unlock()
-		seen = append(seen, percent)
+	owners := []string{owner}
+	for range 19 {
+		user := uuid.NewString()
+		seedUser(t, pool, user)
+		owners = append(owners, user)
 	}
-	repos := []*SubscriptionRepository{repo.WithBudgetWarning(report), NewSubscriptionRepository(second).WithBudgetWarning(report)}
-	errs := make(chan error, 10)
-	for i := range 10 {
-		go func() {
-			a := creditAttempt(owner, uuid.NewString(), "generate", 1)
-			a.MaxNanodollars = 10
-			_, err := repos[i%2].ReserveCreditAttempt(ctx, a)
-			errs <- err
-		}()
+	for i, now := range []time.Time{yearEnd, yearEnd.Add(time.Second)} {
+		var mu sync.Mutex
+		var seen []int
+		report := func(month string, percent int, _, _ int64) {
+			mu.Lock()
+			defer mu.Unlock()
+			if month != now.Format("2006-01") {
+				t.Errorf("unexpected budget month %s", month)
+			}
+			seen = append(seen, percent)
+		}
+		repos := []*SubscriptionRepository{repo.WithBudgetWarning(report), NewSubscriptionRepository(second).WithBudgetWarning(report)}
+		for _, r := range repos {
+			setBudgetTime(r, now)
+		}
+		errs := make(chan error, len(owners))
+		for j, user := range owners {
+			go func() {
+				a := creditAttempt(user, uuid.NewString(), "generate", 1)
+				a.MaxNanodollars = 10
+				_, err := repos[j%2].ReserveCreditAttempt(ctx, a)
+				errs <- err
+			}()
+		}
+		var admitted int
+		for range owners {
+			if err := <-errs; err == nil {
+				admitted++
+			} else {
+				require.ErrorIs(t, err, model.ErrAIBudgetReached)
+			}
+		}
+		require.Equal(t, 10, admitted)
+		require.EqualValues(t, 100, monthlyAllocation(t, pool, now))
+		require.EqualValues(t, (i+1)*100, globalAllocation(t, pool))
+		require.ElementsMatch(t, []int{50, 80}, seen)
 	}
-	for range 10 {
-		require.NoError(t, <-errs)
-	}
-	require.ElementsMatch(t, []int{50, 80}, seen)
 }

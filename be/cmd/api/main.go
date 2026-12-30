@@ -307,7 +307,7 @@ func main() {
 	sharingRepository := sharingRepo.NewSharingRepository(pgClient.Pool)
 	subscriptionRepository := subRepo.NewSubscriptionRepository(pgClient.Pool).WithBudgetWarning(subService.BudgetWarningLogger(logger.Logger, sentryEnabled))
 	budgetConfigured := true
-	if err := subscriptionRepository.ConfigureAIBudget(ctx, cfg.AIProviderBudgetNanodollars); err != nil {
+	if err := subscriptionRepository.ConfigureAIBudget(ctx, cfg.AIProviderMonthlyBudgetNanodollars); err != nil {
 		budgetConfigured = false
 		logger.Warn("AI budget unavailable; provider calls fail closed", zap.Error(err))
 	}

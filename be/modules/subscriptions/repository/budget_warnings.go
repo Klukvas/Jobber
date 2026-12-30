@@ -2,7 +2,7 @@ package repository
 
 // WithBudgetWarning returns a repository that reports committed increases in
 // allocated liability. The provider row lock serializes crossings across replicas.
-func (r SubscriptionRepository) WithBudgetWarning(report func(percent int, allocated, limit int64)) *SubscriptionRepository {
+func (r SubscriptionRepository) WithBudgetWarning(report func(month string, percent int, allocated, limit int64)) *SubscriptionRepository {
 	r.budgetWarning = report
 	return &r
 }
