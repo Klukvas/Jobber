@@ -292,13 +292,17 @@ func TestInterviewProviderOutcomeAfterDispatch(t *testing.T) {
 			parent := InterviewCreditContext(t.Context(), "owner", "receipt", "plan", "first")
 			ctx, cancel := context.WithTimeout(parent, 3*time.Second)
 			defer cancel()
+			reject := make(chan struct{})
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if tc.cancelAfterWrite {
-					<-ctx.Done()
+				// An early response can seal the body before net/http's final EOF
+				// check, preventing the successful write callback this test requires.
+				select {
+				case <-ctx.Done():
 					return
+				case <-reject:
+					w.WriteHeader(429)
+					_, _ = io.WriteString(w, "invalid JSON")
 				}
-				w.WriteHeader(429)
-				_, _ = io.WriteString(w, "invalid JSON")
 			}))
 			defer server.Close()
 			client := NewAnthropicClient("offline")
@@ -307,9 +311,11 @@ func TestInterviewProviderOutcomeAfterDispatch(t *testing.T) {
 			client.SetCreditStore(store)
 			var writes atomic.Int32
 			_, err := client.Interview(ctx, "plan", []byte("{}"), func() error {
-				writes.Add(1)
+				n := writes.Add(1)
 				if tc.cancelAfterWrite {
 					cancel()
+				} else if n == 1 {
+					close(reject)
 				}
 				return nil
 			})
