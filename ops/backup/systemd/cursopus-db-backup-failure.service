@@ -1,0 +1,9 @@
+[Unit]
+Description=Notify the operator of a failed PostgreSQL backup
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/cursopus-backup/backup.env
+UMask=0077
+ExecStart=/opt/cursopus-backup/notify-failure.sh
+TimeoutStartSec=30s

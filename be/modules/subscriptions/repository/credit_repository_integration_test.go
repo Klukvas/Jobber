@@ -20,6 +20,21 @@ import (
 
 func newCreditFixture(t *testing.T) (*SubscriptionRepository, *pgxpool.Pool, string) {
 	t.Helper()
+	repo, pool, owner := newPreMonthlyCreditFixture(t)
+	applyBudgetMigration(t, pool, "up")
+	return repo, pool, owner
+}
+
+func applyBudgetMigration(t *testing.T, pool *pgxpool.Pool, direction string) {
+	t.Helper()
+	ddl, err := os.ReadFile("../../../migrations/000061_ai_provider_budget_months." + direction + ".sql")
+	require.NoError(t, err)
+	_, err = pool.Exec(t.Context(), string(ddl))
+	require.NoError(t, err)
+}
+
+func newPreMonthlyCreditFixture(t *testing.T) (*SubscriptionRepository, *pgxpool.Pool, string) {
+	t.Helper()
 	repo, pool := newIntegrationRepo(t)
 	ddl, err := os.ReadFile("../../../migrations/000052_subscription_credits.up.sql")
 	require.NoError(t, err)
@@ -82,8 +97,7 @@ func TestIntegrationCreditUnknownCannotExpireRefundOrReplay(t *testing.T) {
 	id, err := repo.ReserveCreditAttempt(ctx, creditAttempt(owner, key, "generate", 7))
 	require.NoError(t, err)
 	require.NoError(t, repo.DispatchCreditAttempt(ctx, id))
-	_, err = pool.Exec(ctx, `UPDATE ai_credit_attempts SET created_at=now()-interval '2 days' WHERE id=$1`, id)
-	require.NoError(t, err)
+	repo.budgetClock = func() time.Time { return time.Now().Add(48 * time.Hour) }
 	require.ErrorIs(t, repo.ReleaseCreditAttempt(ctx, id), model.ErrAIOperationConflict)
 	_, err = repo.ReserveCreditAttempt(ctx, creditAttempt(owner, key, "generate", 7))
 	require.ErrorIs(t, err, model.ErrAIOperationConflict)
@@ -154,6 +168,7 @@ func TestIntegrationCreditPaidDuplicateAndRefundBeforePaid(t *testing.T) {
 				require.Equal(t, 30, b.Remaining)
 			} else {
 				require.Equal(t, 500, b.Remaining)
+				require.EqualValues(t, 5_000_000_000, b.SpendLimitNanodollars)
 				require.NoError(t, repo.HoldCreditPayment(ctx, "refund1", "refund.created", "test", g.TransactionID))
 				b, err = repo.CreditBalance(ctx, owner)
 				require.NoError(t, err)
@@ -179,6 +194,8 @@ func TestIntegrationCreditRevocationBetweenStagesAndAccountDelete(t *testing.T) 
 	var burn int64
 	require.NoError(t, pool.QueryRow(ctx, `SELECT allocated_nanodollars FROM ai_provider_budget WHERE provider='anthropic'`).Scan(&burn))
 	require.EqualValues(t, 2_000_000_000, burn)
+	require.NoError(t, pool.QueryRow(ctx, `SELECT allocated_nanodollars FROM ai_provider_budget_months WHERE provider='anthropic'`).Scan(&burn))
+	require.EqualValues(t, 2_000_000_000, burn)
 	var holds int
 	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM credit_payment_holds`).Scan(&holds))
 	require.Equal(t, 1, holds)
@@ -202,8 +219,7 @@ func TestIntegrationCreditPerGrantSpendingAndUndispatchedRecovery(t *testing.T) 
 	ctx := context.Background()
 	id, err := repo.ReserveCreditAttempt(ctx, creditAttempt(owner, "abandoned", "generate", 7))
 	require.NoError(t, err)
-	_, err = pool.Exec(ctx, `UPDATE ai_credit_attempts SET created_at=now()-interval '6 minutes' WHERE id=$1`, id)
-	require.NoError(t, err)
+	repo.budgetClock = func() time.Time { return time.Now().Add(6 * time.Minute) }
 	_, err = pool.Exec(ctx, `UPDATE ai_credit_operations SET created_at=now()-interval '6 minutes' WHERE user_id=$1`, owner)
 	require.NoError(t, err)
 	balance, err := repo.CreditBalance(ctx, owner)
@@ -254,6 +270,7 @@ func TestIntegrationCreditPaidPeriodRenewsDespiteEqualLifecycleTimestamp(t *test
 func TestIntegrationCreditVirginMigrationRoundTripAndStickyProviderBlock(t *testing.T) {
 	repo, pool, owner := newCreditFixture(t)
 	ctx := context.Background()
+	applyBudgetMigration(t, pool, "down")
 	down, err := os.ReadFile("../../../migrations/000052_subscription_credits.down.sql")
 	require.NoError(t, err)
 	_, err = pool.Exec(ctx, string(down))
@@ -266,15 +283,21 @@ func TestIntegrationCreditVirginMigrationRoundTripAndStickyProviderBlock(t *test
 	require.NoError(t, err)
 	_, err = pool.Exec(ctx, string(outcome))
 	require.NoError(t, err)
+	applyBudgetMigration(t, pool, "up")
+	setBudgetTime(repo, yearEnd)
 	require.NoError(t, repo.ConfigureAIBudget(ctx, 10_000_000_000))
 	id, err := repo.ReserveCreditAttempt(ctx, creditAttempt(owner, "reserved-before-block", "generate", 7))
 	require.NoError(t, err)
 	require.NoError(t, repo.BlockAIProvider(ctx, "response_contract"))
 	restarted := NewSubscriptionRepository(pool)
+	setBudgetTime(restarted, yearEnd.Add(time.Second))
 	require.NoError(t, restarted.ConfigureAIBudget(ctx, 10_000_000_000))
 	_, err = restarted.ReserveCreditAttempt(ctx, creditAttempt(owner, "blocked-after-restart", "generate", 7))
 	require.ErrorIs(t, err, model.ErrAIBudgetReached)
 	require.ErrorIs(t, restarted.DispatchCreditAttempt(ctx, id), model.ErrAIBudgetReached)
+	var reason string
+	require.NoError(t, pool.QueryRow(ctx, `SELECT block_reason FROM ai_provider_budget WHERE provider='anthropic' AND blocked`).Scan(&reason))
+	require.Equal(t, "response_contract", reason)
 	_, err = pool.Exec(ctx, string(down))
 	require.ErrorContains(t, err, "used AI credit ledger")
 }

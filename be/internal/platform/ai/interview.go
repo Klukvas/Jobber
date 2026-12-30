@@ -3,12 +3,12 @@ package ai
 import (
 	"context"
 	"errors"
-	subModel "github.com/andreypavlenko/jobber/modules/subscriptions/model"
+	"net/http"
 	"strings"
 
 	"github.com/andreypavlenko/jobber/internal/platform/circuitbreaker"
+	subModel "github.com/andreypavlenko/jobber/modules/subscriptions/model"
 	"github.com/anthropics/anthropic-sdk-go"
-	"github.com/anthropics/anthropic-sdk-go/option"
 )
 
 // ErrInterviewNotDispatched identifies only proven preflight/breaker rejection.
@@ -60,24 +60,18 @@ Followup when present: {"question":"clarifying question","purpose":"what this cl
 		if prepare != nil {
 			dispatched = release
 		}
-		var response *anthropic.Message
-		var err error
 		if c.callAPIFunc != nil {
 			if dispatched != nil {
 				if err := dispatched(); err != nil {
 					return nil, err
 				}
 			}
-			response, err = c.callAPIFunc(ctx, params)
-		} else {
-			callCtx, cancel, client, dispatchErr := interviewHTTP(ctx, dispatched)
-			defer cancel()
-			response, err = c.client.Messages.New(callCtx, params, option.WithMaxRetries(0), option.WithHTTPClient(client))
-			if e := dispatchErr(); e != nil {
-				return nil, e
-			}
+			return c.invokeProvider(ctx, params, nil)
 		}
-		return response, err
+		callCtx, cancel, dispatchErr := interviewHTTP(ctx, dispatched)
+		defer cancel()
+		response, err := c.invokeProvider(callCtx, params, http.DefaultTransport)
+		return response, errors.Join(err, dispatchErr())
 	})
 	if err != nil {
 		if errors.Is(err, circuitbreaker.ErrCircuitOpen) {

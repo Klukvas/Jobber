@@ -8,18 +8,34 @@ import (
 	"time"
 )
 
-type interviewTransport struct{ base http.RoundTripper }
+type interviewTransport struct {
+	base    http.RoundTripper
+	attempt *providerAttempt
+}
 
 func (t interviewTransport) RoundTrip(request *http.Request) (*http.Response, error) {
 	copy := request.Clone(request.Context())
 	// A nonempty POST cannot be transparently replayed by the transport.
 	copy.GetBody = nil
-	return t.base.RoundTrip(copy)
+	var body *providerBody
+	if copy.Body != nil && copy.Body != http.NoBody {
+		body = &providerBody{ReadCloser: copy.Body}
+		copy.Body = body
+	}
+	response, err := t.base.RoundTrip(copy)
+	if body != nil {
+		t.attempt.bodyIncomplete = body.seal(request.ContentLength)
+	}
+	// The SDK can lose the HTTP status when reading or decoding an error body.
+	if response != nil {
+		t.attempt.status = response.StatusCode
+	}
+	return response, err
 }
 
 // The callback runs only after net/http has written the request body. Connect or
 // write stalls cancel the HTTP call; the source guard remains until it returns.
-func interviewHTTP(ctx context.Context, dispatched func() error) (context.Context, context.CancelFunc, *http.Client, func() error) {
+func interviewHTTP(ctx context.Context, dispatched func() error) (context.Context, context.CancelFunc, func() error) {
 	callCtx, cancel := context.WithCancel(ctx)
 	var once sync.Once
 	var mu sync.Mutex
@@ -43,12 +59,11 @@ func interviewHTTP(ctx context.Context, dispatched func() error) (context.Contex
 		})
 	}}
 	callCtx = httptrace.WithClientTrace(callCtx, trace)
-	client := &http.Client{Transport: interviewTransport{base: http.DefaultTransport}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	cleanup := func() { timer.Stop(); cancel() }
 	readError := func() error { mu.Lock(); defer mu.Unlock(); return callbackErr }
-	return callCtx, cleanup, client, readError
+	return callCtx, cleanup, readError
 }
 
-func noReplayHTTPClient() *http.Client {
-	return &http.Client{Transport: interviewTransport{base: http.DefaultTransport}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+func noReplayHTTPClient(base http.RoundTripper, attempt *providerAttempt) *http.Client {
+	return &http.Client{Transport: interviewTransport{base: base, attempt: attempt}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 }

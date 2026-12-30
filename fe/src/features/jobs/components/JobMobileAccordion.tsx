@@ -97,7 +97,7 @@ export function JobMobileAccordion({
         return (
           <div
             key={col.id}
-            className="rounded-lg border border-l-4 border-l-primary/60 bg-muted/30"
+            className="rounded-lg border border-l-4 border-l-primary/60 bg-accent/50 dark:bg-muted/30"
           >
             <button
               id={headerId}
@@ -114,7 +114,7 @@ export function JobMobileAccordion({
                 )}
                 <span className="text-sm font-semibold">{col.label}</span>
               </div>
-              <span className="inline-flex items-center justify-center rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground min-w-[1.5rem]">
+              <span className="inline-flex items-center justify-center rounded-full bg-foreground/10 dark:bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground min-w-[1.5rem]">
                 {col.jobs.length}
               </span>
             </button>

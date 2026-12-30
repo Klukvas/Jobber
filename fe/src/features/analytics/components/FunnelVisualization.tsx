@@ -117,7 +117,7 @@ export function FunnelVisualization({
                     )}
                   </div>
                 </div>
-                <div className="h-8 bg-muted rounded-md overflow-hidden">
+                <div className="h-8 bg-accent dark:bg-muted rounded-md overflow-hidden">
                   <div
                     className="h-full bg-primary/80 rounded-md transition-all duration-500 motion-safe:animate-grow-bar flex items-center justify-end"
                     style={
@@ -174,7 +174,7 @@ export function FunnelVisualization({
                 })}
               </span>
             </div>
-            <div className="h-8 bg-muted rounded-md overflow-hidden">
+            <div className="h-8 bg-accent dark:bg-muted rounded-md overflow-hidden">
               <div
                 className="h-full bg-red-500/70 rounded-md transition-all duration-500 motion-safe:animate-grow-bar flex items-center justify-end"
                 style={

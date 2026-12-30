@@ -303,7 +303,7 @@ export function AppLayout() {
               type="button"
               autoFocus
               onClick={dismissCheckoutReturn}
-              className="rounded-md border border-border px-4 py-2 text-sm font-medium transition-colors hover:bg-muted"
+              className="rounded-md border border-border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent dark:hover:bg-muted"
             >
               {t("settings.subscription.activatingDismiss")}
             </button>

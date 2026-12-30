@@ -169,7 +169,7 @@ export default function CoverLettersPage() {
               onClick={() => navigate(`/app/cover-letters/${letter.id}`)}
             >
               <CardContent className="p-4">
-                <div className="mb-3 flex h-28 items-center justify-center rounded-md bg-muted">
+                <div className="mb-3 flex h-28 items-center justify-center rounded-md bg-accent dark:bg-muted">
                   <FileText className="h-12 w-12 text-muted-foreground" />
                 </div>
                 <div className="flex items-start justify-between">

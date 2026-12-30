@@ -557,7 +557,7 @@ export default function CoverLetterEditorPage() {
         {/* Preview */}
         <div
           className={cn(
-            "flex-1 overflow-y-auto bg-muted/30",
+            "flex-1 overflow-y-auto bg-accent dark:bg-muted/30",
             showAI && isDesktop && "flex-initial w-[calc(100%-320px)]",
           )}
         >

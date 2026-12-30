@@ -105,7 +105,7 @@ function ModalContent({
             <Label>{t("resumes.storageType")}</Label>
             <div className="text-sm text-muted-foreground">
               {resume.storage_type === "s3" ? (
-                <div className="flex items-center gap-2 px-3 py-2 bg-muted rounded-md">
+                <div className="flex items-center gap-2 px-3 py-2 bg-accent dark:bg-muted rounded-md">
                   <span className="font-medium">
                     {t("resumes.cloudStorage")}
                   </span>
@@ -114,7 +114,7 @@ function ModalContent({
                   </span>
                 </div>
               ) : (
-                <span className="px-3 py-2 bg-muted rounded-md inline-block">
+                <span className="px-3 py-2 bg-accent dark:bg-muted rounded-md inline-block">
                   {t("resumes.externalUrl")}
                 </span>
               )}

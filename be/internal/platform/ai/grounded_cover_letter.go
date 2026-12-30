@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/anthropics/anthropic-sdk-go"
-	"github.com/anthropics/anthropic-sdk-go/option"
 )
 
 var ErrInvalidCoverLetterResponse = errors.New("invalid cover letter response")
@@ -103,14 +102,7 @@ func (c *AnthropicClient) callGroundedAPI(ctx context.Context, params anthropic.
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	params = groundedQualityParams(params)
-	return c.budgetedMessage(ctx, params, func() (*anthropic.Message, error) { return c.callUnbudgetedGroundedAPI(ctx, params) })
-}
-func (c *AnthropicClient) callUnbudgetedGroundedAPI(ctx context.Context, params anthropic.MessageNewParams) (*anthropic.Message, error) {
-	if c.callAPIFunc != nil {
-		return c.callAPIFunc(ctx, params)
-	}
-	return c.client.Messages.New(ctx, params, option.WithMaxRetries(0), option.WithHTTPClient(noReplayHTTPClient()))
+	return c.callAPI(ctx, groundedQualityParams(params))
 }
 func decodeGroundedResponse(response *anthropic.Message, target any) error {
 	if response == nil || response.StopReason != "end_turn" || len(response.Content) == 0 {

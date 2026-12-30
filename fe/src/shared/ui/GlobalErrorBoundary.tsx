@@ -37,7 +37,7 @@ export class GlobalErrorBoundary extends Component<Props, State> {
       return (
         <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 text-foreground">
           <div className="flex flex-col items-center text-center">
-            <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-muted">
+            <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-accent dark:bg-muted">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="40"

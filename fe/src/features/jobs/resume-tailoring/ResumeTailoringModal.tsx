@@ -131,7 +131,7 @@ export function ResumeTailoringModal({ autoGenerate, onReviewReady, onBlockedClo
                 <h3 className="font-semibold">{t("jobs.tailoring.review")}</h3>
                 <p className="text-sm text-muted-foreground">{t("jobs.tailoring.reviewHint")}</p>
               </div>
-              {changes.length === 0 ? <p role="status" className="rounded-md bg-muted p-4 text-sm">{t("jobs.tailoring.noChanges")}</p> : (
+              {changes.length === 0 ? <p role="status" className="rounded-md bg-accent dark:bg-muted p-4 text-sm">{t("jobs.tailoring.noChanges")}</p> : (
                 <>
                   <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm" htmlFor="tailoring-all">
                     <Checkbox id="tailoring-all" checked={allSelected} disabled={tailoring.isSaving || mustRegenerate} onCheckedChange={tailoring.selectAll} />{t("jobs.tailoring.selectAll")}

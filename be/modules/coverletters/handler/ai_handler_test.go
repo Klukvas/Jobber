@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/andreypavlenko/jobber/internal/platform/ai"
 	clModel "github.com/andreypavlenko/jobber/modules/coverletters/model"
@@ -760,4 +761,37 @@ func TestAIHandler_Generate(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "COVER_LETTER_NOT_FOUND", resp.ErrorCode)
 	})
+}
+
+func TestAIHandler_GenerateSurvivesDisconnect(t *testing.T) {
+	parent, cancel := context.WithCancel(ai.CreditContext(t.Context(), func() string { return "owner" }, "receipt", "cover_letter"))
+	defer cancel()
+	resumeID := "rb-1"
+	repo := &mockAICoverLetterRepo{GetByIDFunc: func(context.Context, string) (*clModel.CoverLetter, error) {
+		return &clModel.CoverLetter{UserID: "owner", ResumeBuilderID: &resumeID}, nil
+	}}
+	calls := 0
+	client := &mockCoverLetterAIClient{GenerateCoverLetterFunc: func(ctx context.Context, _, _, _, _, _ string) (*ai.CoverLetterContent, error) {
+		calls++
+		cancel()
+		require.ErrorIs(t, parent.Err(), context.Canceled)
+		require.NoError(t, ctx.Err())
+		deadline, ok := ctx.Deadline()
+		require.True(t, ok)
+		require.WithinDuration(t, time.Now().Add(time.Minute), deadline, time.Second)
+		op, _, ok := ai.CurrentCreditOperation(ctx)
+		require.True(t, ok)
+		require.Equal(t, "receipt", op.Key)
+		require.Equal(t, "owner", op.UserID)
+		return &ai.CoverLetterContent{}, nil
+	}}
+	handler := newTestCoverLetterAIHandler(repo, validAIResumeRepo(), client, &mockAILimitChecker{})
+	router := setupTestRouter()
+	router.POST("/generate", mockAuthMiddleware("owner"), handler.Generate)
+	for range 2 {
+		body := bytes.NewBufferString(`{"cover_letter_id":"00000000-0000-0000-0000-000000000001","job_description":"Engineer"}`)
+		req := httptest.NewRequestWithContext(parent, http.MethodPost, "/generate", body)
+		router.ServeHTTP(httptest.NewRecorder(), req)
+		require.Equal(t, 1, calls, "an already cancelled request must not start generation")
+	}
 }

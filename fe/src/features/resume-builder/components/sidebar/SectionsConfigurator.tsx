@@ -179,7 +179,7 @@ export function SectionsConfigurator() {
                 "flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors",
                 visible
                   ? "bg-primary/10 text-primary-ink"
-                  : "bg-muted text-muted-foreground",
+                  : "bg-accent dark:bg-muted text-muted-foreground",
               )}
             >
               <div
@@ -207,7 +207,7 @@ export function SectionsConfigurator() {
                 "flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors",
                 visible
                   ? "bg-primary/10 text-primary-ink"
-                  : "bg-muted text-muted-foreground",
+                  : "bg-accent dark:bg-muted text-muted-foreground",
               )}
             >
               <div
@@ -227,7 +227,7 @@ export function SectionsConfigurator() {
       </div>
 
       {/* Tabs: Predefined / Custom */}
-      <div className="flex gap-1 rounded-lg bg-muted p-1">
+      <div className="flex gap-1 rounded-lg bg-accent dark:bg-muted p-1">
         <button
           onClick={() => setActiveTab("predefined")}
           className={cn(

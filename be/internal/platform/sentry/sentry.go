@@ -7,6 +7,7 @@ import (
 	sentrygin "github.com/getsentry/sentry-go/gin"
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
 )
 
 // Init initializes the Sentry SDK. Returns true if Sentry was enabled.
@@ -76,4 +77,15 @@ func tracesSampler(rate float64) sentry.TracesSampler {
 		}
 		return rate
 	}
+}
+
+// CaptureMessage uses an isolated scope so operational alerts carry no request data.
+func CaptureMessage(message string, level zapcore.Level, tags map[string]string) {
+	scope := sentry.NewScope()
+	scope.SetTags(tags)
+	scope.SetLevel(sentry.LevelWarning)
+	if level >= zap.ErrorLevel {
+		scope.SetLevel(sentry.LevelError)
+	}
+	sentry.NewHub(sentry.CurrentHub().Client(), scope).CaptureMessage(message)
 }
