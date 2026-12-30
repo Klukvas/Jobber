@@ -3882,25 +3882,25 @@ are preserved. Resource caps are Free: 25 tracked jobs, 1 uploaded resume,
 
 Every application and extension AI start presents its credit cost and requires
 explicit confirmation. The server remains authoritative. Cache hits and successful
-workflow-result replays are free. Credits reserve before preparation/enqueue and
-are consumed once when the first durable provider dispatch starts. Validation and
-other proven pre-dispatch failures release the reservation. A timeout, malformed
-output, failed save, client disconnect or process crash after dispatch retains the
-charge. User-requested interview retries keep the same credit operation but each
-new provider attempt independently reserves dollars; SDK and automatic paid retries
+workflow-result replays are free. The server reserves credits before preparation
+or enqueue and charges once for a usable result. Stored workflows commit the
+charge and result together. Synchronous requests commit the charge before
+publishing a successful response. Failed or rejected results release reserved
+credits, including when the server detects a disconnect before accepting a
+synchronous result. Provider costs are accounted for separately.
+
+User-requested interview retries keep the same credit operation but each new
+provider attempt independently reserves dollars. SDK and automatic paid retries
 are disabled. Legacy non-workflow requests accept an `Idempotency-Key` UUID bound
 to method, path and actual body; another dispatch of that key fails with conflict.
 
-**Dollars are an independent hard guard, not an exchange rate for credits.**
-Free has a $3 lifetime acquisition-risk allowance. Each confirmed Pro period has
-a $5 AI allowance. The application also has a user-approved **$10 finite lifetime
-provider budget** in `be/config/plans.yaml`; restarting reads the existing spent
-and reserved liabilities and never replenishes it. Missing/invalid policy means
-zero available funding. A budget-configuration failure disables the process's
-AI transport. Raising the global cap requires an explicit operator decision; it
-is not a scheduled top-up. Free account abuse is bounded globally, not claimed to
-be prevented by a user-ID uniqueness constraint. No all-business profitability
-guarantee is made: tax, processor fees, hosting and other costs remain separate.
+**Provider spending is capped independently of credits.** Free retains its $3
+lifetime allowance and each confirmed Pro period retains $5. The global provider
+budget is **$10 per UTC calendar month**, set by `ai_budget.global_monthly_nanodollars`
+in `be/config/plans.yaml`. A new month opens automatically at 00:00 UTC on the
+first day. Restarts preserve spending. Missing or invalid policy provides zero
+funding. A configuration failure disables the process's AI transport. This cap
+bounds provider costs across all accounts. Taxes, fees and hosting remain separate.
 
 Each provider stage atomically reserves its **full published context-window
 liability plus server-capped output**, using integral nanodollars. There is no
@@ -3914,10 +3914,32 @@ policy, with a shared 25-second deadline. Stage two is reserved only after stage
 one; if its guard fails, unaudited output is not published. Large inputs,
 concurrency and retained unknown costs can stop AI while credits remain.
 
-Accounting commits dispatch intent before HTTP can send any bytes. Valid
-provider response model and explicitly present input/output usage settle actual
-cost even when later output validation or persistence fails. Missing, malformed,
-premium or mismatched usage retains the full monetary reservation. A present, impossible response model/token/premium contract also persists a provider safety block across instances, restarts and budget reconfiguration until manual review; missing usage alone does not set that permanent block. Missing fields cannot mask other present contract violations. Token counts must be strict integral JSON numbers. Present but malformed optional cache/tool billing counters, their containers or service tier also retain the full reservation as unknown liability; omitted optional metadata remains allowed. Provider response failures count toward the circuit breaker; pre-dispatch allowance denials do not. Five-minute
+Each attempt belongs to the UTC month of its reservation, timestamped after
+locking the provider. Settlement (including zero), release, abort and recovery
+adjust that original month. Unknown costs stay reserved there indefinitely
+without reducing a later month's global budget. Grant spending still applies.
+Accounting commits dispatch intent before HTTP can send any bytes. Provider
+rejections (HTTP 4xx except 408, or 529), proven connection failures and
+failures before the transport reads the complete request body settle to zero
+against both global and grant spend. Dispatch history stays intact.
+
+The transport wrapper seals the body against late reads before classifying
+a failure. A request is possibly sent once the transport reads the declared
+number of bytes or reaches EOF. With unknown length, any read counts.
+Timeouts, cancellations and resets after that point retain the full reserve,
+as do interrupted responses, HTTP 408 and all 5xx responses except 529.
+Cover-letter generation can finish after disconnect within a 60-second work
+deadline. The same result-based credit rules apply.
+
+Monthly liability includes outstanding reservations. Each upward crossing of
+50% ($5, WARN) or 80% ($8, ERROR) is logged once after commit and reported to
+Sentry when enabled, with `budget_month` (`YYYY-MM`). Thresholds rearm after
+a drop below them and at the start of each month.
+
+A valid provider model and explicit input and output usage settle actual cost
+even when later output validation or persistence fails. Missing, malformed,
+premium or mismatched usage retains the full monetary reservation. A present, impossible response model/token/premium contract also persists a provider safety block across instances, restarts and budget reconfiguration until manual review; missing usage alone does not set that permanent block. Missing fields cannot mask other present contract violations. Token counts must be strict integral JSON numbers. Present but malformed optional cache/tool billing counters, their containers or service tier also retain the full reservation as unknown liability; omitted optional metadata remains allowed. Provider response failures count toward the circuit breaker; pre-dispatch allowance denials do not.
+Monthly rollover leaves the provider block and circuit breaker unchanged. Five-minute
 recovery releases **only undispatched** reservations via a state compare-and-set;
 a late sender then cannot dispatch. Dispatched unknown liabilities have no TTL
 refund. Pricing snapshot `anthropic-2026-10-25` records the assumptions; operators
@@ -3927,12 +3949,14 @@ counts alone.
 
 `credit_grants`, `ai_credit_operations`, `ai_credit_attempts`,
 `credit_payment_holds` and `ai_provider_budget` (migration 000052) are PostgreSQL
-state. Reservation locking orders the provider budget before the user's grant
-and operation. Refund/dispute holds serialize with paid grants, including a hold
-arriving first. Account deletion removes private user-owned rows while global
-allocation and payment holds remain; deleting an account never refunds provider
-liability. Migration rollback refuses any grants, payment holds, operations, attempts, spent allocation or provider safety block; only a virgin empty ledger can be removed. One explicit transaction acquires exclusive locks on every ledger/budget table before checking state and holds them through the drops, so concurrent first writes cannot escape the refusal.
-No real database migration or deployment is part of local implementation.
+state. Migration 000061 adds `ai_provider_budget_months`, backfills all non-released
+attempts by reservation month and assigns any excess cumulative liability from
+deleted accounts to the migration month. The permanent provider row is locked
+before the user and operation. Its limit applies monthly and its cumulative
+allocation is maintained transactionally for rollback. Refund and dispute holds
+serialize with paid grants. Account deletion preserves both ledgers and payment
+holds. Rolling back 000061 drops only the monthly table. Rolling back 000052
+still requires an empty, unblocked ledger under exclusive locks.
 
 A Pro grant requires a signed matching-environment `subscription.paid`, the
 server-owned customer/user/subscription link, the configured Pro product and a
@@ -3952,7 +3976,7 @@ already incurred spend is never erased. Legacy paid rows get no synthetic Pro gr
 `GET /api/v1/subscription` adds `credits` (granted, used/reserved, remaining,
 kind, optional paid period end, monetary limit and allocation in nanodollars) and
 `credit_costs`. Legacy `usage.ai_requests` mirrors weighted credit usage and
-`limits.max_ai_requests` mirrors the current grant. There is no UTC-calendar reset.
+`limits.max_ai_requests` mirrors the current grant. User grants have no UTC-calendar reset.
 Common errors are 403 `CREDIT_UNAVAILABLE`, 503 `AI_BUDGET_REACHED` and
 409 `AI_OPERATION_CONFLICT`. `Idempotency-Key` is CORS-allowed.
 
@@ -4685,12 +4709,11 @@ Backend responsibilities:
   stale late results are discarded. Validate strict required JSON fields, bounds,
   enums, exact fact IDs and exact quotes. Positive review scores need an answer
   quote; absent answers cannot produce positive scores/strengths.
-- Reuse the existing AI allowance and prices. Insert one existing `ai_usage`
-  receipt atomically with enqueue under a per-user advisory lock. Retry retains
-  the receipt. Known stale requests are rejected before reservation. A source
-  change/unavailable provider discovered before any provider attempt refunds the
-  receipt; retry reacquires that same receipt atomically when appropriate.
-  A source change during an actual provider attempt retains its single charge.
+- Reject known stale requests before reservation. Reserve credits atomically
+  with enqueue and charge once when a usable result is saved. Failed operations
+  release reserved credits, including when the source changes during a provider
+  attempt. A retry reacquires released credits for the same operation.
+  Each provider attempt is accounted for separately under Appendix I.8.
 - Coordinate legacy AI consumers through the same lock and ledger, with durable
   temporary reservations counted against the allowance. Their enforced 90-second
   request deadline is below the 120-second pending lifetime. Record commits usage
@@ -4713,7 +4736,7 @@ Frontend responsibilities:
   30-operation windows overlap intentionally, with no missing history.
 - Present saved/queued/running/failed/retry/unavailable/quota/stale/interrupted
   states. Saved viewing remains available with AI disabled. Retried failed
-  operations never create duplicate answers or repeat an already retained charge.
+  operations never create duplicate answers or charge twice for the same result.
   Explain the three-attempt limit and recovery choices. Show remaining serialized
   answer capacity and preserve drafts when admission fails. Drafts are scoped to
   session/question; reconcile persisted answers after a lost response. Confirm
@@ -4761,6 +4784,12 @@ schema it finds; a dirty or out-of-range schema keeps the entry point closed. Af
 committed release it deletes CI database dumps beyond the five newest, because each one holds
 personal data, and runs `scripts/release/server-cleanup.sh`, keeping the replaced images as the
 rollback target. Manual backups in `backups/` are left alone. The history below describes the original 48→49 rollout.
+
+For application rollback at clean schema 61, retain the monthly table and use
+the previous image with its bundled policy. The legacy backend updates only the
+cumulative balance. After legacy writes, reconcile attempts, monthly allocations
+and cumulative totals under the provider lock before re-enabling monthly admission.
+Migration 000061 will not rerun automatically on that schema.
 
 Rollback depends on the observed clean schema. At 48, restart the previous image
 with its original migration source. At 49, the old 22561cb image additionally
@@ -4981,8 +5010,9 @@ name is still accepted), `get_job`, `create_job`, `move_job`, `archive_job`,
 Job descriptions are treated as untrusted data.
 
 **AI credits** are charged exactly as on the web (tailor 7, cover letter 5,
-match 5, job parsing 2) through the shared `BeginAIRequestScope`, with the same
-refund rule: refunded before the provider call, kept after a dispatched failure.
+match 5, job parsing 2) through the shared `BeginAIRequestScope`. Only a usable
+result incurs a charge. Failed saves and other unsuccessful or rejected results
+release reserved credits even after dispatch. Provider costs follow Appendix I.8.
 
 **Resume snapshots** (migration `000056_resume_builder_snapshots`): an MCP
 resume edit snapshots the resume at most once per 30 minutes, keeping the last

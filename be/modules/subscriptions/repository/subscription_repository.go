@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	resumeModel "github.com/andreypavlenko/jobber/modules/resumes/model"
 	"github.com/andreypavlenko/jobber/modules/subscriptions/model"
@@ -13,7 +14,9 @@ import (
 
 // SubscriptionRepository implements ports.SubscriptionRepository with PostgreSQL.
 type SubscriptionRepository struct {
-	pool PgxDB
+	pool          PgxDB
+	budgetClock   func() time.Time
+	budgetWarning func(month string, percent int, allocated, limit int64)
 }
 
 // NewSubscriptionRepository creates a new SubscriptionRepository.

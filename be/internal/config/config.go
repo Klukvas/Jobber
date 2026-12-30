@@ -31,22 +31,22 @@ type TelegramConfig struct {
 
 // Config holds all configuration for the application
 type Config struct {
-	AdminEmails                 string
-	AIProviderBudgetNanodollars int64
-	Server                      ServerConfig
-	Database                    DatabaseConfig
-	Redis                       RedisConfig
-	JWT                         JWTConfig
-	Log                         LogConfig
-	S3                          S3Config
-	GoogleCalendar              GoogleCalendarConfig
-	Anthropic                   AnthropicConfig
-	Creem                       CreemConfig
-	Sentry                      SentryConfig
-	Resend                      ResendConfig
-	Telegram                    TelegramConfig
-	Features                    FeaturesConfig
-	Plans                       map[string]PlanLimitsYAML
+	AdminEmails                        string
+	AIProviderMonthlyBudgetNanodollars int64
+	Server                             ServerConfig
+	Database                           DatabaseConfig
+	Redis                              RedisConfig
+	JWT                                JWTConfig
+	Log                                LogConfig
+	S3                                 S3Config
+	GoogleCalendar                     GoogleCalendarConfig
+	Anthropic                          AnthropicConfig
+	Creem                              CreemConfig
+	Sentry                             SentryConfig
+	Resend                             ResendConfig
+	Telegram                           TelegramConfig
+	Features                           FeaturesConfig
+	Plans                              map[string]PlanLimitsYAML
 }
 
 // FeaturesConfig holds feature flags that can be toggled per environment.
@@ -265,7 +265,7 @@ func Load() (*Config, error) {
 
 	// Load plan limits from YAML (optional — falls back to hardcoded defaults)
 	plansPath := getEnv("PLANS_CONFIG_PATH", "config/plans.yaml")
-	cfg.AIProviderBudgetNanodollars = loadAIBudgetConfig(plansPath)
+	cfg.AIProviderMonthlyBudgetNanodollars = loadAIBudgetConfig(plansPath)
 	cfg.Plans = loadPlansConfig(plansPath)
 
 	// Validate required fields
@@ -490,13 +490,17 @@ func loadAIBudgetConfig(path string) int64 {
 	}
 	var policy struct {
 		Budget struct {
-			Global int64 `yaml:"global_lifetime_nanodollars"`
+			Global yaml.Node `yaml:"global_monthly_nanodollars"`
 		} `yaml:"ai_budget"`
 	}
-	if err := yaml.Unmarshal(data, &policy); err != nil || policy.Budget.Global < 0 || policy.Budget.Global > 1_000_000_000_000_000 {
+	if err := yaml.Unmarshal(data, &policy); err != nil || policy.Budget.Global.ShortTag() != "!!int" {
 		return 0
 	}
-	return policy.Budget.Global
+	var limit int64
+	if err := policy.Budget.Global.Decode(&limit); err != nil || limit < 0 || limit > 1_000_000_000_000_000 {
+		return 0
+	}
+	return limit
 }
 
 const defaultSentryTracesSampleRate = 0.2

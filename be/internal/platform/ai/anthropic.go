@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"strings"
-
 	"time"
 
 	"github.com/andreypavlenko/jobber/internal/platform/circuitbreaker"
@@ -159,14 +159,9 @@ func NewAnthropicClient(apiKey string) *AnthropicClient {
 // callAPI wraps the Anthropic Messages API with the circuit breaker.
 // If callAPIFunc is set (e.g. in tests), it delegates to that function instead.
 func (c *AnthropicClient) callAPI(ctx context.Context, params anthropic.MessageNewParams) (*anthropic.Message, error) {
-	return c.budgetedMessage(ctx, params, func() (*anthropic.Message, error) { return c.callUnbudgetedAPI(ctx, params) })
-}
-func (c *AnthropicClient) callUnbudgetedAPI(ctx context.Context, params anthropic.MessageNewParams) (*anthropic.Message, error) {
-	if c.callAPIFunc != nil {
-		return c.callAPIFunc(ctx, params)
-	}
-
-	return c.client.Messages.New(ctx, params, option.WithMaxRetries(0), option.WithHTTPClient(noReplayHTTPClient()))
+	return c.budgetedMessage(ctx, params, func() (*anthropic.Message, error) {
+		return c.invokeProvider(ctx, params, http.DefaultTransport)
+	})
 }
 
 // ParseJobPage sends page text to Claude Haiku and extracts structured job data.

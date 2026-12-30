@@ -57,6 +57,7 @@ func isolatedPool(t *testing.T) *pgxpool.Pool {
 		CREATE TABLE resume_tailoring_operations(user_id uuid,ai_receipt_id uuid,status text)`)
 	require.NoError(t, err)
 	applyMigration(t, pool, "000059_ai_result_charges.up.sql")
+	applyMigration(t, pool, "000061_ai_provider_budget_months.up.sql")
 	return pool
 }
 func migration(t *testing.T, name string) string {
