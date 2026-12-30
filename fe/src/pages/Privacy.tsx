@@ -32,7 +32,7 @@ export default function Privacy() {
         </div>
         <h1 className={cn(PUBLIC_H1, "mb-8 text-foreground")}>Privacy Policy</h1>
         <p className="mb-4 text-sm text-muted-foreground">
-          Last updated: December 29, 2026
+          Last updated: December 30, 2026
         </p>
 
         <section className="mb-8">

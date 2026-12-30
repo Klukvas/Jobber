@@ -5,12 +5,12 @@ import { isProductionHost } from "./productionHost";
 const METRILARK_ORIGIN = "https://in.metrilark.com";
 
 /**
- * Browser SDK 0.2.0. The path and the hash change together: both come from
+ * Browser SDK 0.2.1. The path and the hash change together: both come from
  * `frontend/src/lib/integration/sdk-release.ts` in Klukvas/metrilark.
  */
-const SDK_PATH = "/js/v0.2.0/script.js";
+const SDK_PATH = "/js/v0.2.1/script.js";
 const SDK_INTEGRITY =
-  "sha384-Xbdm0QSKmP+HpNeh0h6m7EgSl+O6nGuaBn9MExl+2ncNlQfhpCgp7fUwLNbIGBm7";
+  "sha384-wPzAEGFzqxyC574UQ/m0XgWvsNsFYADMLzr0nHD6xdBLpXp+QgRVDqp6kemTGf4g";
 
 /**
  * The pages Metrilark may see: public ones with nothing private in the path.

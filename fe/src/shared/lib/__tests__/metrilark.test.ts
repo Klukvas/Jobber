@@ -72,9 +72,9 @@ describe("loading the script", () => {
         [...script.attributes].map(({ name, value }) => [name, value]),
       ),
     ).toMatchObject({
-      src: "https://in.metrilark.com/js/v0.2.0/script.js",
+      src: "https://in.metrilark.com/js/v0.2.1/script.js",
       integrity:
-        "sha384-Xbdm0QSKmP+HpNeh0h6m7EgSl+O6nGuaBn9MExl+2ncNlQfhpCgp7fUwLNbIGBm7",
+        "sha384-wPzAEGFzqxyC574UQ/m0XgWvsNsFYADMLzr0nHD6xdBLpXp+QgRVDqp6kemTGf4g",
       crossorigin: "anonymous",
       "data-project": PROJECT_ID,
       "data-endpoint": "https://in.metrilark.com/v1/events",
