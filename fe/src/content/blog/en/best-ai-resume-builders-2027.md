@@ -40,7 +40,7 @@ Prices are in US dollars. Each was checked in December 2026; the sections below 
 
 ## Cursopus
 
-Cursopus is a job tracker with a resume builder. You save a job with its description, pick a resume and get suggested edits. Each one appears next to your current text and the [resume lines it is built from](/features/resume-tailoring). You keep or skip each edit, and the result is saved as a separate copy linked to that job. The builder exports PDF and DOCX.
+Cursopus is a job tracker with a resume builder. You save a job with its description, pick a resume and get suggested edits. Each one appears next to your current text and the [resume lines it is built from](/features/resume-tailoring). You keep or skip each edit, and the result is saved as a separate copy linked to that job. The builder exports PDF and DOCX. The interface is available in English, Russian and Ukrainian.
 
 Free includes 25 tracked jobs, 1 uploaded resume, 2 builder resumes, 1 cover letter and 30 AI credits once per account. A tailoring run costs 7 credits. Pro is $24 a month with 100 tracked jobs, 10 builder resumes and 500 credits per paid period. Source: [Cursopus pricing](/pricing), checked 31 December 2026.
 
@@ -58,19 +58,19 @@ Huntr's Resume Tailor suggests changes to the summary, bullets and skills, expla
 
 The free plan is generous: unlimited base resumes, free PDF export, autofill, 100 tracked jobs and 2 tailored resumes. Pro costs $40 a month, $90 for three months or $160 for six. Source: [Huntr pricing](https://huntr.co/pricing), checked 31 December 2026.
 
-The main drawback is the monthly price, the highest among the monthly prices we verified here. More detail: [Cursopus and Huntr side by side](/compare/huntr-alternative).
+The main drawback is the $40 monthly price. More detail: [Cursopus and Huntr side by side](/compare/huntr-alternative).
 
 ## Teal
 
-Teal works from a master resume: you switch bullets on or off for each version and check a keyword match score. Source: [Teal help article on the master resume](https://help.tealhq.com/en/articles/14435726). Free includes unlimited resumes and job tracking, with AI credits for 5 bullets, 2 summaries and 2 cover letters. Teal+ costs $13 for 7 days, $29 for 30 days or $79 for 90 days. Source: [Teal pricing](https://tealhq.com/pricing).
+Teal works from a master resume: you switch bullets on or off for each version and check a keyword match score. Source: [Teal help article on tailoring a resume](https://help.tealhq.com/en/articles/14435726). Free includes unlimited resumes and job tracking, with AI credits for 5 bullets, 2 summaries and 2 cover letters. Teal+ costs $13 for 7 days, $29 for 30 days or $79 for 90 days. Source: [Teal pricing](https://tealhq.com/pricing).
 
 Both pages were checked on 16 December 2026. We could not re-check them on 31 December, so confirm the plans before you pay. See also [Cursopus and Teal side by side](/compare/teal-alternative).
 
 ## Rezi
 
-Rezi's targeting tool compares your resume with a job description, flags missing keywords and asks whether each term fits your experience before adding it. It also has a section-by-section Rezi Score and an AI agent that can rewrite parts of the resume. Downloads are DOCX or PDF. Source: [Rezi](https://www.rezi.ai/), checked 31 December 2026.
+Rezi's targeting tool compares your resume with a job description, flags missing keywords and asks whether each term fits your experience before adding it. It also has a section-by-section Rezi Score and an AI agent that can rewrite parts of the resume. Free downloads are PDF; DOCX needs a paid plan ([download guide](https://www.rezi.ai/rezi-docs/download-resume), [plan comparison](https://www.rezi.ai/pricing)). Source: [Rezi](https://www.rezi.ai/), checked 31 December 2026.
 
-Free allows one active resume and three PDF downloads per resume, and its FAQ says cover letters are not included. Pro is $29 a month or $57 every three months, and Lifetime is $149 once. The pricing page is not consistent about which features Lifetime includes, so check that before buying. Source: [Rezi pricing](https://www.rezi.ai/pricing), checked 31 December 2026.
+Free allows one active resume and three PDF downloads per resume, and its FAQ says cover letters are not included. Full keyword targeting is not in the free plan. Pro is $29 a month or $57 every three months, and Lifetime is $149 once. The pricing page is not consistent about which features Lifetime includes, so check that before buying. Source: [Rezi pricing](https://www.rezi.ai/pricing), checked 31 December 2026.
 
 ## Kickresume
 
