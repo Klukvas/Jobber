@@ -15,6 +15,11 @@
 export const resumeQueryKeys = {
   /** Every builder resume of the current user — the list behind the pickers. */
   builderList: () => ["resume-builders"] as const,
+  /**
+   * Every builder resume with its full content, for the list thumbnails. Under
+   * `builderList()` so each list invalidation refreshes the thumbnails too.
+   */
+  builderThumbnails: () => [...resumeQueryKeys.builderList(), "thumbnails"] as const,
   /** One builder resume with its full content. */
   builderDetail: (id: string) => ["resume-builder", id] as const,
 } as const;

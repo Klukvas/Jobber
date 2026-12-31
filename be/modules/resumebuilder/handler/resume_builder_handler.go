@@ -28,6 +28,7 @@ func (h *ResumeBuilderHandler) RegisterRoutes(router *gin.RouterGroup, authMiddl
 	{
 		group.POST("", authMiddleware, h.Create)
 		group.GET("", authMiddleware, h.List)
+		group.GET("/full", authMiddleware, h.ListFull)
 		group.GET("/:id", authMiddleware, h.Get)
 		group.PATCH("/:id", authMiddleware, h.Update)
 		group.DELETE("/:id", authMiddleware, h.Delete)
@@ -86,6 +87,23 @@ func (h *ResumeBuilderHandler) List(c *gin.Context) {
 	}
 
 	items, err := h.service.List(c.Request.Context(), userID)
+	if err != nil {
+		h.handleError(c, err)
+		return
+	}
+
+	httpPlatform.RespondWithData(c, http.StatusOK, items)
+}
+
+// ListFull returns every resume of the caller with all sections, for list thumbnails.
+func (h *ResumeBuilderHandler) ListFull(c *gin.Context) {
+	userID, exists := auth.GetUserID(c)
+	if !exists {
+		httpPlatform.RespondWithError(c, http.StatusUnauthorized, "UNAUTHORIZED", "Unauthorized")
+		return
+	}
+
+	items, err := h.service.ListFull(c.Request.Context(), userID)
 	if err != nil {
 		h.handleError(c, err)
 		return

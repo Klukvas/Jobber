@@ -28,6 +28,11 @@ export const resumeBuilderService = {
     return apiClient.get<ResumeBuilderDTO[]>(BASE);
   },
 
+  /** Every builder resume of the user with its full content, in one request. */
+  async listFull(): Promise<FullResumeDTO[]> {
+    return apiClient.get<FullResumeDTO[]>(`${BASE}/full`);
+  },
+
   async getById(id: string): Promise<FullResumeDTO> {
     return apiClient.get<FullResumeDTO>(`${BASE}/${id}`);
   },

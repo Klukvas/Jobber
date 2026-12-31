@@ -510,6 +510,86 @@ func TestResumeBuilderHandler_List_ServiceError(t *testing.T) {
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
 }
 
+// --- ListFull Handler Tests ---
+
+func TestResumeBuilderHandler_ListFull(t *testing.T) {
+	userID := "user-123"
+
+	t.Run("returns the caller's full resumes through the real route", func(t *testing.T) {
+		var gotUser string
+		calls := 0
+		repo := &mockResumeBuilderRepository{
+			ListFullResumesFunc: func(_ context.Context, uid string) ([]*model.FullResumeDTO, error) {
+				calls++
+				gotUser = uid
+				return []*model.FullResumeDTO{{
+					ResumeBuilderDTO: &model.ResumeBuilderDTO{ID: "rb-1", Title: "Resume 1"},
+					Contact:          &model.ContactDTO{FullName: "Synthetic Person"},
+					Experiences:      []*model.ExperienceDTO{},
+				}}, nil
+			},
+			GetFullResumeFunc: func(_ context.Context, _ string) (*model.FullResumeDTO, error) {
+				t.Fatal("GET /full must not reach the single-resume handler")
+				return nil, nil
+			},
+		}
+		handler := newTestResumeBuilderHandler(repo, &mockLimitChecker{})
+		router := pathIDRouter(func(g *gin.RouterGroup) { handler.RegisterRoutes(g, authMiddleware(userID)) })
+
+		req, _ := http.NewRequest(http.MethodGet, "/api/v1/resume-builder/full", nil)
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		assert.Equal(t, 1, calls)
+		assert.Equal(t, userID, gotUser)
+		var result []map[string]any
+		require.NoError(t, json.Unmarshal(w.Body.Bytes(), &result))
+		require.Len(t, result, 1)
+		assert.Equal(t, "rb-1", result[0]["id"])
+		assert.Equal(t, "Synthetic Person", result[0]["contact"].(map[string]any)["full_name"])
+		assert.Equal(t, []any{}, result[0]["experiences"])
+	})
+
+	t.Run("returns 401 when not authenticated", func(t *testing.T) {
+		repo := &mockResumeBuilderRepository{
+			ListFullResumesFunc: func(context.Context, string) ([]*model.FullResumeDTO, error) {
+				t.Fatal("repository must not be called without a user")
+				return nil, nil
+			},
+		}
+		handler := newTestResumeBuilderHandler(repo, &mockLimitChecker{})
+		router := setupRouter()
+		router.GET("/resume-builder/full", handler.ListFull) // no auth middleware
+
+		req, _ := http.NewRequest(http.MethodGet, "/resume-builder/full", nil)
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+
+		assert.Equal(t, http.StatusUnauthorized, w.Code)
+		var resp errorResponse
+		require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
+		assert.Equal(t, "UNAUTHORIZED", resp.ErrorCode)
+	})
+
+	t.Run("returns 500 on repository error", func(t *testing.T) {
+		repo := &mockResumeBuilderRepository{
+			ListFullResumesFunc: func(context.Context, string) ([]*model.FullResumeDTO, error) {
+				return nil, errors.New("db error")
+			},
+		}
+		handler := newTestResumeBuilderHandler(repo, &mockLimitChecker{})
+		router := setupRouter()
+		router.GET("/resume-builder/full", authMiddleware(userID), handler.ListFull)
+
+		req, _ := http.NewRequest(http.MethodGet, "/resume-builder/full", nil)
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+
+		assert.Equal(t, http.StatusInternalServerError, w.Code)
+	})
+}
+
 // --- Create invalid JSON ---
 
 func TestResumeBuilderHandler_Create_InvalidJSON(t *testing.T) {

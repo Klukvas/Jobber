@@ -185,6 +185,11 @@ func (s *ResumeBuilderService) List(ctx context.Context, userID string) ([]*mode
 	return s.repo.List(ctx, userID)
 }
 
+// ListFull returns all of the user's resumes with all sections (list thumbnails).
+func (s *ResumeBuilderService) ListFull(ctx context.Context, userID string) ([]*model.FullResumeDTO, error) {
+	return s.repo.ListFullResumes(ctx, userID)
+}
+
 // Get returns the full resume with all sections.
 func (s *ResumeBuilderService) Get(ctx context.Context, userID, id string) (*model.FullResumeDTO, error) {
 	if err := s.repo.VerifyOwnership(ctx, userID, id); err != nil {
