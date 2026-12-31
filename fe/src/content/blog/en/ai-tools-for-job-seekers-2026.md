@@ -30,6 +30,8 @@ But not all AI tools are equal, and using them wrong can hurt more than help. He
 
 **Best use case**: Use AI to generate a first draft of bullet points, then edit for accuracy and specificity.
 
+Choosing a resume tool? See our [comparison of AI resume builders for 2027](/blog/best-ai-resume-builders-2027).
+
 ## 2. AI for Cover Letters
 
 The biggest win for AI in job searching is cover letters. Writing a compelling, tailored cover letter from scratch for every application is exhausting. AI can generate a strong starting point in under a minute.
