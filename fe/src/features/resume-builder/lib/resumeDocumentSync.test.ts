@@ -616,6 +616,24 @@ describe("resume document sync — the list behind the editor", () => {
     expect(listState()?.isInvalidated).toBe(false);
   });
 
+  // The thumbnails read their own batch entry, so a save has to mark it too or
+  // the resumes page shows the resume as it was before the edit.
+  it("marks the thumbnails stale once a save is stored, without refetching", async () => {
+    getQueryClient().setQueryData(resumeQueryKeys.builderThumbnails(), []);
+    getQueryClient().setQueryData(resumeQueryKeys.builderList(), []);
+    loadResume(makeResume({ title: "Stored title" }));
+    useResumeBuilderStore.getState().updateDesign({ primary_color: "#123456" });
+
+    await enqueueResumeSave();
+
+    const thumbnails = getQueryClient().getQueryState(
+      resumeQueryKeys.builderThumbnails(),
+    );
+    expect(thumbnails?.isInvalidated).toBe(true);
+    expect(thumbnails?.fetchStatus).toBe("idle");
+    expect(listState()?.isInvalidated).toBe(false);
+  });
+
   it("marks the list stale for a resume the editor has already left", async () => {
     getQueryClient().setQueryData(resumeQueryKeys.builderList(), []);
     loadResume(makeResume({ title: "Stored title" }));

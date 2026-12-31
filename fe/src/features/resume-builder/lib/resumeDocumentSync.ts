@@ -93,7 +93,7 @@ const persistedTitles = trackPersistedTitles(() => {
  * as long as the payload counted as fresh, leaving the editor and coming back
  * re-opened the resume as it had been *before* the save — and the next edit
  * saved that revision back over the server. The thumbnails on the resumes page
- * read the same entry and were a save behind for the same reason.
+ * read their own batch entry, marked stale here as well so they show the save.
  *
  * `refetchType: "none"` is deliberate. Refetching here would replace the
  * document under the user's cursor on every debounced save, clearing the undo
@@ -101,8 +101,13 @@ const persistedTitles = trackPersistedTitles(() => {
  * opened it is fetched again.
  */
 function markStoredResumeStale(resumeId: string): void {
-  void getQueryClient().invalidateQueries({
+  const queryClient = getQueryClient();
+  void queryClient.invalidateQueries({
     queryKey: resumeQueryKeys.builderDetail(resumeId),
+    refetchType: "none",
+  });
+  void queryClient.invalidateQueries({
+    queryKey: resumeQueryKeys.builderThumbnails(),
     refetchType: "none",
   });
 }
@@ -110,9 +115,9 @@ function markStoredResumeStale(resumeId: string): void {
 const resumeFetches = createDocumentFetchTracker();
 
 /**
- * Reads a resume for the editor and the thumbnails, dating the request.
+ * Reads a resume for the editor, dating the request.
  *
- * Both read the same cache entry, so both have to go through here: the payload
+ * Every read of the editor's cache entry has to go through here: the payload
  * the editor opens can only be told apart from a write this client made while
  * it was on its way if the request that asked for it is dated. See
  * `createDocumentFetchTracker`.

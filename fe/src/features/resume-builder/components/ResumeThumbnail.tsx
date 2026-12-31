@@ -1,7 +1,8 @@
-import { useRef, useState, useEffect } from "react";
+import { useCallback, useRef, useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { resumeBuilderService } from "@/services/resumeBuilderService";
 import { resumeQueryKeys } from "@/shared/lib/resumeQueryKeys";
-import { fetchResumeDocument } from "../lib/resumeDocumentSync";
+import type { FullResumeDTO } from "@/shared/types/resume-builder";
 import { TEMPLATE_MAP } from "../lib/templateRegistry";
 import { ProfessionalTemplate } from "./preview/ProfessionalTemplate";
 import { ResumePreviewProvider } from "./preview/ResumePreviewContext";
@@ -19,15 +20,48 @@ export function ResumeThumbnail({
 }: ResumeThumbnailProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.25);
+  const [visible, setVisible] = useState(
+    () => typeof IntersectionObserver === "undefined",
+  );
+  const refetchedForMissing = useRef(false);
 
-  // Same cache entry as the editor, so the same tracked fetch: a thumbnail
-  // read that left before a save of the editor's must not be mistaken for a
-  // payload that contains it when the resume is opened again.
-  const { data } = useQuery({
-    queryKey: resumeQueryKeys.builderDetail(resumeId),
-    queryFn: () => fetchResumeDocument(resumeId),
+  // All cards share one batch request, made once the first card scrolls into
+  // view. It never writes the editor's per-resume entry: the editor relies on
+  // its own tracked fetch (see `fetchResumeDocument`).
+  const selectResume = useCallback(
+    (resumes: FullResumeDTO[]) =>
+      resumes.find((resume) => resume.id === resumeId) ?? null,
+    [resumeId],
+  );
+  const { data, refetch } = useQuery({
+    queryKey: resumeQueryKeys.builderThumbnails(),
+    queryFn: () => resumeBuilderService.listFull(),
     staleTime: 5 * 60 * 1000,
+    enabled: visible,
+    select: selectResume,
   });
+
+  // A resume created after the batch was loaded (another tab, a tailoring run)
+  // is missing from it: ask again once, joining any refetch already running.
+  useEffect(() => {
+    if (data !== null || refetchedForMissing.current) return;
+    refetchedForMissing.current = true;
+    void refetch({ cancelRefetch: false });
+  }, [data, refetch]);
+
+  useEffect(() => {
+    if (visible || !containerRef.current) return;
+
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setVisible(true);
+        observer.disconnect();
+      }
+    });
+    observer.observe(containerRef.current);
+
+    return () => observer.disconnect();
+  }, [visible]);
 
   useEffect(() => {
     if (!containerRef.current) return;

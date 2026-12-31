@@ -14,6 +14,8 @@ type ResumeBuilderRepository interface {
 	Update(ctx context.Context, rb *model.ResumeBuilder) error
 	Delete(ctx context.Context, userID, id string) error
 	GetFullResume(ctx context.Context, userID, id string) (*model.FullResumeDTO, error)
+	// ListFullResumes returns all of userID's resumes with sections in a fixed number of queries.
+	ListFullResumes(ctx context.Context, userID string) ([]*model.FullResumeDTO, error)
 	VerifyOwnership(ctx context.Context, userID, resumeBuilderID string) error
 
 	// Transaction support

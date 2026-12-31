@@ -147,4 +147,28 @@ describe("builder-resume query keys", () => {
         ?.isInvalidated,
     ).toBe(false);
   });
+
+  // Create, duplicate, delete, rename, import and tailoring all invalidate the
+  // list; the thumbnails must follow every one of them, and the editor's
+  // documents must not.
+  it("lets every list invalidation reach the thumbnails but no document", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    queryClient.setQueryData(resumeQueryKeys.builderThumbnails(), []);
+    queryClient.setQueryData(resumeQueryKeys.builderDetail("rb-1"), "one");
+
+    await queryClient.invalidateQueries({
+      queryKey: resumeQueryKeys.builderList(),
+    });
+
+    expect(
+      queryClient.getQueryState(resumeQueryKeys.builderThumbnails())
+        ?.isInvalidated,
+    ).toBe(true);
+    expect(
+      queryClient.getQueryState(resumeQueryKeys.builderDetail("rb-1"))
+        ?.isInvalidated,
+    ).toBe(false);
+  });
 });

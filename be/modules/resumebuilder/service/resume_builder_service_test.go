@@ -21,6 +21,7 @@ type MockResumeBuilderRepository struct {
 	UpdateFunc           func(ctx context.Context, rb *model.ResumeBuilder) error
 	DeleteFunc           func(ctx context.Context, id string) error
 	GetFullResumeFunc    func(ctx context.Context, id string) (*model.FullResumeDTO, error)
+	ListFullResumesFunc  func(ctx context.Context, userID string) ([]*model.FullResumeDTO, error)
 	VerifyOwnershipFunc  func(ctx context.Context, userID, resumeBuilderID string) error
 	RunInTransactionFunc func(ctx context.Context, fn func(txRepo ports.ResumeBuilderRepository) error) error
 
@@ -114,6 +115,12 @@ func (m *MockResumeBuilderRepository) Delete(ctx context.Context, userID, id str
 func (m *MockResumeBuilderRepository) GetFullResume(ctx context.Context, userID, id string) (*model.FullResumeDTO, error) {
 	if m.GetFullResumeFunc != nil {
 		return m.GetFullResumeFunc(ctx, id)
+	}
+	return nil, nil
+}
+func (m *MockResumeBuilderRepository) ListFullResumes(ctx context.Context, userID string) ([]*model.FullResumeDTO, error) {
+	if m.ListFullResumesFunc != nil {
+		return m.ListFullResumesFunc(ctx, userID)
 	}
 	return nil, nil
 }

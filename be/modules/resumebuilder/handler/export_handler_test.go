@@ -139,6 +139,10 @@ func (m *mockResumeBuilderRepo) GetFullResume(ctx context.Context, userID, id st
 	return nil, nil
 }
 
+func (m *mockResumeBuilderRepo) ListFullResumes(context.Context, string) ([]*model.FullResumeDTO, error) {
+	return nil, nil
+}
+
 func (m *mockResumeBuilderRepo) VerifyOwnership(ctx context.Context, userID, resumeBuilderID string) error {
 	if m.VerifyOwnershipFunc != nil {
 		return m.VerifyOwnershipFunc(ctx, userID, resumeBuilderID)
