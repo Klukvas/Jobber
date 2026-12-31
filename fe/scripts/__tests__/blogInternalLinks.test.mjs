@@ -94,6 +94,10 @@ it("suggests the right translation", () => {
   );
 });
 
+// Hand-written comparisons have to link the official pages their prices come
+// from. Generated posts stay internal-only: internalLinkErrors is unchanged.
+const SOURCED_COMPARISONS = new Set(["best-ai-resume-tools-2027"]);
+
 it("resolves all published links and recognizes every cluster without imposing new article quotas", () => {
   const existing = readExistingPosts(BLOG_DIR);
   const { clusters } = loadTopics();
@@ -106,6 +110,11 @@ it("resolves all published links and recognizes every cluster without imposing n
     for (const target of extractInternalPaths(
       raw.slice(raw.indexOf("\n---", 3) + 4),
     )) {
+      // cursopus.com URLs are already normalized to paths, so this is external.
+      const isSource =
+        SOURCED_COMPARISONS.has(post.translationKey) &&
+        target.startsWith("https://");
+      if (isSource) continue;
       expect(
         isAllowedInternalPath(target, post.lang, existing),
         post.file + " " + target,
