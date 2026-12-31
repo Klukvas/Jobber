@@ -29,14 +29,14 @@ We did not compare interview rates, template quality or how any applicant tracki
 
 Prices are in US dollars. Each was checked in December 2026; the sections below give the date and source.
 
-| Tool | Free plan | Paid plan | Suits |
-|---|---|---|---|
-| Cursopus (ours) | 2 builder resumes, 25 tracked jobs, 30 AI credits once | $24 a month | Reviewing each tailored edit with its source lines |
-| Huntr | 2 tailored resumes, 100 tracked jobs | $40 a month | Free tracking and autofill with a resume builder |
-| Teal | Unlimited resumes and tracked jobs, limited AI | $29 per 30 days | Building from a master resume |
-| Rezi | 1 active resume, 3 PDF downloads | $29 a month, or $149 once | Keyword targeting in a builder |
-| Kickresume | 4 basic templates, 1 tailoring | $24 a month | Choosing a designed template |
-| Jobscan | 5 scans a month | Price not verified | Scanning a finished resume against a posting |
+| Tool | Free plan | Paid plan |
+|---|---|---|
+| Cursopus (ours) | 2 builder resumes, 25 tracked jobs, 30 AI credits once | $24 a month |
+| Huntr | 2 tailored resumes, 100 tracked jobs | $40 a month |
+| Teal | Unlimited resumes and tracked jobs, limited AI | $29 per 30 days |
+| Rezi | 1 active resume, 3 PDF downloads | $29 a month, or $149 once |
+| Kickresume | 4 basic templates, 1 tailoring | $24 a month |
+| Jobscan | 5 scans a month | Price not verified |
 
 ## Cursopus
 
